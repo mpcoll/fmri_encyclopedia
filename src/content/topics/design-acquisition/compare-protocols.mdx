@@ -1,0 +1,164 @@
+---
+description: Single-band, multiband, multi-echo and 7 T protocols side by side - temporal SNR, sensitivity per minute, dropout, distortion and data size, in typical cortex and in orbitofrontal cortex.
+status: draft
+updated: 2026-12-10
+---
+import ProtocolArenaDemo from '../../../components/demos/acquisition/ProtocolArenaDemo.tsx';
+import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+
+<TLDR>
+No protocol is best for everything. A **single-band** 3 mm protocol has the highest temporal SNR per
+voxel and is robust and simple, but it is slow and coarse. **Multiband** protocols buy spatial and
+temporal resolution, with modest or no gains in sensitivity per voxel and some risk of artifacts.
+**Multi-echo** protocols recover signal and contrast where T2* is short and allow BOLD/non-BOLD
+separation, at the cost of acceleration and processing. **7 T** gives more signal and BOLD contrast,
+best spent on smaller voxels, but with larger distortions and dropout. Choose by the regions, the
+spatial scale and the analysis, then pilot the protocol on the regions that matter.
+</TLDR>
+
+## What differs
+
+<div class="compare-table">
+
+| | Single-band (3 T) | Multiband (3 T) | Multiband multi-echo (3 T) | High resolution (7 T) |
+|---|---|---|---|---|
+| **Typical voxel / TR** | 3 mm / 2 s | 2 mm / 0.7–1 s | 2.5 mm / 1–1.5 s | 1–1.5 mm / 1.5–2.5 s |
+| **Temporal SNR per voxel** | highest | low (small voxels, short TR) | intermediate | low per voxel, high for its size |
+| **Short-T2* regions** | poor | poor to moderate | best | poor without care |
+| **Distortion** | moderate | moderate to large (long readout) | small (in-plane acceleration) | large unless accelerated |
+| **Artifact risks** | few | slice leakage, g-factor noise | as multiband | B0 and B1 inhomogeneity, SAR |
+| **Processing** | standard | standard | combination (and ME-ICA) | specialized for laminar work |
+| **Data per hour** | small | large | larger | large |
+| **Typical use** | task studies, clinical | resting state, connectomes, fine timing | regions near sinuses, resting state, moving participants | columns, layers, small nuclei |
+
+</div>
+
+## The arena
+
+<Demo title="Four protocols, two regions" caption="The same model as the demos on the other acquisition pages, for four representative protocols. In typical cortex the single-band protocol leads on temporal SNR per voxel, while the multiband and 7 T protocols trade it for much smaller voxels. Switch to orbitofrontal cortex: short T2* and strong through-slice field gradients cut the signal of thick slices and long TEs; the multi-echo protocol, with its short first echo, thinner slices and accelerated readout, holds up best.">
+  <ProtocolArenaDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Temporal SNR is not the whole story.** The single-band protocol has the largest voxels and so the
+  highest temporal SNR, but 27 mm³ voxels mix grey matter, white matter and neighbouring regions. The
+  arena counts sensitivity per voxel; it does not reward spatial detail.
+- **Multiband buys resolution, not free sensitivity.** The 2 mm multiband protocol samples about eight times
+  faster than a single-band protocol would at that resolution, but each volume has less signal, and
+  closely spaced samples share physiological noise.
+- **Orbitofrontal cortex reorders the protocols.** Dropout depends on slice thickness and TE; the
+  multi-echo protocol's first echo near 15 ms and its 2.5 mm slices keep far more signal than 3 mm
+  slices at TE 30 ms.
+- **Distortion follows the readout.** In-plane acceleration (multi-echo and 7 T protocols) shortens
+  the readout and the displacement; the unaccelerated 2 mm multiband protocol has the largest
+  distortion at 3 T. All protocols need a field map (see [field maps](../field-maps/)).
+
+## Beyond the model
+
+The arena simplifies in ways that matter in practice:
+
+- **Coils and scanners differ.** A 64-channel coil supports higher acceleration with lower g-factors;
+  gradient performance limits the echo spacing.
+- **Physiological noise is not a single number.** Its size and structure differ between regions, and
+  short-TR protocols can model it better (see [physiological recordings](../physio-recording/)).
+- **High resolution is used differently.** At 7 T, small voxels are chosen for laminar or columnar
+  questions, usually with partial coverage, which the arena does not represent (see
+  [high-field fMRI](../high-field/)).
+- **Preprocessing changes the comparison.** Spatial smoothing removes much of the difference between
+  voxel sizes; multi-echo denoising can improve sensitivity beyond the combination alone.
+
+## What the literature says
+
+Temporal SNR saturates as image SNR increases because physiological noise is proportional to the
+signal <Cite id="kruger2001" />; the saturation is reached at larger voxels at lower fields, which is
+why higher fields pay off most at higher resolution <Cite id="triantafyllou2005" />. Multiband
+acceleration allows sub-second whole-brain sampling <Cite id="feinberg2010" /> and improves temporal
+SNR and t-statistics for high-resolution task fMRI at moderate factors, while high factors increase
+slice leakage <Cite id="todd2016" />. Its benefits for standard task GLMs are modest and inconsistent,
+larger for resting-state and pattern analyses <Cite id="demetriou2018" />. Multi-echo acquisition
+improves BOLD sensitivity throughout the brain, especially in regions with susceptibility artifacts
+<Cite id="poser2006" />, and allows non-BOLD components to be removed <Cite id="kundu2012" />.
+Large consortia have adopted high-resolution multiband protocols together with dedicated
+preprocessing <Cite id="glasser2013" />.
+
+## Decision guide
+
+<Demo title="Which protocol?" caption="A starting point, not a rule. Pilot the protocol on the regions of interest before the study.">
+  <DecisionGuide
+    client:visible
+    start="field"
+    nodes={{
+      field: {
+        q: 'Which spatial scale does the question need?',
+        options: [
+          { label: 'Regions and networks (centimetres)', to: 'regions' },
+          { label: 'Fine detail across the whole brain (2 mm or less)', to: 'r_mb' },
+          { label: 'Cortical layers or columns (1 mm or less)', to: 'r_7t' },
+        ],
+      },
+      regions: {
+        q: 'Do regions with short T2* (orbitofrontal, ventromedial prefrontal, inferior temporal, amygdala) matter, or is the analysis sensitive to non-BOLD noise (resting state, movie watching)?',
+        options: [
+          { label: 'Yes', to: 'r_me' },
+          { label: 'No', to: 'tr' },
+        ],
+      },
+      tr: {
+        q: 'Is a short TR important (fine timing, resting state, physiological-noise modelling)?',
+        options: [
+          { label: 'Yes', to: 'r_mb_mod' },
+          { label: 'No', to: 'r_sb' },
+        ],
+      },
+      r_sb: {
+        result: 'Single-band or low-multiband EPI, 2.5–3 mm',
+        href: '../epi-parameters/',
+        body: 'TE about 30 ms, TR 1.5–2 s, in-plane acceleration 2, whole-brain coverage; multiband 2 if needed to keep TR at 2 s or below.',
+        caveats: ['Lowest artifact risk and simplest processing.', 'Coarse voxels mix neighbouring structures.'],
+        alternatives: [{ label: 'Multi-echo', why: 'if dropout regions or denoising become important.' }],
+      },
+      r_mb_mod: {
+        result: 'Multiband EPI, factor 2–4, 2–2.5 mm',
+        href: '../acceleration/',
+        body: 'TR 0.8–1.5 s, in-plane acceleration 2, Ernst flip angle, leak-blocking reconstruction.',
+        caveats: ['Check for slice leakage at higher factors.', 'Gains in sensitivity per minute are modest.'],
+      },
+      r_me: {
+        result: 'Multiband multi-echo EPI',
+        href: '../multi-echo/',
+        body: 'Three echoes from about 13 ms, 2.5 mm voxels, multiband 2–4 and in-plane 2, TR 1–1.5 s; T2*-weighted combination, ME-ICA for resting state.',
+        caveats: ['Motion-correct on one echo and apply to all.', 'Review ME-ICA classifications.'],
+      },
+      r_mb: {
+        result: 'High-resolution multiband EPI (3 T or 7 T)',
+        href: '../acceleration/',
+        body: '1.5–2 mm voxels, multiband 4–8 with in-plane 2, validated reconstruction; consider surface-based analysis.',
+        caveats: ['Low temporal SNR per voxel: plan more data.', 'Large data volumes.'],
+        alternatives: [{ label: '7 T', why: 'if available, for more signal at small voxel sizes.' }],
+      },
+      r_7t: {
+        result: '7 T high-resolution EPI (or VASO)',
+        href: '../high-field/',
+        body: 'Submillimetre voxels over a partial slab, strong in-plane acceleration; spin echo or VASO for laminar specificity.',
+        caveats: ['Gradient-echo BOLD is biased towards the surface by draining veins.', 'Distortion and B1 inhomogeneity need careful correction.'],
+      },
+    }}
+  />
+</Demo>
+
+## Key references
+
+<References
+  ids={['kruger2001', 'triantafyllou2005', 'feinberg2010', 'todd2016', 'demetriou2018', 'poser2006', 'kundu2012', 'glasser2013']}
+  notes={{
+    kruger2001: 'Physiological noise and the saturation of temporal SNR.',
+    triantafyllou2005: 'Physiological vs thermal noise across field strengths and resolutions.',
+    feinberg2010: 'Sub-second whole-brain fMRI with multiband EPI.',
+    todd2016: 'Multiband at high resolution: sensitivity gains and slice leakage.',
+    demetriou2018: 'When short TRs help: resting state and pattern analyses more than task GLMs.',
+    poser2006: 'Multi-echo EPI sensitivity gains, largest near susceptibility artifacts.',
+    kundu2012: 'Separating BOLD from non-BOLD signals with multi-echo data.',
+    glasser2013: 'High-resolution multiband acquisition and the Human Connectome Project pipelines.',
+  }}
+/>

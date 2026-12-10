@@ -454,3 +454,22 @@ a.card:hover {
 .code-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .code-toggle-icon { display: inline-block; width: 0.8em; }
 .code-panel-content { margin-top: 0.6rem; }
+
+/* Side-by-side protocol cards (compare pages). */
+.arena-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.arena-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.75rem;
+  background: var(--bg-elev);
+  font-size: 0.85rem;
+}
+.arena-card h5 {
+  margin: 0 0 0.2rem;
+  font-size: 0.95rem;
+}

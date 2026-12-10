@@ -1,0 +1,191 @@
+---
+description: The T1-weighted scan and the other anatomical and auxiliary images that registration, segmentation, surface reconstruction and distortion correction depend on - MPRAGE, MP2RAGE, T2-weighted scans, single-band references and field maps.
+status: draft
+updated: 2026-12-10
+---
+import InversionDemo from '../../../components/demos/acquisition/InversionDemo.tsx';
+
+<TLDR>
+Functional images are too coarse and too distorted to show anatomy, so almost every step that puts
+them in anatomical context relies on other scans. A **T1-weighted** image (usually MPRAGE, 1 mm
+isotropic, about 5–6 minutes) is essential: it drives tissue segmentation, cortical surface
+reconstruction, registration of the functional data and normalization to a template
+<Cite id="mugler1990" />. A **T2-weighted** image improves pial surfaces and allows myelin mapping
+<Cite id="glasser2013" />. At 7 T, **MP2RAGE** removes the strong intensity bias of the receive coils
+<Cite id="marques2010" />. Add a **field map** in every session (see [field maps](../field-maps/)) and
+keep the **single-band reference** of multiband runs. Motion ruins structural scans as surely as
+functional ones.
+</TLDR>
+
+## Intuition
+
+### What the structural scans are for
+
+A functional volume has 2–3 mm voxels, weak grey–white contrast and geometric distortion. To say
+*where* an effect is, preprocessing pipelines register each run to a high-resolution anatomical image of
+the same participant, and through it to a template or a cortical surface (see
+[coregistration](../../preprocessing/coregistration/) and [normalization](../../preprocessing/normalization/)).
+The anatomical image is also segmented into grey matter, white matter and CSF, whose masks are used for
+boundary-based registration, for nuisance regressors (white matter and CSF signals), and for
+restricting analyses to grey matter.
+
+### Inversion recovery: how T1-weighted contrast is made
+
+Grey and white matter differ mostly in T1 (about 1.4 s and 0.85 s at 3 T). The MPRAGE sequence inverts
+the magnetization with a 180° pulse and waits an **inversion time** (TI) while each tissue recovers at
+its own rate, then reads out a fast train of gradient echoes <Cite id="mugler1990" />. At TI ≈ 900 ms,
+white matter has recovered most, grey matter less, and CSF almost not at all: white matter is bright,
+grey matter grey, CSF dark. The readout train itself disturbs the magnetization, which is why the
+recovery before the next inversion matters too.
+
+At high field, a second problem appears: the receive coils are more sensitive near the surface of the
+head, and the transmit field is uneven, so the same tissue has different intensities in different
+places. MP2RAGE acquires two images at different inversion times and combines them in a ratio in which
+the receive bias, proton density and T2* cancel <Cite id="marques2010" />.
+
+<Demo title="Inversion recovery and the choice of TI" caption="Left: longitudinal magnetization of white matter, grey matter and CSF after the inversion pulse, in an MPRAGE with an inversion every 2.3 s. Right: the resulting image. Move TI: near each tissue's zero crossing it turns dark, and grey–white contrast is best around 800–1000 ms at 3 T. At 7 T, T1s are longer. Add the receive-coil bias: white matter varies across the MPRAGE image, which hampers segmentation; switch to MP2RAGE, where the bias cancels.">
+  <InversionDemo client:visible />
+</Demo>
+
+### Other useful scans
+
+- **T2-weighted** (for example 3D SPACE or CUBE, 1 mm or less): bright CSF helps place the pial
+  surface and exclude dura and vessels; the T1w/T2w ratio maps cortical myelin
+  <Cite id="glasser2013" />.
+- **Single-band reference (SBRef)**: one unaccelerated volume with the same geometry as a multiband
+  run. Its higher contrast makes registration of the run more reliable.
+- **Field maps**: for distortion correction (see [field maps](../field-maps/)).
+- **FLAIR, SWI, diffusion, angiography**: for clinical screening, vessels or connectivity, when the
+  question or the population calls for them.
+
+<TheMath>
+After an inversion, the longitudinal magnetization of a tissue with relaxation time $T_1$ recovers as
+
+$$
+M_z(t) = M_0\left[1 - (1 + m)\, e^{-t/T_1}\right],
+$$
+
+where $m M_0$ is the magnetization just before the inversion ($m = 1$ after full recovery). It crosses
+zero at $t_\mathrm{null} = T_1 \ln(1 + m)$, so at $T_1 \ln 2 \approx 0.69\,T_1$ for full recovery. In MPRAGE,
+the readout train and a limited time before the next inversion make $m < 1$; the demo approximates the
+train as fully saturating, so $m = 1 - e^{-T_\mathrm{rec}/T_1}$ for a recovery time $T_\mathrm{rec}$.
+
+**MP2RAGE.** With two readouts at $\mathrm{TI}_1$ and $\mathrm{TI}_2$ giving complex signals
+$S_1 = B\,\rho\, f_1(T_1)$ and $S_2 = B\,\rho\, f_2(T_1)$, where $B$ is the receive bias and $\rho$ the
+proton density <Cite id="marques2010" />,
+
+$$
+\mathrm{UNI} = \frac{\mathrm{Re}(S_1^* S_2)}{|S_1|^2 + |S_2|^2} = \frac{f_1 f_2}{f_1^2 + f_2^2}
+\in \left[-\tfrac{1}{2}, \tfrac{1}{2}\right],
+$$
+
+which depends only on $T_1$ (and, to first order, not on the transmit field), and can be converted to a
+quantitative $T_1$ map with a look-up table.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="marques2010" title="MP2RAGE: a bias-free T1-weighted image and a T1 map">
+
+#### The study
+
+Marques and colleagues modified the MPRAGE sequence to acquire two images at different inversion times
+after each inversion, and combined them so that the result was free of proton density contrast, T2*
+contrast, receive bias and, to first order, transmit-field inhomogeneity. Sequence parameters were
+optimized with Bloch simulations for contrast-to-noise per unit time and robustness to transmit-field
+variations, and the method was tested at 3 and 7 T.
+
+#### What they found
+
+The uniform images had high anatomical quality and good tissue differentiation for segmentation and
+voxel-based morphometry. Whole-brain 1 mm data took 8 minutes at 3 T; at 7 T, 0.65–0.85 mm T1 maps took
+12 minutes. Measured T1s agreed with the literature: about 0.81 s (white matter) and 1.35 s (grey matter)
+at 3 T, and 1.15 s and 1.92 s at 7 T.
+
+#### Why it matters for this method
+
+MP2RAGE solved the intensity-bias problem that made 7 T structural images hard to segment, and it gives
+a quantitative T1 map as a by-product. It is now the standard structural sequence at 7 T and common at
+3 T.
+
+</ClassicResult>
+
+<Choosing>
+- **T1-weighted MPRAGE, 1 mm isotropic** in every study; it is what pipelines such as fMRIPrep and
+  FreeSurfer expect <Cite id="esteban2019" />.
+- **MP2RAGE** at 7 T, and at 3 T when quantitative T1 or robust segmentation matters; its uniform image
+  has a noisy background that some tools need masked first.
+- **T2-weighted** when surfaces matter (surface-based analysis, HCP-style pipelines, myelin maps).
+- **Prospective motion correction or shorter scans** for children and patients; a motion-free T1w is
+  worth repeating the scan for.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **T1-weighted sequence** | 3D MPRAGE (MP2RAGE at 7 T) | Vendor variants (TFE, BRAVO) are similar. |
+| **Resolution** | 1 mm isotropic (0.8 mm for surface work) | Higher resolution takes longer and is more motion-sensitive. |
+| **Acceleration** | In-plane ×2 (about 5–6 min at 1 mm) | More acceleration shortens the scan but lowers SNR. |
+| **TI (MPRAGE, 3 T)** | 900–1100 ms with an inversion every 2.3 s | Shorter TI: different grey–white contrast and less CSF suppression. |
+| **T2-weighted** | 3D, same resolution as the T1w | Adds 5–6 minutes. |
+| **When in the session** | Early (participant still), or between functional runs as a rest | A scan at the end suffers from accumulated restlessness. |
+| **Sharing** | Deface before sharing | Faces in 3D anatomical scans are identifiable. |
+</Decisions>
+
+<Pitfalls>
+- **Motion in the T1-weighted scan.** Ringing and blurring degrade segmentation and surfaces for the
+  whole dataset; check every scan and repeat it if needed.
+- **Scanner-side intensity normalization** (prescan normalize) applied inconsistently across
+  participants.
+- **Neck and shoulders in the field of view** without cropping, which can mislead skull stripping and
+  registration.
+- **Using the MP2RAGE uniform image without handling the background noise**, which can break skull
+  stripping.
+- **Mismatched anatomical and functional sessions.** If the T1w is from another day, head position and
+  distortion differ; registration still works, but field maps must come from the functional session.
+- **Forgetting defacing before sharing** data publicly (see [DICOM, NIfTI and BIDS](../formats-bids/)).
+</Pitfalls>
+
+<Reporting>
+Report the sequence (MPRAGE, MP2RAGE, T2-weighted SPACE), resolution, TR, TE, TI(s), flip angle(s),
+acceleration and scan time for each anatomical image; how scans were checked for motion; and which were
+used for registration, segmentation and surface reconstruction.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import nibabel as nib
+
+# MP2RAGE: two inversions, magnitude and phase (BIDS: *_inv-1_part-mag_MP2RAGE.nii.gz, ...)
+def load_complex(inv):
+    mag = nib.load(f"sub-01_inv-{inv}_part-mag_MP2RAGE.nii.gz")
+    ph = nib.load(f"sub-01_inv-{inv}_part-phase_MP2RAGE.nii.gz").get_fdata()
+    ph = ph / 4096 * np.pi  # Siemens phase images span [-4096, 4096]: the same scaling for both inversions
+    return mag.get_fdata() * np.exp(1j * ph), mag
+
+s1, ref = load_complex(1)
+s2, _ = load_complex(2)
+uni = np.real(np.conj(s1) * s2) / (np.abs(s1) ** 2 + np.abs(s2) ** 2 + 1e-12)  # in [-0.5, 0.5]
+nib.save(nib.Nifti1Image(uni.astype(np.float32), ref.affine), "sub-01_UNIT1.nii.gz")
+
+# Background voxels are pure noise in UNI; a common fix is to add a regularization term
+# beta to the denominator (and numerator) before skull stripping.
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['mugler1990', 'marques2010', 'glasser2013', 'esteban2019']}
+  notes={{
+    mugler1990: 'MPRAGE: the 3D inversion-recovery gradient-echo sequence behind most T1-weighted scans.',
+    marques2010: 'The classic result above: MP2RAGE, a bias-free T1-weighted image and T1 map.',
+    glasser2013: 'Why the Human Connectome Project pipelines use both T1w and T2w images.',
+    esteban2019: 'fMRIPrep, which builds its anatomical workflow on the T1-weighted image.',
+  }}
+/>

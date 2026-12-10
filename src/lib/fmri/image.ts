@@ -93,6 +93,31 @@ export function distortEPI(img: Float64Array, field: Float64Array, n: number, px
 }
 
 /**
+ * Approximate inverse of `distortEPI` given a field map (Hz, in undistorted space): each output
+ * pixel takes the intensity found at its displaced position along the phase-encoding axis,
+ * multiplied by the local Jacobian 1 + d(shift)/dy to undo the intensity pile-up. Where the
+ * distortion folded several locations onto one, the information is lost and cannot be restored.
+ */
+export function unwarpEPI(img: Float64Array, field: Float64Array, n: number, pxPerHz: number, direction: 1 | -1): Float64Array {
+  const out = new Float64Array(n * n);
+  for (let x = 0; x < n; x++) {
+    for (let y = 0; y < n; y++) {
+      const shift = (yy: number) => direction * field[yy * n + x] * pxPerHz;
+      const ya = Math.max(0, y - 1);
+      const yb = Math.min(n - 1, y + 1);
+      const jac = 1 + (shift(yb) - shift(ya)) / (yb - ya);
+      const pos = y + shift(y);
+      const y0 = Math.floor(pos);
+      const a = pos - y0;
+      const v0 = y0 >= 0 && y0 < n ? img[y0 * n + x] : 0;
+      const v1 = y0 + 1 >= 0 && y0 + 1 < n ? img[(y0 + 1) * n + x] : 0;
+      out[y * n + x] = Math.max(0, ((1 - a) * v0 + a * v1) * jac);
+    }
+  }
+  return out;
+}
+
+/**
  * Through-plane dephasing (signal dropout) in a gradient-echo slice: the field varies by
  * Δf across the slice, so spins dephase by up to 2π·Δf·TE and the signal falls to
  * |sinc(Δf·TE)|. Here the through-plane variation is approximated as the local field

@@ -1,0 +1,203 @@
+---
+description: Measuring the B0 field to correct EPI distortion - dual-echo phase-difference maps, reverse phase-encoding (blip-up/blip-down) pairs, what each needs, and how they fail.
+status: draft
+updated: 2026-12-10
+---
+import FieldMapDemo from '../../../components/demos/acquisition/FieldMapDemo.tsx';
+
+<TLDR>
+EPI images are displaced along the phase-encoding axis wherever the magnetic field deviates from its
+nominal value, mostly near the sinuses and ear canals (see [k-space and EPI](../../foundations/kspace-epi/)).
+A **field map** measures those deviations so that the displacement can be undone. A
+**phase-difference map** uses two gradient-echo images at slightly different TEs: the phase difference
+is proportional to the field offset, but it wraps every $2\pi$ and must be unwrapped
+<Cite id="jezzard1995,hutton2002" />. A **reverse phase-encoding pair** acquires two short EPI series
+with opposite polarities, which are distorted in opposite directions; the field is estimated as what
+makes them agree (TOPUP) <Cite id="andersson2003" />. Either works; what matters is to acquire one in
+every session, with the same shim and position as the functional runs, and to label it correctly.
+Field maps correct geometric distortion, not signal lost to dropout.
+</TLDR>
+
+## Intuition
+
+### What a field map measures
+
+The scanner's main field is homogeneous in an empty bore, but a head is not uniform: air in the
+sinuses and ear canals has a different magnetic susceptibility than tissue, and the field near these
+interfaces is off by up to about 100 Hz at 3 T (roughly proportional to field strength). In EPI, an
+offset $\Delta f$ shifts the signal along the phase-encoding axis by $\Delta f / \mathrm{BW}_\mathrm{PE}$
+voxels, where $\mathrm{BW}_\mathrm{PE}$ is the bandwidth per voxel along that axis (see
+[EPI parameters](../epi-parameters/)). With a map of $\Delta f$ and the readout parameters, every voxel's
+displacement is known and can be reversed.
+
+### Phase-difference maps
+
+A gradient-echo image's phase at echo time TE is $\phi = 2\pi\,\Delta f\,\mathrm{TE}$ plus a constant.
+Subtracting the phases of two images acquired at TE₁ and TE₂ removes the constant and leaves
+$\Delta\phi = 2\pi\,\Delta f\,\Delta\mathrm{TE}$. Phase is only known modulo $2\pi$, so wherever
+$|\Delta f\,\Delta\mathrm{TE}|$ exceeds one half, the measured phase wraps around. A short ΔTE gives fewer
+wraps but a noisier map; a long ΔTE gives a precise map that needs unwrapping. Many scanners provide the
+phase difference directly (Siemens: ΔTE = 2.46 ms at 3 T), together with a magnitude image used for
+masking and registration <Cite id="jezzard1995,hutton2002" />.
+
+### Reverse phase-encoding pairs
+
+Reversing the direction in which k-space is traversed along the phase-encoding axis reverses the
+direction of the displacement: regions stretched in one image are compressed in the other. Acquiring a
+few volumes with each polarity, the field can be estimated as the one that, applied with opposite signs,
+makes the two images identical. Because a region squeezed into a few voxels in one image is spread out
+in the other, a joint restoration from both images can also recover intensity in compressed regions,
+which a single corrected image cannot <Cite id="andersson2003" />.
+
+<Demo title="Measuring and correcting distortion" caption="Top: the true field offset and the phase difference that a dual-echo field map would measure. Lengthen ΔTE, or switch to 7 T, and the phase wraps (abrupt red–blue edges); it must be unwrapped before use. Bottom: EPI with each phase-encoding polarity, and a corrected image. Correct with the field map, then add an error to the field map: the residual grows in both directions. Combining both polarities helps a little at 3 T, where each region is stretched in one of them; at 7 T, the frontal region is folded onto itself in one polarity, and no simple combination recovers what was lost there.">
+  <FieldMapDemo client:visible />
+</Demo>
+
+### What field maps cannot fix
+
+Field inhomogeneity also causes **signal dropout**: within a voxel, the field varies enough that spins
+dephase and their signals cancel. That signal is gone; unwarping cannot recover it. Dropout is reduced at
+acquisition, with thinner slices, a shorter TE, slice tilt or multi-echo
+<Cite id="deichmann2003,poser2006" />. The field also changes when the head moves or when the participant
+breathes, so a single field map is only an approximation for a whole run <Cite id="hutton2002" />.
+
+<TheMath>
+**Phase difference.** For two echoes at $\mathrm{TE}_1$ and $\mathrm{TE}_2$,
+
+$$
+\Delta f(\mathbf{r}) = \frac{\mathrm{unwrap}\!\left[\phi_2(\mathbf{r}) - \phi_1(\mathbf{r})\right]}{2\pi\,(\mathrm{TE}_2 - \mathrm{TE}_1)} ,
+$$
+
+and wrapping occurs where $|\Delta f\,\Delta\mathrm{TE}| > 1/2$, for example beyond ±203 Hz with
+ΔTE = 2.46 ms.
+
+**Displacement.** With total readout time $T_\mathrm{ro}$ (the time between the centres of the first and
+last phase-encoding lines, $(N_\mathrm{PE}^\mathrm{eff} - 1) \times$ effective echo spacing), a voxel
+at $\mathbf{r}$ is displaced along the phase-encoding axis by
+
+$$
+d(\mathbf{r}) = \pm\, \Delta f(\mathbf{r})\, T_\mathrm{ro} \ \text{voxels},
+$$
+
+with the sign set by the phase-encoding polarity. The distorted image is
+$I_d(y + d(y)) \approx I(y) / (1 + \partial d / \partial y)$, so correction samples the distorted
+image at $y + d(y)$ and multiplies by the Jacobian $1 + \partial d/\partial y$.
+
+**Reverse phase encoding.** With images $I_+$ and $I_-$ acquired with opposite polarities, the field is
+estimated by minimizing $\sum_\mathbf{r}\big[\,\mathcal{U}_{+}(I_+; \Delta f) - \mathcal{U}_{-}(I_-;
+\Delta f)\,\big]^2$, where $\mathcal{U}_\pm$ unwarps with displacement $\pm \Delta f\, T_\mathrm{ro}$; a
+smoothness penalty on $\Delta f$ regularizes the problem <Cite id="andersson2003" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="andersson2003" title="Correcting distortion with reversed phase encoding">
+
+#### The study
+
+Andersson, Skare and Ashburner addressed the geometric distortion of spin-echo EPI used for diffusion
+imaging, near tissue boundaries with different magnetic susceptibility. Instead of a separate field map,
+they acquired each image twice, with the phase-encoding direction traversed bottom-up and top-down, and
+estimated the displacement field that best explained both images.
+
+#### What they found
+
+The pair of images provided both the displacement field and an estimate of the intensities with
+adequate spatial sampling even in strongly distorted areas, where one polarity compresses the signal and
+the other stretches it. Diffusion tensor maps corrected this way matched an undistorted 3D anatomical
+image considerably better.
+
+#### Why it matters for this method
+
+The method, implemented as TOPUP in FSL, became a standard way to correct EPI distortion for diffusion
+and functional data alike, used by the Human Connectome Project and by fMRIPrep
+<Cite id="glasser2013,esteban2019" />. A few volumes with reversed polarity take less than a minute to
+acquire.
+
+</ClassicResult>
+
+<Choosing>
+- **Reverse phase-encoding (blip-up/blip-down) pair** when the scanner can acquire spin-echo or
+  gradient-echo EPI with both polarities and matching parameters; it is robust and needs no unwrapping.
+  Gradient-echo pairs lose signal in dropout regions, so spin-echo EPI pairs are usually preferred.
+- **Dual-echo phase-difference map** when it is the scanner's standard option; it measures the field
+  directly and is independent of the EPI's own artifacts, but needs unwrapping and correct ΔTE.
+- **Fieldmap-less correction** (registration to a T1-weighted image with a prior on the distortion)
+  only when no field map was acquired, as a last resort.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Type** | Spin-echo EPI pair with opposite phase-encoding polarity | Phase-difference maps are equally valid if acquired with the same shim. |
+| **Matching** | Same readout (echo spacing, matrix, acceleration) and geometry as the BOLD runs | A mismatched readout gives the wrong displacement scale. |
+| **When** | Every session, after the shim and close in time to the BOLD runs | The field changes with head position and shim. |
+| **Volumes (pair)** | 3–5 per polarity | More volumes average noise and motion. |
+| **Labelling** | BIDS `IntendedFor` or `B0FieldIdentifier`/`B0FieldSource` | Unlabelled field maps are silently ignored by pipelines. |
+</Decisions>
+
+<Pitfalls>
+- **Re-shimming between the field map and the BOLD runs**, or moving the participant table. The map
+  then describes a different field.
+- **Wrong sign or readout time.** A wrong `PhaseEncodingDirection` (j vs j−) or `TotalReadoutTime`
+  doubles the distortion instead of removing it. Check corrected images against the T1-weighted image.
+- **Unwrapping failures.** Residual wraps produce local errors of several voxels; inspect the field map.
+- **Expecting dropout to be fixed.** Distortion correction does not restore lost signal.
+- **Assuming one map fits all.** Large head motion changes the field; check the regions near the
+  sinuses in participants who moved.
+- **Different polarities between BOLD runs** without separate correction for each.
+</Pitfalls>
+
+<Reporting>
+Report the type of field map (dual-echo phase difference with its echo times, or reverse
+phase-encoding EPI with its sequence, polarities and number of volumes), when it was acquired, the
+software used to estimate the field and to apply the correction (for example TOPUP, SDCflows within
+fMRIPrep), and the phase-encoding direction and total readout time of the functional runs.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import json
+import numpy as np
+import nibabel as nib
+from skimage.restoration import unwrap_phase
+
+# Dual-echo phase-difference map (Siemens stores it scaled to [-4096, 4096])
+pd_img = nib.load("sub-01_phasediff.nii.gz")
+pd_meta = json.load(open("sub-01_phasediff.json"))
+dte = pd_meta["EchoTime2"] - pd_meta["EchoTime1"]  # seconds, e.g. 0.00246
+mag = nib.load("sub-01_magnitude1.nii.gz").get_fdata()
+mask = mag > 0.2 * mag.max()
+
+phase = np.ma.masked_array(pd_img.get_fdata() / 4096 * np.pi, mask=~mask)
+fmap_hz = unwrap_phase(phase).filled(0) / (2 * np.pi * dte)
+fmap_hz -= np.median(fmap_hz[mask])  # remove the arbitrary global offset
+
+# Displacement in voxels along phase encoding for a BOLD run with this readout
+bold_meta = json.load(open("sub-01_task-faces_run-1_bold.json"))
+shift_vox = fmap_hz * bold_meta["TotalReadoutTime"]
+print(f"95th percentile of |displacement|: {np.percentile(np.abs(shift_vox[mask]), 95):.1f} voxels "
+      f"(direction {bold_meta['PhaseEncodingDirection']})")
+nib.save(nib.Nifti1Image(fmap_hz.astype(np.float32), pd_img.affine), "sub-01_fieldmap.nii.gz")
+
+# In practice, fMRIPrep (SDCflows) finds and applies field maps automatically when the BIDS
+# sidecars carry "IntendedFor" or "B0FieldIdentifier"/"B0FieldSource".
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['jezzard1995', 'hutton2002', 'andersson2003', 'deichmann2003', 'esteban2019']}
+  notes={{
+    jezzard1995: 'Field-map-based unwarping of EPI distortion.',
+    hutton2002: 'Dual-echo field maps for fMRI, their effect on coregistration, and the interaction with head motion.',
+    andersson2003: 'The classic result above: estimating distortion from reversed phase-encoding pairs (TOPUP).',
+    deichmann2003: 'Reducing dropout at acquisition, which field maps cannot correct.',
+    esteban2019: 'fMRIPrep, which applies field maps automatically from BIDS metadata.',
+  }}
+/>

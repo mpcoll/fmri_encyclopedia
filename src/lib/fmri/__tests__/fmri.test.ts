@@ -139,3 +139,17 @@ describe('MR signal and images', () => {
     expect(Math.min(...flat)).toBeCloseTo(1, 10);
   });
 });
+
+describe('unwarpEPI', () => {
+  it('approximately undoes a smooth distortion when the field map is correct', async () => {
+    const { brainPhantom, renderPhantom, distortEPI, unwarpEPI, fieldMap3T, gaussianBlur } = await import('../image');
+    const n = 64;
+    const img = gaussianBlur(renderPhantom(brainPhantom(n), { csf: 0.3, gm: 0.6, wm: 0.9 }), n, n, 1);
+    const field = fieldMap3T(n).map((v) => v * 0.5);
+    const pxPerHz = 0.02;
+    const d = distortEPI(img, field, n, pxPerHz, 1);
+    const u = unwarpEPI(d, field, n, pxPerHz, 1);
+    const err = (a: Float64Array) => a.reduce((s, v, i) => s + Math.abs(v - img[i]), 0) / img.reduce((s, v) => s + v, 0);
+    expect(err(u)).toBeLessThan(0.5 * err(d));
+  });
+});

@@ -1,0 +1,193 @@
+---
+description: Acquiring several echoes after each excitation - T2*-weighted combination for sensitivity and robustness to dropout, and TE-dependence to separate BOLD from non-BOLD signal changes (ME-ICA, tedana).
+status: draft
+updated: 2026-12-10
+---
+import MultiEchoDemo from '../../../components/demos/acquisition/MultiEchoDemo.tsx';
+
+<TLDR>
+A multi-echo EPI acquires two to five images at different echo times after each excitation instead of
+one. Combining the echoes with weights that depend on each voxel's T2* gives higher contrast-to-noise
+than any single echo, especially in regions with short T2* such as orbitofrontal and inferior temporal
+cortex <Cite id="posse1999,poser2006" />. The echoes also reveal *how* the signal changed: BOLD changes
+grow in proportion to TE, while changes in net magnetization (motion, inflow, some scanner artifacts)
+are the same at all echoes. ME-ICA uses this difference to separate BOLD from non-BOLD components
+<Cite id="kundu2012,kundu2017" />. The costs are a longer time per slice (usually offset by multiband
+and in-plane acceleration), larger data, and an extra processing step.
+</TLDR>
+
+## Intuition
+
+### Why one echo is a compromise
+
+BOLD contrast at an echo time TE is proportional to $\mathrm{TE}\cdot e^{-\mathrm{TE}/T_2^*}$, which peaks
+at $\mathrm{TE} = T_2^*$ (see [the BOLD signal](../../foundations/bold-signal/)). But T2* varies across
+the brain: about 45–50 ms in most of the cortex at 3 T, and much less near air-filled sinuses. A single
+TE of 30 ms is a compromise that is too short for some regions and too long for others, where the
+signal has already decayed.
+
+After one excitation, the signal decays for tens of milliseconds, and a single readout uses only a
+small part of that time. A multi-echo sequence reads out several images during the same decay. Early
+echoes keep signal where T2* is short; later echoes have more BOLD contrast where T2* is long. Combining
+them voxel by voxel, with weights proportional to $\mathrm{TE}\, e^{-\mathrm{TE}/T_2^*}$, gives the best
+of each <Cite id="posse1999" />.
+
+### Separating BOLD from non-BOLD
+
+A change in deoxyhaemoglobin changes $R_2^* = 1/T_2^*$, so its fractional effect on the signal grows
+linearly with TE. A change in the net magnetization $S_0$ (a head movement, a change in inflow, a spike
+in the scanner) scales all echoes by the same factor, so its fractional effect does not depend on TE.
+Looking at how each component of the data varies across echoes tells which kind of change it is.
+ME-ICA decomposes the data with ICA and scores each component by how well its TE-dependence fits a
+BOLD ($\kappa$) or a non-BOLD ($\rho$) model, then removes the non-BOLD components <Cite id="kundu2012" />.
+
+<Demo title="Echoes, TE-dependence and combined sensitivity" caption="Left: how a signal change depends on echo time. A BOLD change (ΔR2*) grows with TE; switch to a non-BOLD change (ΔS0): it is the same at every echo. Right: the contrast-to-noise ratio of optimally combined echoes relative to a single echo at TE 30 ms, with the same TR, as a function of the voxel's T2*. The gain is largest where T2* is short (near the sinuses), where the early echoes keep signal, and grows again at long T2*, where the late echoes add BOLD contrast; it is smallest for T2* around 20–30 ms, where a single TE of 30 ms is already near optimal. The model treats thermal noise as independent across echoes, so its gains are an upper bound.">
+  <MultiEchoDemo client:visible />
+</Demo>
+
+Measured gains are smaller than this idealized model suggests: <Cite id="poser2006" narrative /> found
+improvements of at least 11 % across the brain, and more in regions affected by susceptibility
+artifacts. Part of the difference is that noise is not fully independent across echoes, and part is
+that real single- and multi-echo protocols differ in more than the number of echoes.
+
+### The cost
+
+Each echo needs a full EPI readout, so three echoes roughly double or triple the time per slice. To
+keep TR and resolution acceptable, multi-echo protocols almost always use in-plane acceleration (which
+also shortens the echo spacing) and multiband. The data are several times larger, and the echoes must
+be combined (and optionally denoised) before standard preprocessing continues.
+
+<TheMath>
+At echo $n$, the signal of a voxel is $S_n = S_0\, e^{-\mathrm{TE}_n R_2^*}$. To first order, small
+changes give
+
+$$
+\frac{\Delta S_n}{S_n} = \frac{\Delta S_0}{S_0} - \mathrm{TE}_n\, \Delta R_2^*,
+$$
+
+so BOLD changes ($\Delta R_2^*$) are proportional to $\mathrm{TE}_n$ and $S_0$ changes are constant.
+ME-ICA fits both models to each component's echo-wise amplitudes: $\kappa$ measures the fit of the
+$\Delta R_2^*$ model, $\rho$ the fit of the $\Delta S_0$ model.
+
+**Combination.** With independent thermal noise of equal variance at every echo, the weights that
+maximize BOLD contrast-to-noise are proportional to the BOLD change at each echo divided by the noise
+variance <Cite id="posse1999" />:
+
+$$
+w_n \;\propto\; \mathrm{TE}_n\, e^{-\mathrm{TE}_n / T_2^*},
+\qquad
+\mathrm{CNR}_\mathrm{comb}^2 = \sum_n \mathrm{CNR}_n^2 .
+$$
+
+T2* is estimated in each voxel from a log-linear fit of the mean signal across echoes,
+$\ln S_n = \ln S_0 - \mathrm{TE}_n / T_2^*$. Physiological noise is shared across echoes; with noise
+covariance $\mathbf{C} = \sigma_0^2 \mathbf{I} + \lambda^2 \mathbf{s}\mathbf{s}^\top$ the optimal
+weights are $\mathbf{w} \propto \mathbf{C}^{-1}\mathbf{d}$ and the gain is smaller, as in the demo.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="poser2006" title="Multi-echo EPI improves BOLD sensitivity across the brain">
+
+#### The study
+
+Poser and colleagues acquired multi-echo EPI at 3 T, using parallel imaging to shorten the echo train so
+that several echoes fitted into each slice without lengthening TR. They combined the echoes voxel by
+voxel, weighted by local T2* or contrast-to-noise estimates, and compared the result with single-echo
+data, both at rest (estimating differential BOLD CNR without stimulation) and during a Stroop task.
+
+#### What they found
+
+BOLD sensitivity improved by 11 % or more in all brain regions, with larger gains in areas usually
+affected by susceptibility artifacts. Parallel imaging also markedly reduced image distortion.
+
+#### Why it matters for this method
+
+The study showed that multi-echo acquisition with parallel imaging is a practical, general improvement
+for fMRI rather than a specialist technique, with the largest benefits where single-echo EPI is weakest.
+
+</ClassicResult>
+
+<Choosing>
+- **Use multi-echo** when regions with short T2* matter (orbitofrontal, ventromedial prefrontal,
+  inferior temporal cortex, amygdala), for resting-state or naturalistic studies where non-BOLD noise
+  is hard to model, or in populations that move.
+- **Use single-echo** when the protocol is already limited by TR or resolution and the regions of
+  interest have normal T2*, or when the analysis pipeline cannot handle multiple echoes.
+- **Denoise with ME-ICA (tedana)** for resting-state and naturalistic data; for task data, an optimal
+  combination alone already gives most of the sensitivity gain.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Number of echoes** | 3 (3–5 with fast readouts) | More echoes: better T2* fits and denoising, longer slice time. |
+| **First TE** | As short as possible (≈ 12–15 ms at 3 T) | Captures signal in short-T2* regions. |
+| **Echo spacing** | As short as the readout allows (in-plane acceleration 2–3) | Longer spacing pushes late echoes into noise. |
+| **Acceleration** | Multiband 2–4 and in-plane 2 | Needed to keep TR ≤ 1.5–2 s. |
+| **Combination** | T2*-weighted (tedana `t2smap`) | Simple averaging loses much of the gain. |
+| **Denoising** | ME-ICA with manual review of classifications | Automatic classification can mislabel components. |
+</Decisions>
+
+<Pitfalls>
+- **Running motion correction on each echo separately.** Estimate motion on one echo (usually the
+  first) and apply the same transforms to all echoes.
+- **Slice-timing and distortion correction after combination only.** Apply the same corrections
+  consistently to all echoes, or combine first and correct the combined series; do not mix.
+- **Treating ME-ICA as automatic.** Inspect the component classifications, especially when task
+  effects are strong, since task-correlated components can be misclassified.
+- **Over-long echo trains.** If the last echo comes at 70–90 ms in a region with T2* of 20 ms, it is
+  mostly noise; the combination weights handle this, but the slice time is wasted.
+- **Comparing single- and multi-echo protocols with different TRs or resolutions** and attributing the
+  difference to the echoes.
+</Pitfalls>
+
+<Reporting>
+Report the number of echoes and their TEs, the in-plane and multiband acceleration, the TR, the
+combination method (for example T2*-weighted with tedana and its version), whether and how ME-ICA
+denoising was applied, the component selection criteria, and whether classifications were reviewed.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import nibabel as nib
+
+# Three echoes of the same run (BIDS: *_echo-1_bold.nii.gz, ...); TEs in ms from the sidecars
+tes = np.array([13.0, 31.0, 49.0])
+echoes = [nib.load(f"sub-01_task-rest_echo-{i}_bold.nii.gz") for i in (1, 2, 3)]
+data = np.stack([e.get_fdata() for e in echoes], axis=-1)  # x, y, z, t, echo
+
+# T2* per voxel from a log-linear fit of the mean signal across echoes
+mean = data.mean(axis=3)  # x, y, z, echo
+logS = np.log(np.clip(mean, 1e-6, None))
+slope = np.polyfit(tes, logS.reshape(-1, len(tes)).T, 1)[0]
+t2s = np.clip(-1.0 / np.where(slope < 0, slope, -1e-3), 1, 500).reshape(mean.shape[:3])
+
+# Optimal combination: weights proportional to TE * exp(-TE / T2*)
+w = tes * np.exp(-tes / t2s[..., None])
+w /= w.sum(axis=-1, keepdims=True)
+combined = (data * w[:, :, :, None, :]).sum(axis=-1)
+nib.save(nib.Nifti1Image(combined.astype(np.float32), echoes[0].affine, echoes[0].header),
+         "sub-01_task-rest_desc-optcom_bold.nii.gz")
+
+# In practice: tedana (pip install tedana) does this and ME-ICA denoising, e.g.
+# tedana -d echo-1.nii.gz echo-2.nii.gz echo-3.nii.gz -e 13 31 49 --out-dir tedana_out
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['posse1999', 'poser2006', 'kundu2012', 'kundu2017']}
+  notes={{
+    posse1999: 'Multi-echo acquisition and the optimal combination of echoes for BOLD sensitivity.',
+    poser2006: 'The classic result above: multi-echo EPI with parallel imaging and its sensitivity gains.',
+    kundu2012: 'ME-ICA: separating BOLD from non-BOLD components by their TE-dependence.',
+    kundu2017: 'Review of multi-echo fMRI acquisition, combination and denoising.',
+  }}
+/>

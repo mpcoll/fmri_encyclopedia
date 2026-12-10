@@ -1,0 +1,214 @@
+---
+description: Recording cardiac, respiratory, eye-tracking and behavioral data during fMRI, synchronizing them with the scanner, why cardiac and respiratory signals alias, and what the recordings make possible.
+status: draft
+updated: 2026-12-10
+---
+import PhysioAliasDemo from '../../../components/demos/acquisition/PhysioAliasDemo.tsx';
+
+<TLDR>
+The BOLD signal contains fluctuations from the heartbeat, breathing and slow changes in breathing depth
+and heart rate. With a TR of 1–2 s, cardiac and respiratory cycles are faster than half the sampling
+rate, so they **alias** to unpredictable low frequencies that filtering cannot remove. Recording a
+pulse (or ECG) and a respiratory belt during the scan lets them be modelled: RETROICOR removes
+cycle-locked fluctuations <Cite id="glover2000" />, and regressors for respiration volume and heart rate
+remove slower effects that otherwise mimic resting-state networks <Cite id="birn2006,chang2009" />.
+The recordings are only useful if they are **synchronized** with the volumes: record the scanner's
+trigger pulses on the same clock. The same rule applies to eye tracking and behaviour.
+</TLDR>
+
+## Intuition
+
+### What to record
+
+- **Cardiac**: a pulse oximeter on a finger (photoplethysmography) or an MR-compatible ECG. The pulse
+  is easier to set up; its peaks lag the heartbeat by a few hundred milliseconds, which does not
+  matter for modelling.
+- **Respiration**: a pneumatic belt around the chest or abdomen.
+- **Scanner triggers**: the pulse the scanner sends at each volume (or slice), recorded alongside the
+  physiological signals. Without it, aligning the recordings to the images is guesswork.
+- **Eye tracking**: an MR-compatible camera, calibrated in the scanner, for fixation control, pupil size
+  and arousal, or as a measure of attention.
+- **Behaviour**: responses and stimulus times, logged by the stimulus computer relative to the first
+  trigger it received.
+
+### Why filtering is not enough
+
+Each slice of an fMRI volume is sampled once per TR. A fluctuation faster than half the sampling rate
+(the Nyquist frequency, 0.25 Hz at TR 2 s) cannot be represented: it folds back to an apparent lower
+frequency. The heartbeat (around 1 Hz) and breathing (0.2–0.3 Hz) are at or above the Nyquist
+frequency at common TRs, so they appear at frequencies that depend on the exact heart and breathing
+rates, and can land in the band of the task or of resting-state fluctuations.
+
+<Demo title="Aliasing of physiological fluctuations" caption="Top: a cardiac and respiratory signal (grey) and what one slice samples once per TR (red). At TR 2 s, the fast pulsation turns into a slow, irregular wave. Bottom: the true frequencies (dashed) and where they appear after sampling. Change the heart rate by a few beats per minute: the aliased cardiac frequency jumps around, often into the task band. Shorten TR below about 0.4 s, possible with multiband: the cardiac signal is then sampled properly and can be filtered.">
+  <PhysioAliasDemo client:visible />
+</Demo>
+
+### Slow physiological fluctuations
+
+Breathing depth and heart rate also vary slowly, over tens of seconds. These changes alter blood
+CO₂ and blood flow, and so produce BOLD signal changes of their own, at frequencies below 0.1 Hz, in
+grey matter and near large vessels <Cite id="birn2006,chang2009" />. They are not aliased; they sit in
+the same band as neural BOLD fluctuations, so they can only be separated by modelling them from the
+recordings: respiration volume per time (RVT) and heart rate, convolved with response functions.
+
+### Synchronization
+
+The physiological recording, the stimulus computer and the scanner each have their own clock. The
+standard solution is to record the scanner's trigger pulses on the physiological recording system (and
+send them to the stimulus computer), then express everything relative to the first trigger of the run.
+Note whether the scanner discards dummy volumes before or after it starts sending triggers.
+
+<TheMath>
+**Aliasing.** A sinusoid at frequency $f$ sampled every TR appears at
+
+$$
+f_\mathrm{alias} = \left| f - k\,f_s \right|, \quad f_s = 1/\mathrm{TR},\ k = \mathrm{round}(f / f_s),
+$$
+
+which lies in $[0, f_s/2]$. At TR = 2 s, a heart rate of 66 bpm (1.1 Hz) appears at 0.1 Hz; at 60 bpm,
+exactly twice the sampling rate, it appears as a constant.
+
+**RETROICOR.** For each slice, the cardiac and respiratory phases $\varphi_c(t)$ and $\varphi_r(t)$ at
+the slice's acquisition times are computed from the recordings, and the signal is modelled with
+low-order Fourier series <Cite id="glover2000" />:
+
+$$
+y_\mathrm{phys}(t) = \sum_{m=1}^{M} \left[a_m \cos(m\varphi_c) + b_m \sin(m\varphi_c)
++ c_m \cos(m\varphi_r) + d_m \sin(m\varphi_r)\right],
+$$
+
+typically with $M = 2$ (eight regressors), sometimes plus interaction terms. The cardiac phase runs
+linearly from 0 to $2\pi$ between successive pulse peaks; the respiratory phase is derived from the
+histogram of the belt amplitude, signed by whether the participant is breathing in or out.
+
+**Slow fluctuations.** Respiration volume per time,
+$\mathrm{RVT}(t) = (\text{peak} - \text{trough}) / \text{breath period}$, and heart rate are convolved
+with respiration and cardiac response functions and added as regressors <Cite id="birn2006,chang2009" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="birn2006" title="Breathing changes masquerade as neural networks">
+
+#### The study
+
+Birn and colleagues recorded respiration during task and resting-state fMRI and computed the slow
+variations in breathing depth and rate (respiration volume per time, around 0.03 Hz). They mapped where
+BOLD signal correlated with these variations, compared the maps with breath-holding responses and with
+resting-state networks, and tested the effect of removing them.
+
+#### What they found
+
+Signal changes correlated with respiration variations were localized to blood vessels and regions of
+high blood volume such as grey matter, similar to breath-hold responses, unlike the faster
+breathing-motion effects. They overlapped many regions of the default-mode network, so regions could
+appear "connected" because they responded alike to breathing. Removing the respiration-related
+fluctuations significantly improved the detection of task activations and deactivations.
+
+#### Why it matters for this method
+
+Slow physiological fluctuations sit in the same frequency band as resting-state signals and cannot be
+filtered out; they can only be modelled from recordings. Without a respiratory belt, this option is
+lost for good.
+
+</ClassicResult>
+
+<Choosing>
+- **Always record pulse, respiration and triggers** when the setup allows: it costs a few minutes of
+  preparation and keeps physiological correction possible later.
+- **They are essential** for resting-state and connectivity studies, brainstem and subcortical regions
+  (strong cardiac pulsation), and designs where the task changes breathing or heart rate (speech,
+  emotion, effort, pain).
+- **Eye tracking** when fixation, attention, arousal (pupil) or sleepiness matter, which includes most
+  resting-state studies.
+- **Data-driven alternatives** (ICA-based denoising, CompCor) when recordings are missing; they remove
+  some physiological noise but cannot target it as precisely (see
+  [physiological noise correction](../../preprocessing/physio-correction/)).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Cardiac** | Finger pulse oximeter | ECG gives sharper peaks but is distorted by the gradients and harder to set up. |
+| **Respiration** | Belt at the level of the lower ribs or abdomen | Placement affects signal quality; check before the first run. |
+| **Sampling rate** | ≥ 100 Hz (many systems record at 400–1000 Hz) | Higher rates help peak detection. |
+| **Synchronization** | Scanner triggers recorded on the same system | Without triggers, alignment depends on clocks and logs. |
+| **Format** | BIDS `_physio.tsv.gz` with `SamplingFrequency`, `StartTime`, `Columns` | Vendor log files need conversion and checks. |
+| **Quality check** | Inspect each recording and peak detection before modelling | Bad peaks give misleading regressors. |
+</Decisions>
+
+<Pitfalls>
+- **Recordings that cannot be aligned** with the volumes: no trigger channel, or no record of dummy
+  scans. Test the synchronization on a pilot run.
+- **Assuming a short TR removes the problem.** Cardiac aliasing disappears only below about 0.4 s, and
+  the slow fluctuations are unaffected by TR.
+- **Detected peaks not checked.** Missed or extra pulse peaks (movement, poor perfusion, cold hands)
+  corrupt the cardiac phase; edit them before building regressors.
+- **Applying RETROICOR per volume instead of per slice.** Each slice has its own acquisition time and
+  so its own physiological phase.
+- **Task-correlated physiology.** If breathing or heart rate changes with the task, physiological
+  regressors share variance with the task; report how this was handled.
+- **Eye-tracker calibration done outside the scanner**, or never repeated after the participant moved.
+</Pitfalls>
+
+<Reporting>
+Report the devices (pulse oximeter or ECG, respiratory belt, eye tracker), sampling rates, how
+recordings were synchronized with the scanner, the quality checks and the proportion of usable
+recordings, and the physiological model used (for example RETROICOR order, RVT and heart-rate
+regressors with their response functions, the software and version).
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import json
+import numpy as np
+import pandas as pd
+import nibabel as nib
+from scipy.signal import find_peaks
+
+# BIDS physiological recording, aligned to the first volume by StartTime (seconds)
+meta = json.load(open("sub-01_task-rest_physio.json"))
+phys = pd.read_csv("sub-01_task-rest_physio.tsv.gz", sep="\t", header=None, names=meta["Columns"])
+fs, t0 = meta["SamplingFrequency"], meta["StartTime"]
+t = t0 + np.arange(len(phys)) / fs
+
+# Cardiac phase: runs from 0 to 2*pi between successive pulse peaks
+peaks, _ = find_peaks(phys["cardiac"], distance=int(0.4 * fs))
+tp = t[peaks]
+
+def cardiac_phase(times):
+    k = np.clip(np.searchsorted(tp, times) - 1, 0, len(tp) - 2)
+    return 2 * np.pi * (times - tp[k]) / (tp[k + 1] - tp[k])
+
+# Respiratory phase (Glover et al., 2000): histogram-equalized amplitude, signed by the slope
+resp = phys["respiratory"].to_numpy()
+hist, edges = np.histogram(resp, bins=100)
+cdf = np.cumsum(hist) / hist.sum()
+smooth = np.convolve(resp, np.ones(int(fs)) / int(fs), mode="same")
+resp_phase = np.pi * cdf[np.digitize(resp, edges[1:-1])] * np.sign(np.gradient(smooth))
+
+# RETROICOR regressors (2nd order) at the acquisition times of one slice
+bold = "sub-01_task-rest_bold.nii.gz"
+bold_meta = json.load(open(bold.replace(".nii.gz", ".json")))
+n_vol, tr = nib.load(bold).shape[-1], bold_meta["RepetitionTime"]
+times = np.arange(n_vol) * tr + bold_meta["SliceTiming"][0]
+phi_c, phi_r = cardiac_phase(times), np.interp(times, t, resp_phase)
+regressors = np.column_stack([f(m * p) for p in (phi_c, phi_r) for m in (1, 2) for f in (np.sin, np.cos)])
+print(regressors.shape, f"mean heart rate {60 / np.mean(np.diff(tp)):.0f} bpm")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['glover2000', 'birn2006', 'chang2009']}
+  notes={{
+    glover2000: 'RETROICOR: modelling cardiac and respiratory fluctuations from recorded phases.',
+    birn2006: 'The classic result above: slow respiration changes produce BOLD signals that resemble resting-state networks.',
+    chang2009: 'Heart-rate changes and the cardiac response function.',
+  }}
+/>

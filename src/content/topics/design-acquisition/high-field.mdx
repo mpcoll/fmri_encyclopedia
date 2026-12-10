@@ -1,0 +1,199 @@
+---
+description: fMRI at 7 T and above - more signal and BOLD contrast, submillimetre voxels, laminar and columnar imaging, the draining-vein problem, and the practical costs of high field.
+status: draft
+updated: 2026-12-10
+---
+import LaminarDemo from '../../../components/demos/acquisition/LaminarDemo.tsx';
+
+<TLDR>
+At 7 T, image SNR and BOLD contrast are both substantially higher than at 3 T, and a larger part of the
+BOLD signal comes from small vessels close to active neurons <Cite id="uludag2009" />. Because
+physiological noise grows with the signal, the gain is best spent on **smaller voxels**
+<Cite id="triantafyllou2005" />: 1 mm or less, enough to sample cortical columns and layers. The main
+obstacle to laminar fMRI is the vasculature: blood drains from deep layers towards the surface, so
+**gradient-echo BOLD is biased towards superficial layers and pial veins** <Cite id="turner2002,polimeni2010,markuerkiaga2016" />.
+Spin-echo BOLD and blood-volume (VASO) methods are more specific but less sensitive
+<Cite id="huber2017" />. High field also brings larger distortions, uneven transmit fields, energy
+deposition limits, and more demanding safety screening.
+</TLDR>
+
+## Intuition
+
+### What changes at high field
+
+- **Signal**: image SNR grows roughly linearly, or slightly more, with field strength.
+- **BOLD contrast**: the activation-induced change in $R_2^*$ also grows with field; T2* shortens (about
+  28 ms in grey matter at 7 T vs 50 ms at 3 T), so the optimal TE is shorter <Cite id="peters2007" />.
+- **Vascular specificity**: the extravascular signal around capillaries grows faster with field than
+  the signal from blood inside large vessels, so the BOLD response becomes more weighted towards the
+  microvasculature, especially for spin echo <Cite id="uludag2009" />.
+- **Physiological noise** grows with the signal: at standard 3 mm resolution, 7 T temporal SNR is only
+  modestly higher than at 3 T; with 1 mm voxels the gain becomes real <Cite id="triantafyllou2005" />.
+
+### Laminar fMRI and the draining-vein problem
+
+The cortex is 2–4 mm thick and organized in layers with different inputs and outputs: feedforward
+inputs arrive mainly in the middle layers, feedback in superficial and deep layers, and outputs leave
+from superficial and deep layers. Measuring activity as a function of cortical depth could therefore
+separate directions of information flow. That requires voxels of about 0.8 mm or smaller, which only
+high fields make practical.
+
+The vascular architecture works against this. Blood from capillaries in every layer drains into
+**intracortical veins** that run perpendicular to the surface, towards **pial veins** on top of it.
+Deoxygenated blood from active deep layers therefore also lowers the signal in the layers above them on
+its way out <Cite id="turner2002" />. Gradient-echo BOLD, the most sensitive contrast, measures the sum:
+its laminar profile rises towards the surface whatever layer is active, and the surface samples have
+the largest signal and the worst spatial specificity <Cite id="polimeni2010,markuerkiaga2016" />.
+
+<Demo title="Laminar profiles and draining veins" caption="One activation, confined to one cortical layer, measured with three contrasts. Gradient-echo BOLD (red) is largest, and its profile rises towards the surface whatever layer is active: each depth adds blood drained from all deeper layers, and pial veins add a large contribution on top. The active layer appears only as a bump, often smaller than the surface signal. Spin echo and VASO (blood volume) peak at the active layer, with smaller amplitudes. Increase the voxel size to 1.5–2.5 mm: with one or two voxels across the cortex, the profiles flatten and depth differences fade.">
+  <LaminarDemo client:visible />
+</Demo>
+
+### Strategies against the bias
+
+- **Contrast choice**: spin-echo BOLD refocuses most of the signal around large veins; VASO measures
+  changes in cerebral blood volume, which are concentrated in arterioles and capillaries
+  <Cite id="huber2017" />. Both cost sensitivity.
+- **Differential designs**: comparing two conditions that both drive the region partly cancels the
+  draining contribution, which is common to both.
+- **Modelling**: the drained contribution can be estimated and removed with vascular models
+  <Cite id="markuerkiaga2016" />, or the superficial samples can be excluded, trading signal for
+  specificity <Cite id="polimeni2010" />.
+
+### Practical costs
+
+Distortion and dropout scale with field strength, so high-field EPI needs strong in-plane acceleration
+and careful distortion correction. The transmit field is uneven across the head (centre brightening,
+weak signal in the temporal lobes and cerebellum), and the energy deposited (SAR) limits flip angles and
+the number of slices per second. Participants more often report dizziness, a metallic taste or
+light flashes, and screening for implants is stricter. Most laminar studies cover a slab of the brain
+rather than all of it.
+
+<TheMath>
+**Field dependence.** Approximately, image SNR $\propto B_0^{\,\gamma}$ with $\gamma$ about 1 or a little more,
+and the activation-induced $\Delta R_2^*$ grows linearly (large vessels) to quadratically (small vessels)
+with $B_0$ <Cite id="uludag2009" />. With physiological noise proportional to the signal, temporal SNR
+saturates at $1/\lambda$ (see [EPI parameters](../epi-parameters/)), so the benefit of a stronger field
+shows mainly when the image SNR per voxel is low, that is, for small voxels.
+
+**Draining.** Writing $r(d)$ for the local (microvascular) response at depth $d$ (0 at the white-matter
+boundary, 1 at the pial surface), a simple model of the gradient-echo profile is
+
+$$
+s_\mathrm{GE}(d) \approx r(d) + \kappa \int_0^{d} r(u)\, du + s_\mathrm{pial}(d),
+$$
+
+the local response plus the drained contribution of all deeper layers, plus pial veins near $d = 1$.
+The vascular model of <Cite id="markuerkiaga2016" narrative /> gives a laminar point-spread function
+with a flat tail towards the surface, of amplitude less than a quarter of the local peak. Spin echo
+reduces $\kappa$ and $s_\mathrm{pial}$; VASO measures $\Delta\mathrm{CBV}$, mostly local.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="huber2017" title="Layer-specific input and output in human motor cortex">
+
+#### The study
+
+Huber and colleagues developed acquisition and analysis methods for laminar fMRI with both BOLD and
+VASO (cerebral blood volume) at 7 T, and used them in human primary motor cortex (M1) with four tasks
+chosen to engage different laminar circuits, involving movement, touch and premotor input, as well as
+at rest.
+
+#### What they found
+
+In agreement with anatomy from animal studies, CBV responses showed somatosensory and premotor inputs in
+superficial layers of M1, and cortico-spinal motor output in deep layers. Laminar resting-state analyses
+showed directional functional connectivity between M1 and somatosensory and premotor areas. Conventional
+BOLD results were dominated by vascular biases towards the surface.
+
+#### Why it matters for this method
+
+The study showed that human laminar fMRI can resolve the direction of information flow, but that doing
+so depended on a contrast less sensitive to draining veins than gradient-echo BOLD.
+
+</ClassicResult>
+
+<Choosing>
+- **Use 7 T** for questions at the scale of columns, layers or small nuclei, for retinotopy and
+  tonotopy at high resolution, or when sensitivity per voxel is limiting at small voxel sizes.
+- **Stay at 3 T** for whole-brain studies at standard resolution, studies of regions affected by
+  dropout (unless high-field specific methods are used), clinical populations, and multi-site studies.
+- **Gradient-echo BOLD** for sensitivity and columnar mapping with differential designs; **spin echo or
+  VASO** when laminar specificity is the point.
+- **Laminar analysis** only with voxels ≤ 0.8 mm, distortion-matched anatomy (or registration done in
+  EPI space), and no spatial smoothing across depth.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Resolution** | 1.5 mm whole brain; 0.6–0.8 mm for laminar work | Smaller voxels: lower tSNR per voxel and partial coverage. |
+| **Coverage** | Slab over the region of interest for laminar work | Whole-brain coverage at submillimetre resolution needs long TRs. |
+| **TE (gradient echo)** | ≈ 20–25 ms | Short T2* at 7 T. |
+| **Acceleration** | In-plane ×3–4, partial Fourier | Keeps the readout and distortion acceptable. |
+| **Contrast** | GE-BOLD (sensitivity) or VASO/SE (specificity) | VASO needs a specialized sequence and gives lower CNR. |
+| **Depth sampling** | Equivolume layers (e.g. LayNii, Nighres) | Equidistant layers misplace boundaries in curved cortex. |
+| **Smoothing** | None across depth; minimal within layers | Smoothing defeats the purpose of high resolution. |
+</Decisions>
+
+<Pitfalls>
+- **Interpreting the peak of a gradient-echo laminar profile as the active layer.** It is often at
+  the surface whatever the neural source <Cite id="polimeni2010" />.
+- **Resolution in name only.** A nominal 0.8 mm voxel with a long readout is blurred by T2* decay and
+  distortion; effective resolution is coarser.
+- **Registration errors larger than a layer.** A 0.5 mm misregistration between EPI and anatomy shifts
+  every profile; register carefully, often in EPI space.
+- **Ignoring physiological noise and motion**, which are relatively larger at high field and small voxel
+  sizes.
+- **Comparing 3 T and 7 T at the same voxel size** and concluding that 7 T brings little; its advantage
+  is at smaller voxels <Cite id="triantafyllou2005" />.
+</Pitfalls>
+
+<Reporting>
+Report the field strength, coil (transmit and receive), sequence and contrast (GE-BOLD, SE-BOLD, VASO),
+voxel size, coverage, TR, TE, flip angle, acceleration and partial Fourier, distortion correction,
+how cortical depth was defined (equivolume or equidistant, software), the number of depth bins relative
+to the number of voxels across the cortex, and how the draining-vein bias was addressed.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import nibabel as nib
+
+# Inputs in the same space: an activation map, cortical depth (0 = WM boundary, 1 = pial surface,
+# e.g. equivolume metric from LayNii or Nighres), and a region-of-interest mask.
+stat = nib.load("sub-01_desc-faces_zstat.nii.gz").get_fdata()
+depth = nib.load("sub-01_desc-equivol_depth.nii.gz").get_fdata()
+roi = nib.load("sub-01_desc-V1_mask.nii.gz").get_fdata() > 0
+
+n_bins = 6  # fewer bins than voxels across the cortex make little sense
+edges = np.linspace(0, 1, n_bins + 1)
+inside = roi & (depth > 0) & (depth < 1)
+bins = np.digitize(depth[inside], edges[1:-1])
+profile = [stat[inside][bins == b].mean() for b in range(n_bins)]
+for b, v in enumerate(profile):
+    print(f"depth {edges[b]:.2f}-{edges[b + 1]:.2f}: mean z = {v:.2f}")
+# With gradient-echo BOLD, expect values to rise towards the surface even for deep-layer activity.
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['triantafyllou2005', 'uludag2009', 'turner2002', 'polimeni2010', 'markuerkiaga2016', 'huber2017', 'peters2007']}
+  notes={{
+    triantafyllou2005: 'Why high field pays off at high resolution: physiological vs thermal noise.',
+    uludag2009: 'Model of GE and SE BOLD signals across field strengths: micro- vs macrovascular contributions.',
+    turner2002: 'How far draining veins carry the BOLD signal from its source.',
+    polimeni2010: 'Laminar analysis at 7 T: the superficial bias of gradient-echo BOLD and the cost of avoiding it.',
+    markuerkiaga2016: 'Cortical vascular model of the laminar point-spread function for GE and SE BOLD.',
+    huber2017: 'The classic result above: laminar VASO resolves input and output layers in human M1.',
+    peters2007: 'T2* in grey and white matter at 1.5, 3 and 7 T.',
+  }}
+/>

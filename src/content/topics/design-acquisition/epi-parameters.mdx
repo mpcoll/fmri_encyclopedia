@@ -1,0 +1,222 @@
+---
+description: Voxel size, TE, TR and flip angle, coverage, readout duration and phase-encoding direction in gradient-echo EPI - what each controls, what each costs, and how thermal and physiological noise set the trade-offs.
+status: draft
+updated: 2026-12-10
+---
+import TsnrVoxelDemo from '../../../components/demos/acquisition/TsnrVoxelDemo.tsx';
+import ProtocolCalculatorDemo from '../../../components/demos/acquisition/ProtocolCalculatorDemo.tsx';
+
+<TLDR>
+An fMRI protocol is a set of interacting choices. **Voxel size** sets image SNR, but temporal SNR
+levels off once physiological noise dominates, so large voxels give diminishing returns and small voxels
+lose sensitivity quickly <Cite id="kruger2001,triantafyllou2005" />. **TE** should be close to the T2*
+of the tissue of interest (about 25–35 ms at 3 T). **TR** is not chosen freely: it is the number of
+slices times the time per slice, divided by any multiband factor. The **readout duration** sets the
+geometric distortion and contributes to signal dropout near air-filled sinuses. Choose with the
+research question in mind (which regions, which spatial scale, which temporal resolution), then keep
+the protocol fixed for the whole study.
+</TLDR>
+
+## Intuition
+
+### The main parameters
+
+Almost all fMRI uses single-shot gradient-echo echo-planar imaging (EPI): one excitation per slice,
+followed by a readout that zig-zags through k-space in a few tens of milliseconds (see
+[k-space and EPI](../../foundations/kspace-epi/)). The parameters that matter most are:
+
+- **Voxel size** (in-plane resolution and slice thickness). Signal is proportional to voxel volume, so
+  going from 3 mm to 2 mm isotropic voxels divides the signal by 3.4.
+- **Echo time (TE)**, the time from excitation to the centre of k-space. BOLD contrast is largest when
+  TE is close to the tissue's T2* (see [the BOLD signal](../../foundations/bold-signal/)); a shorter TE
+  loses contrast in most of the brain but keeps signal in regions where T2* is short.
+- **Repetition time (TR)** and **flip angle**. TR is the time to acquire one volume. With a short TR,
+  magnetization has less time to recover between excitations, so the flip angle should be lowered to
+  the Ernst angle (about 75–80° for grey matter at TR 2 s and 3 T).
+- **Coverage** and **slice orientation**. Whole-brain coverage needs 110–130 mm in the slice
+  direction; slices are often tilted to follow the AC–PC line or to reduce dropout in orbitofrontal
+  cortex <Cite id="deichmann2003" />.
+- **Readout duration** (set by the matrix size, the echo spacing and any acceleration). A longer readout
+  means a lower bandwidth along the phase-encoding axis, so larger displacements where the magnetic
+  field is inhomogeneous, and more T2* blurring.
+- **Phase-encoding direction** (anterior–posterior, posterior–anterior, left–right). Distortion occurs
+  along this axis, and its sign flips with the polarity, which is what blip-up/blip-down field maps
+  exploit (see [field maps](../field-maps/)).
+
+### Two kinds of noise
+
+The noise in an fMRI time series has two main sources. **Thermal noise** comes from the participant's
+body and the receiver electronics. It does not depend on the signal, so its relative size shrinks as the
+signal grows with larger voxels or a stronger field. **Physiological noise** comes from cardiac
+pulsation, breathing, and slow fluctuations in blood flow and oxygenation. It is proportional to the
+signal itself <Cite id="kruger2001" />. As voxels get larger, temporal SNR (tSNR, the mean of a voxel's
+time series divided by its standard deviation) therefore rises at first and then levels off: a
+**physiological-noise ceiling**.
+
+<Demo title="Image SNR vs temporal SNR" caption="Image SNR (thermal noise only) grows with voxel volume and field strength. Temporal SNR, which also includes physiological noise, levels off. At 3 T with 3 mm voxels the two noise sources are about equal; with 1.5–2 mm voxels thermal noise dominates and every gain in image SNR still pays off. At 7 T, 2 mm voxels have about as much image SNR as 3 mm voxels at 3 T, so physiological noise already matters at that resolution, and large voxels gain almost nothing: one reason high fields are used for high resolution.">
+  <TsnrVoxelDemo client:visible />
+</Demo>
+
+The practical consequence is that the "right" voxel size depends on the field strength and the coil.
+Where physiological noise dominates, smaller voxels cost little temporal SNR and gain spatial detail;
+where thermal noise dominates, every reduction in voxel size costs sensitivity directly
+<Cite id="triantafyllou2005" />.
+
+### How the parameters constrain each other
+
+The parameters are not independent. Smaller voxels mean a larger matrix, so a longer readout (unless
+it is accelerated), a longer minimum TE, a longer time per slice, and more slices to cover the brain:
+TR grows on all counts. The readout duration also sets the bandwidth along the phase-encoding axis,
+and so the size of the geometric distortions.
+
+<Demo title="An EPI protocol calculator" caption="Each slice needs an excitation, the time to reach TE, the second half of the readout and some spoiling; slices are acquired one after another (or in simultaneous groups with multiband) until the brain is covered. Make the voxels smaller and watch TR and the distortion grow; then add in-plane acceleration (shorter readout, less distortion, shorter minimum TE) or multiband (shorter TR) to recover. Partial Fourier shortens the minimum TE.">
+  <ProtocolCalculatorDemo client:visible />
+</Demo>
+
+<TheMath>
+**Image SNR.** For a gradient-echo EPI in steady state at the Ernst angle,
+
+$$
+\mathrm{SNR}_0 \;\propto\; B_0^{\,\gamma}\; V \;\sqrt{T_\mathrm{acq}}\; \frac{1}{g\sqrt{R}}\;
+\sqrt{\frac{1 - E_1}{1 + E_1}}\; e^{-\mathrm{TE}/T_2^*},
+\qquad E_1 = e^{-\mathrm{TR}/T_1},
+$$
+
+where $V$ is the voxel volume, $T_\mathrm{acq}$ the sampling time of the readout, $R$ the in-plane
+acceleration and $g$ its noise amplification ([acceleration](../acceleration/)); $\gamma$ is roughly 1 or
+a little more, depending on the coil. The Ernst angle is $\cos\alpha_E = E_1$.
+
+**Temporal SNR.** With thermal noise $\sigma_0$ and physiological noise $\sigma_p = \lambda S$
+proportional to the signal $S$ <Cite id="kruger2001" />,
+
+$$
+\mathrm{tSNR} = \frac{S}{\sqrt{\sigma_0^2 + \lambda^2 S^2}} = \frac{\mathrm{SNR}_0}{\sqrt{1 + \lambda^2\,\mathrm{SNR}_0^2}}
+\;\xrightarrow{\;\mathrm{SNR}_0 \to \infty\;}\; \frac{1}{\lambda}.
+$$
+
+**Timing.** With $N_\mathrm{PE}$ phase-encoding lines, echo spacing $t_\mathrm{esp}$, in-plane
+acceleration $R$ and partial Fourier fraction $p$, the readout lasts $p N_\mathrm{PE} t_\mathrm{esp} / R$
+and the minimum TE is about $t_\mathrm{exc} + (p - \tfrac{1}{2}) N_\mathrm{PE} t_\mathrm{esp} / R$. For
+$N_s$ slices, multiband factor $M$ and time per slice $t_s$, $\mathrm{TR}_\mathrm{min} = (N_s / M)\, t_s$.
+
+**Distortion.** The bandwidth per voxel along phase encoding is
+$\mathrm{BW}_\mathrm{PE} = R / (N_\mathrm{PE}\, t_\mathrm{esp})$, and a field offset $\Delta f$ displaces
+the signal by $\Delta f / \mathrm{BW}_\mathrm{PE}$ voxels. At 3 T, $\Delta f \approx 100$ Hz above the
+frontal sinuses and $\mathrm{BW}_\mathrm{PE} \approx 25$ Hz/voxel give a shift of about 4 voxels.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="triantafyllou2005" title="Physiological noise at 1.5, 3 and 7 T">
+
+#### The study
+
+Triantafyllou and colleagues measured image SNR and time-course SNR in the resting brain at 1.5, 3 and
+7 T, while changing the image SNR in three different ways: with the flip angle, the spatial resolution
+and the field strength. This let them separate thermal noise from physiological noise.
+
+#### What they found
+
+Time-course SNR followed the same function of image SNR whichever way the image SNR was changed,
+rising and then levelling off, as predicted by physiological noise proportional to the signal. At
+3 × 3 × 3 mm³ the ratio of physiological to thermal noise was 0.61, 0.89 and 2.23 at 1.5, 3 and 7 T: at
+7 T the extra image SNR bought only a modest gain in time-course SNR. At 1 × 1 × 3 mm³ the ratios fell
+to 0.34, 0.57 and 0.91, and the higher field then translated into a real gain.
+
+#### Why it matters for this method
+
+The benefit of a stronger field or a larger voxel depends on which noise source dominates. High field
+pays off most when it is spent on smaller voxels, and at standard resolutions at 3 T, shrinking voxels
+somewhat costs less temporal SNR than the loss of signal suggests.
+
+</ClassicResult>
+
+<Choosing>
+- **Standard whole-brain studies at 3 T**: 2–3 mm isotropic voxels, TE about 30 ms, TR 1–2 s (with
+  multiband if needed), Ernst flip angle, full coverage including the cerebellum.
+- **Regions with short T2* (orbitofrontal cortex, inferior temporal lobe, amygdala)**: shorter TE
+  (20–25 ms), thinner slices, a tilted slice orientation, in-plane acceleration to shorten the readout,
+  or multi-echo <Cite id="deichmann2003,poser2006" />.
+- **High spatial resolution** (< 2 mm): acceleration to keep the readout and TR manageable, and
+  preferably a higher field; expect lower tSNR per voxel (see [high-field fMRI](../high-field/)).
+- **High temporal resolution** (TR < 1 s): multiband; see [acceleration](../acceleration/) for what a
+  short TR buys and what it costs.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Voxel size** | 2–2.5 mm isotropic at 3 T | Smaller: more detail and less partial voluming and dropout, but lower SNR and longer TR. |
+| **TE** | ≈ T2* of the target region (25–35 ms at 3 T, 20–25 ms at 7 T) | Shorter keeps signal near sinuses but lowers BOLD contrast elsewhere. |
+| **TR** | 0.8–2 s | Shorter: more samples and better physiological-noise modelling, but lower SNR per volume and more acceleration artifacts. |
+| **Flip angle** | Ernst angle for grey matter at the chosen TR | Lower angles reduce inflow effects and SAR. |
+| **Coverage** | Whole brain, including the cerebellum | Partial coverage allows a shorter TR or smaller voxels but limits what can be analysed. |
+| **Phase-encoding direction** | Anterior–posterior (or posterior–anterior), the same for all runs | Left–right gives asymmetric distortion between hemispheres. |
+| **Field map** | Always acquire one | Needed for distortion correction; see [field maps](../field-maps/). |
+| **Dummy scans** | Discard volumes before steady state (most scanners do it automatically) | Check whether the scanner already removed them. |
+</Decisions>
+
+<Pitfalls>
+- **Cutting off part of the brain.** Check coverage on the localizer for every participant; the
+  cerebellum and the top of the motor cortex are the usual victims.
+- **Comparing voxel sizes without accounting for smoothing.** Small voxels smoothed with a large
+  kernel give little more spatial detail than large voxels, at a cost in temporal SNR.
+- **A long readout without acceleration.** At 2 mm and below, unaccelerated readouts produce large
+  distortions and blurring.
+- **Changing the protocol mid-study** (including after a scanner upgrade). Even small changes alter
+  SNR, distortion and dropout; record and model any change.
+- **Ignoring slice timing.** In a 2 s TR, the last slice is acquired almost 2 s after the first (see
+  [slice timing](../../preprocessing/slice-timing/)).
+- **Treating tSNR as the only criterion.** Large voxels maximize tSNR but blur across tissue
+  boundaries and regions; the best protocol depends on the spatial scale of the question.
+</Pitfalls>
+
+<Reporting>
+Report the field strength, scanner and coil; the sequence (gradient-echo EPI, single- or multi-echo);
+TR, TE(s) and flip angle; field of view, matrix, voxel size, slice thickness and gap; number of slices,
+slice orientation and acquisition order; phase-encoding direction; in-plane and multiband acceleration
+factors; partial Fourier; echo spacing or bandwidth; number of volumes per run and number of runs;
+dummy scans; and any field map acquired. BIDS sidecar files from dcm2niix contain most of these (see
+[DICOM, NIfTI and BIDS](../formats-bids/)).
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import json
+import numpy as np
+from nilearn import image, masking
+
+bold = "sub-01_task-faces_run-1_bold.nii.gz"
+meta = json.load(open(bold.replace(".nii.gz", ".json")))  # BIDS sidecar written by dcm2niix
+print(f"TR {meta['RepetitionTime']} s, TE {1000 * meta['EchoTime']:.0f} ms, "
+      f"flip {meta.get('FlipAngle')} deg, PE {meta.get('PhaseEncodingDirection')}, "
+      f"total readout {1000 * meta.get('TotalReadoutTime', np.nan):.1f} ms")
+slice_times = np.array(meta["SliceTiming"])
+print("slices per volume:", len(slice_times),
+      "| acquired simultaneously:", len(slice_times) // len(np.unique(slice_times)))
+
+# Temporal SNR: mean over time divided by the SD of the detrended time series
+img = image.load_img(bold)
+detrended = image.clean_img(img, detrend=True, standardize=None, t_r=meta["RepetitionTime"])
+tsnr = image.math_img("np.mean(raw, axis=-1) / np.std(res, axis=-1)", raw=img, res=detrended)
+mask = masking.compute_epi_mask(img)
+print(f"median tSNR in the brain: {np.median(masking.apply_mask(tsnr, mask)):.0f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['kruger2001', 'triantafyllou2005', 'deichmann2003', 'poser2006', 'huettel2014']}
+  notes={{
+    kruger2001: 'Physiological noise proportional to the signal, and the saturation of temporal SNR.',
+    triantafyllou2005: 'The classic result above: physiological vs thermal noise across field strengths and resolutions.',
+    deichmann2003: 'Slice tilt, thin slices and gradient compensation against dropout in orbitofrontal cortex.',
+    poser2006: 'Multi-echo EPI to recover sensitivity in regions with short T2*.',
+    huettel2014: 'Textbook account of pulse sequences and acquisition parameters.',
+  }}
+/>

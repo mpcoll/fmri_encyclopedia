@@ -1,0 +1,203 @@
+---
+description: Simultaneous multi-slice (multiband) and in-plane parallel imaging (GRAPPA, SENSE) - what each acceleration buys, what it costs in SNR, g-factor noise and slice leakage, and how to choose factors.
+status: draft
+updated: 2026-12-10
+---
+import AccelerationDemo from '../../../components/demos/acquisition/AccelerationDemo.tsx';
+
+<TLDR>
+Two kinds of acceleration use the spatial sensitivity of multi-channel receive coils to acquire less
+data than the image would otherwise require. **In-plane acceleration** (GRAPPA, SENSE) skips
+phase-encoding lines: the readout gets shorter, so distortion, blurring and minimum TE all drop, at a
+cost of $\sqrt{R}$ in SNR plus a noise amplification called the **g-factor**
+<Cite id="pruessmann1999,griswold2002" />. **Multiband** (simultaneous multi-slice) excites several
+slices at once and separates them afterwards: TR shrinks by the multiband factor with little intrinsic
+SNR loss, but each volume has less signal (shorter TR, lower flip angle), physiological noise makes
+closely spaced volumes partly redundant, and high factors risk **slice leakage**
+<Cite id="feinberg2010,setsompop2012,todd2016" />. Moderate factors (multiband 2–4, in-plane 2) are a
+safe default at 3 T.
+</TLDR>
+
+## Intuition
+
+### Why acceleration is possible
+
+A modern head coil has 32 or 64 small receive elements, each sensitive mainly to the tissue near it.
+The image from each element is therefore weighted by a known spatial profile. If some of the data that
+normally separate locations are skipped, the signals from those locations overlap (alias), but because
+they were seen with different weights by different coil elements, the overlap can be undone. Every
+parallel imaging method exploits this: SENSE works in image space, GRAPPA in k-space, using
+calibration data acquired at the start of the scan <Cite id="pruessmann1999,griswold2002" />.
+
+### In-plane acceleration
+
+With an in-plane factor $R$, only every $R$th phase-encoding line is acquired. The readout is $R$ times
+shorter, which shrinks geometric distortion and T2* blurring by $R$ and shortens the minimum TE. The
+price is SNR: fewer samples cost $\sqrt{R}$, and unfolding amplifies noise unevenly across the image by
+the g-factor, which grows quickly beyond $R = 2$–3 with typical coils. In fMRI, in-plane acceleration
+is mainly a tool against distortion and dropout, not for speed.
+
+### Multiband
+
+A multiband pulse excites $M$ slices at once, far apart in the slice direction, so the coil elements see
+them differently. Each slice still gets a full readout, so there is no $\sqrt{M}$ SNR penalty; TR is
+divided by $M$. Shifting the aliased slices relative to each other in the phase-encoding direction
+(blipped-CAIPI) makes them easier to separate and keeps the g-factor low <Cite id="setsompop2012" />.
+
+A shorter TR is not free, however. Less longitudinal magnetization recovers between excitations, so
+each volume has less signal; and physiological fluctuations last several seconds, so volumes acquired
+0.5 s apart are not independent measurements of the noise. The gain in sensitivity is therefore smaller
+than the gain in the number of volumes, and it depends on the analysis <Cite id="demetriou2018" />.
+What a short TR does buy reliably is better sampling of the HRF and of physiological noise (cardiac
+and respiratory fluctuations are no longer aliased, see [physiological recordings](../physio-recording/)),
+and more freedom to use smaller voxels while still covering the brain.
+
+<Demo title="What acceleration buys and what it costs" caption="Whole-brain EPI at 3 T. Increase the multiband factor: TR falls steeply, temporal SNR per volume falls, and sensitivity per minute rises only modestly before the g-factor and the redundancy of closely spaced samples catch up. Add in-plane acceleration: the readout and the displacement near the sinuses shrink, TE can be shorter, and SNR drops by about √R. With 1.5–2 mm voxels a single-band protocol needs a very long TR; that is where multiband helps most.">
+  <AccelerationDemo client:visible />
+</Demo>
+
+### Slice leakage and other artifacts
+
+When the separation of simultaneously excited slices is imperfect, signal from one slice leaks into
+another. Activation in one region can then appear as a weaker copy in a distant slice, always at the
+same offset. Leakage grows with the total acceleration and depends on the reconstruction;
+leak-blocking reconstructions (split slice-GRAPPA) reduce it <Cite id="todd2016" />. Accelerated scans
+are also more sensitive to motion during the calibration scan, and very short TRs with high flip angles
+increase the energy deposited in the body (SAR), which may force a lower flip angle.
+
+<TheMath>
+**In-plane acceleration.** With SENSE reconstruction, the SNR of an accelerated image at location
+$\mathbf{r}$ is <Cite id="pruessmann1999" />
+
+$$
+\mathrm{SNR}_R(\mathbf{r}) = \frac{\mathrm{SNR}_1(\mathbf{r})}{g(\mathbf{r})\sqrt{R}},
+\qquad g(\mathbf{r}) \ge 1,
+$$
+
+where $g$ depends on how distinct the coil sensitivities are at the locations that alias onto each
+other. The readout duration, the displacement from a field offset, and the T2* blurring all scale as
+$1/R$.
+
+**Multiband.** With $M$ slices excited together, $\mathrm{SNR}_M = \mathrm{SNR}_1 / g_\mathrm{slice}$ (no
+$\sqrt{M}$ term), while $\mathrm{TR}_M \approx \mathrm{TR}_1 / M$. At the Ernst angle the steady-state
+signal per volume scales as $\sqrt{(1 - E_1)/(1 + E_1)}$ with $E_1 = e^{-\mathrm{TR}/T_1}$, which
+decreases as TR shortens.
+
+**Sensitivity per unit time.** For $n = T/\mathrm{TR}$ volumes, thermal noise variance $\sigma_0^2$
+(independent across volumes) and physiological noise variance $\sigma_p^2$ with lag-one correlation
+$\rho = e^{-\mathrm{TR}/\tau}$, the variance of an effect estimated from a sustained contrast is roughly
+
+$$
+\mathrm{Var} \approx \frac{1}{n}\left(\sigma_0^2 + \sigma_p^2\,\frac{1 + \rho}{1 - \rho}\right).
+$$
+
+Halving TR doubles $n$, but in the physiological-noise regime $(1 + \rho)/(1 - \rho)$ roughly doubles as
+well, so the gain vanishes. The demo uses this model with $\tau = 2$ s.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="todd2016" title="Multiband for high-resolution task fMRI: sensitivity and slice leakage">
+
+#### The study
+
+Todd and colleagues optimized a 1.5 mm isotropic, whole-brain multiband EPI at 3 T and scanned ten
+participants performing visual and motor tasks with multiband factors of 1, 2, 4 and 6, all combined
+with in-plane acceleration 2. They compared temporal SNR, t-statistics and false-positive activation
+caused by leakage between simultaneously excited slices, with two reconstructions (slice-GRAPPA and
+split slice-GRAPPA).
+
+#### What they found
+
+Multiband 2, 4 and 6 all gave higher temporal SNR and t-scores than multiband 1, with the best factor
+depending on the region and the reconstruction. With slice-GRAPPA, leakage produced false-positive
+activation in 1, 35 and 70 instances (across the ten participants) at multiband 2, 4 and 6; split
+slice-GRAPPA reduced these to 1, 5 and 5.
+
+#### Why it matters for this method
+
+Multiband improves sensitivity for high-resolution whole-brain fMRI, but high factors carry a real
+risk of spurious activation. Moderate factors with a leak-blocking reconstruction are the safe
+choice, and higher factors should be validated before use.
+
+</ClassicResult>
+
+<Choosing>
+- **In-plane acceleration 2** for almost all protocols at 3 T with a 32-channel coil: it shortens the
+  readout, reducing distortion and dropout, for a modest SNR cost. Use 3 or more only at high
+  resolution or at 7 T.
+- **Multiband 2–4** when whole-brain coverage at 2–2.5 mm requires it, when a TR below about 1.5 s is
+  useful (resting state, physiological-noise modelling, HRF timing), or with multi-echo.
+- **Multiband 6–8** only with validated sequences and reconstructions (as in large consortium
+  protocols) and after checking for slice leakage.
+- **No multiband** for a short single-band protocol with few slices or a slab, or when the coil has few
+  elements.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **In-plane factor (GRAPPA/SENSE)** | 2 | Higher: less distortion, more g-factor noise and sensitivity to calibration motion. |
+| **Multiband factor** | 2–4 at 3 T | Higher: shorter TR, but more leakage and g-factor noise and less signal per volume. |
+| **Slice shift (CAIPI)** | FOV/3 or as recommended for the sequence | Reduces the g-factor of multiband. |
+| **Reconstruction** | Leak-blocking (split slice-GRAPPA) where available | Slightly higher noise than standard slice-GRAPPA, much less leakage. |
+| **Flip angle** | Ernst angle for the new TR | A short TR needs a lower flip angle; it also reduces SAR. |
+| **Single-band reference** | Keep it | Useful for registration (better contrast than accelerated volumes). |
+</Decisions>
+
+<Pitfalls>
+- **Assuming a shorter TR always means more power.** Correlated physiological noise and lower signal
+  per volume eat much of the gain; the benefit depends on the analysis.
+- **Ignoring slice leakage.** Check whether activations appear at a constant offset in the slice
+  direction from strong activations; prefer leak-blocking reconstruction <Cite id="todd2016" />.
+- **Motion during calibration.** GRAPPA and multiband calibration data are acquired once; head motion
+  afterwards can increase artifacts throughout the run.
+- **Uneven noise.** g-factor noise is highest in the centre of the brain for many coils, so tSNR maps
+  of accelerated data can show deep structures disadvantaged.
+- **Slice-timing correction with multiband.** Several slices share each acquisition time; use the
+  actual slice times from the sidecar, not an assumed order.
+</Pitfalls>
+
+<Reporting>
+Report the in-plane acceleration factor and method (GRAPPA, SENSE), the multiband factor, the slice
+shift (CAIPI), the reconstruction (for example split slice-GRAPPA), the number of calibration lines,
+the coil, and the resulting TR. In BIDS these appear as `ParallelReductionFactorInPlane`,
+`MultibandAccelerationFactor` and `SliceTiming`.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import json
+import numpy as np
+
+meta = json.load(open("sub-01_task-faces_run-1_bold.json"))
+R = meta.get("ParallelReductionFactorInPlane", 1)
+mb = meta.get("MultibandAccelerationFactor", 1)
+st = np.array(meta["SliceTiming"])
+groups = np.unique(np.round(st, 4))
+print(f"in-plane x{R}, multiband x{mb}, {len(st)} slices in {len(groups)} acquisition groups, "
+      f"TR {meta['RepetitionTime']} s")
+
+# Slices acquired together: useful when checking for slice leakage
+for t in groups[:3]:
+    print(f"t = {t:.3f} s: slices {np.flatnonzero(np.isclose(st, t)).tolist()}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['pruessmann1999', 'griswold2002', 'feinberg2010', 'setsompop2012', 'todd2016', 'demetriou2018']}
+  notes={{
+    pruessmann1999: 'SENSE: parallel imaging with coil sensitivity encoding, and the g-factor.',
+    griswold2002: 'GRAPPA: autocalibrated parallel imaging in k-space, used in most fMRI sequences.',
+    feinberg2010: 'Multiplexed EPI: sub-second whole-brain fMRI with multiband excitation.',
+    setsompop2012: 'Blipped-CAIPI: slice shifts that keep the g-factor of multiband low.',
+    todd2016: 'The classic result above: sensitivity gains and slice leakage with multiband at 3 T.',
+    demetriou2018: 'Higher temporal resolution helps resting-state and pattern analyses more than standard task GLMs.',
+  }}
+/>
