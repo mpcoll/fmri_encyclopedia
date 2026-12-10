@@ -1,0 +1,141 @@
+---
+description: Six classifiers (correlation, Gaussian naive Bayes, shrinkage LDA, linear and RBF SVMs, k-nearest neighbours) and two cross-validation schemes side by side on simulated fMRI patterns - accuracy, variability, false positives, and how to choose.
+status: draft
+updated: 2026-12-10
+---
+import ClassifierArenaDemo from '../../../components/demos/analysis/ClassifierArenaDemo.tsx';
+import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+
+<TLDR>
+For fMRI decoding, the choice of classifier matters less than the choice of cross-validation. **Linear**
+classifiers (shrinkage LDA, linear SVM, logistic regression) and the simple **correlation classifier** usually
+perform best and similarly; **nonlinear** classifiers rarely help and can overfit; **Gaussian naive Bayes**
+suffers when noise is correlated across voxels; **k-nearest neighbours** is usually the weakest
+<Cite id="misaki2010" />. What a classifier can see matters: the correlation classifier ignores the mean
+level of a pattern. The cross-validation scheme, by contrast, can turn chance into apparent success:
+splitting trials of the same run between training and test sets produces "significant" decoding of pure
+noise when conditions are grouped in time, whatever the classifier <Cite id="varoquaux2017,mumford2014" />.
+</TLDR>
+
+## What differs
+
+<div class="compare-table">
+
+| | Correlation | Gaussian naive Bayes | Shrinkage LDA | Linear SVM | RBF SVM | k-NN |
+|---|---|---|---|---|---|---|
+| **Boundary** | Linear (on normalized patterns) | Quadratic, voxels independent | Linear | Linear | Nonlinear | Nonlinear, local |
+| **Uses noise correlations** | Partly (removes the pattern mean) | No | Yes | Implicitly | Implicitly | No |
+| **Sees mean-level differences** | No | Yes | Yes | Yes | Yes | Yes |
+| **Hyperparameters** | None | None | Shrinkage (automatic) | C | C, γ | k |
+| **Interpretability** | Class-mean patterns | Per-voxel statistics | Weights (with care) | Weights (with care) | Hard | Hard |
+| **Speed** | Fastest | Fast | Fast | Fast | Moderate | Fast |
+
+</div>
+
+## The arena
+
+<Demo title="Six classifiers, the same participants" caption="At the defaults (weak information in every voxel, independent noise), the correlation classifier, shrinkage LDA and the two SVMs decode at 86–89 %, naive Bayes and k-nearest neighbours at 79 %; the differences among the linear classifiers are about the size of the spread across participants (SD 4–5 points). Add noise correlation (0.5): the correlation classifier, LDA and the linear SVM rise to 93–96 % by discounting the shared noise, while naive Bayes falls to 72 %. With strong information in 5 voxels, the correlation classifier and LDA lead (77–78 %). With the same shift in all voxels, the correlation classifier is at chance (52 %) while the others decode at 76–87 %; add correlated noise and every classifier fails, because the shift lies along the shared-noise direction. The 'no effect' rows stay near chance with leave-one-run-out. Switch to k-fold over trials with blocked order: every classifier now decodes pure noise at 71–82 % and almost every null participant is 'significant'. With random order, k-fold instead pushes null accuracy below chance (43–48 %).">
+  <ClassifierArenaDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **The linear classifiers cluster together.** Differences between them are usually smaller than the spread
+  across participants.
+- **Correlated noise separates the classifiers.** LDA and the correlation classifier exploit or remove the
+  shared noise; naive Bayes, which assumes independent voxels, cannot.
+- **What the classifier can see.** The correlation classifier subtracts each pattern's mean, so a uniform
+  difference between conditions is invisible to it.
+- **Cross-validation dominates.** With blocked trial order, k-fold over trials makes every classifier look
+  successful on noise.
+
+## Beyond the model
+
+- **Real fMRI noise is more structured.** Spatially smooth noise, drifts and motion artifacts change the
+  ranking less than they change the cross-validation problem.
+- **More voxels than here.** Whole-brain patterns have tens of thousands of voxels; regularization (shrinkage,
+  the SVM's C, or feature selection inside folds) becomes essential.
+- **Response normalization.** Patterns of t-values rather than betas, and the number of voxels selected
+  independently, mattered more than the classifier in one empirical comparison <Cite id="misaki2010" />.
+- **Hyperparameters were fixed.** Tuning C or γ with nested cross-validation rarely changes conclusions for
+  linear classifiers; sensible defaults often do as well <Cite id="varoquaux2017" />.
+- **Accuracy is a coarse measure.** Continuous outputs (decision values, probabilities) or cross-validated
+  distances are more sensitive than binary accuracy.
+
+## What the literature says
+
+Comparing six classifiers on category decoding from early visual and inferior temporal cortex, Fisher's
+linear discriminant with an optimal-shrinkage covariance and the linear SVM performed best, the
+pattern-correlation classifier often performed similarly, and nonlinear classifiers (RBF SVM, k-nearest
+neighbours) never performed better and sometimes worse, suggesting overfitting. Patterns of t-values were
+advantageous over beta estimates, selecting fewer, more visually responsive voxels independently helped every
+classifier, and normalizing pattern means and standard deviations had no significant effect
+<Cite id="misaki2010" />. A review of cross-validation for decoders found that leave-one-out estimates are unstable
+and biased, recommended repeated random splits, reported confidence intervals of about 10 %, and found that
+default hyperparameters are often preferable to tuning for non-sparse decoders <Cite id="varoquaux2017" />.
+Classification of noise can exceed 70 % in small samples, so significance must be assessed with binomial or
+permutation tests rather than theoretical chance <Cite id="combrisson2015" />.
+
+## Decision guide
+
+<Demo title="Which classifier and scheme?" caption="A starting point; fix the choice before seeing the results, or choose it with nested cross-validation.">
+  <DecisionGuide
+    client:visible
+    start="q1"
+    nodes={{
+      q1: {
+        q: 'How many voxels relative to samples?',
+        options: [
+          { label: 'ROI with a few hundred voxels or fewer', to: 'q2' },
+          { label: 'Searchlight (tens to a hundred voxels, many analyses)', to: 'r_fast' },
+          { label: 'Whole brain (thousands of voxels or more)', to: 'r_whole' },
+        ],
+      },
+      q2: {
+        q: 'Do you need a classifier that also responds to mean-level differences?',
+        options: [
+          { label: 'Yes, or unsure', to: 'r_linear' },
+          { label: 'No: I want pattern information beyond the mean', to: 'r_corr' },
+        ],
+      },
+      r_linear: {
+        result: 'Linear SVM (C = 1) or shrinkage LDA, leave one run out',
+        href: '../decoding/',
+        body: 'The best and most robust choices in empirical comparisons.',
+        caveats: ['Standardize voxels inside the training folds.', 'Test significance with permutations within runs.'],
+      },
+      r_corr: {
+        result: 'Correlation classifier, leave one run out',
+        href: '../decoding/',
+        body: 'Simple, parameter-free, and insensitive to the overall response level.',
+        caveats: ['A uniform difference between conditions is invisible to it, by design.'],
+        alternatives: [{ label: 'RSA', href: '../rsa/', why: 'to analyse the full geometry of conditions.' }],
+      },
+      r_fast: {
+        result: 'Shrinkage LDA, Gaussian naive Bayes or correlation, leave one run out',
+        href: '../searchlight/',
+        body: 'Fast classifiers keep thousands of searchlights tractable; LDA uses noise correlations within the sphere.',
+        caveats: ['Naive Bayes ignores correlated noise.'],
+      },
+      r_whole: {
+        result: 'Regularized linear classifier (linear SVM, logistic regression) with feature selection inside the folds',
+        href: '../cross-validation/',
+        body: 'Regularization and in-fold selection control overfitting with many voxels.',
+        caveats: ['Never select voxels with all the data.', 'Nonlinear classifiers rarely help.'],
+      },
+    }}
+  />
+</Demo>
+
+## Key references
+
+<References
+  ids={['misaki2010', 'varoquaux2017', 'combrisson2015', 'pereira2009', 'mumford2014']}
+  notes={{
+    misaki2010: 'Six classifiers and several response normalizations compared on fMRI data.',
+    varoquaux2017: 'Cross-validation schemes, error bars and hyperparameter tuning for decoders.',
+    combrisson2015: 'Above-chance accuracies by chance in small samples.',
+    pereira2009: 'Tutorial overview of classifiers for fMRI.',
+    mumford2014: 'Dependence between trials within runs and false positives.',
+  }}
+/>

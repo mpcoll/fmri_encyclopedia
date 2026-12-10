@@ -1,0 +1,221 @@
+---
+description: Estimating a response for every trial - least-squares all (LSA), least-squares separate (LSS) and GLMsingle - and what rapid designs do to single-trial estimates used for MVPA, RSA and beta-series connectivity.
+status: draft
+updated: 2026-12-10
+---
+import SingleTrialDemo from '../../../components/demos/analysis/SingleTrialDemo.tsx';
+
+<TLDR>
+Multivariate pattern analysis, representational similarity analysis and beta-series connectivity need
+one response estimate per trial rather than one per condition <Cite id="rissman2004" />. **Least squares
+all (LSA)** puts one regressor per trial in a single GLM; in rapid designs neighbouring regressors
+overlap, so the estimates become noisy and neighbouring estimates anticorrelated. **Least squares
+separate (LSS)** fits one GLM per trial, with that trial and one regressor for all other trials; it
+trades some bias for much lower variance and usually gives better patterns for classification in fast
+designs <Cite id="mumford2012lss" />. Which is better depends on how much responses truly vary from trial to
+trial relative to the scan noise <Cite id="abdulrahman2016" />. **GLMsingle** adds a voxel-specific HRF,
+data-driven noise regressors and ridge regularization <Cite id="prince2022" />. Whatever the estimator,
+estimates from the same run are not independent: keep training and test sets, and compared pairs,
+in different runs <Cite id="mumford2014" />.
+</TLDR>
+
+## Intuition
+
+### Why single trials are hard
+
+A condition-level GLM averages over dozens of trials, so overlapping responses and noise average out.
+A single trial has one short response buried in noise, and when trials are a few seconds apart its
+predicted response overlaps with those of its neighbours. The GLM must then decide how much of the
+overlapping signal belongs to each trial, and small amounts of noise can swing the split one way or
+the other.
+
+### LSA: one model, one regressor per trial
+
+LSA is the natural extension of the standard GLM: the design matrix has as many trial regressors as
+trials, plus nuisance columns. With slow designs it works well and is unbiased. With fast designs the
+regressors of consecutive trials are correlated, the variance of each estimate grows, and when one
+trial's estimate is too high its neighbour's tends to be too low: the estimation errors of neighbouring
+trials are **negatively correlated**.
+
+### LSS: one model per trial
+
+LSS fits a separate GLM for each trial, with two regressors: the trial of interest and the sum of all
+other trials <Cite id="mumford2012lss" />. The "all other trials" regressor absorbs the overlapping signal
+under the assumption that the other trials have equal amplitude, which stabilizes the estimate but
+pulls it toward the average (a bias) and makes neighbouring estimates **positively correlated**, because
+they are computed from overlapping data. A variant uses one "others" regressor per condition.
+
+### Which wins depends on the variability
+
+If true responses barely vary across trials, LSS's equal-amplitude assumption is nearly right and
+its lower variance wins. If responses vary a lot, the assumption is wrong and LSA's unbiased estimates
+recover the trial-to-trial differences better. The ratio of true trial-to-trial variability to scan
+noise, and the SOA, decide the winner <Cite id="abdulrahman2016" />.
+
+<Demo title="Single-trial estimates in a rapid design" caption="With 3-s SOAs, neighbouring trial regressors correlate at about 0.44. LSA's estimates scatter widely around the true responses (r ≈ 0.51) and the errors of neighbouring trials are anticorrelated (about −0.56); LSS follows the true responses more closely (r ≈ 0.60) but its neighbouring errors are positively correlated (about +0.35); ridge regularization tempers LSA's problems (r ≈ 0.56, neighbouring errors about −0.37). Shorten the SOA to 2 s: LSA collapses (r ≈ 0.23), LSS degrades much less. Lengthen it to 4 s or more and the three converge. Raise the trial-to-trial variability to 2, or lower the scan noise to 0.3, and LSA overtakes LSS, because the true responses really do differ from trial to trial.">
+  <SingleTrialDemo client:visible />
+</Demo>
+
+### GLMsingle
+
+GLMsingle combines three improvements to single-trial GLMs: choosing for each voxel the best-fitting
+HRF from a library of candidates, deriving noise regressors by cross-validation from voxels unrelated
+to the experiment, and ridge-regularizing the trial betas voxel by voxel <Cite id="prince2022" />. Ridge
+regression shrinks the estimates toward zero by an amount chosen by cross-validation, which reduces the
+variance of LSA's estimates without assuming that trials are equal.
+
+### Estimates from the same run are not independent
+
+Collinearity between trial regressors and temporal autocorrelation make the estimates of nearby trials
+correlated, for every estimator. Similarities and classifiers computed between patterns from the same run
+can therefore reflect trial timing rather than the stimulus, and false positives can follow unless trial
+order is randomized differently for each participant; analyses that pair patterns only across runs, and
+cross-validation that keeps runs separate, avoid the problem <Cite id="mumford2014" />.
+
+<TheMath>
+**LSA.** With trial regressors $\mathbf{x}_1, \dots, \mathbf{x}_T$ and nuisance columns $\mathbf{N}$,
+
+$$
+\mathbf{y} = \sum_{t=1}^{T} \beta_t \mathbf{x}_t + \mathbf{N}\boldsymbol{\gamma} + \boldsymbol{\varepsilon},
+\qquad \operatorname{Cov}(\hat{\boldsymbol{\beta}}) = \sigma^2 (\mathbf{X}^\top \mathbf{X})^{-1}.
+$$
+
+When consecutive regressors correlate positively, the off-diagonal elements of $(\mathbf{X}^\top\mathbf{X})^{-1}$
+for neighbouring trials are negative: their estimation errors anticorrelate, and the diagonal (the
+variance) grows.
+
+**LSS.** For trial $t$, fit $\mathbf{y} = \beta_t \mathbf{x}_t + \beta_{\text{other}} \sum_{s \ne t} \mathbf{x}_s + \mathbf{N}\boldsymbol{\gamma} + \boldsymbol{\varepsilon}$
+and keep $\hat{\beta}_t$. This is equivalent to constraining all other trials to share one amplitude:
+lower variance, biased when amplitudes differ.
+
+**Ridge.** After projecting out $\mathbf{N}$,
+
+$$
+\hat{\boldsymbol{\beta}}_\lambda = (\mathbf{X}^\top \mathbf{X} + \lambda \mathbf{I})^{-1} \mathbf{X}^\top \mathbf{y},
+$$
+
+with $\lambda$ chosen by cross-validation (GLMsingle) or generalized cross-validation (the demo).
+Large $\lambda$ shrinks estimates toward zero and reduces their variance.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="mumford2012lss" title="One model per trial for rapid-design MVPA">
+
+#### The study
+
+Mumford and colleagues compared eight models for estimating trial-by-trial activation patterns in rapid
+event-related designs, using simulations that varied the interstimulus interval and signal-to-noise ratio,
+and real data.
+
+#### What they found
+
+The most effective approach estimated each trial with a GLM containing a regressor for that trial and
+another regressor for all other trials (LSS). Its trial-by-trial estimates were more representative of the
+true activation magnitudes than the standard approach, and it improved classification accuracy in fast
+event-related designs with higher signal-to-noise ratio.
+
+#### Why it matters for this method
+
+The paper made rapid event-related designs usable for MVPA and established LSS as a default for
+single-trial estimation. Later work qualified it: LSA is preferable when true trial-to-trial variability is
+large relative to noise <Cite id="abdulrahman2016" />, and regularized estimators such as GLMsingle improve
+both <Cite id="prince2022" />.
+
+</ClassicResult>
+
+<Choosing>
+- **MVPA or RSA in a rapid design (SOA under about 5 s)**: LSS, or GLMsingle if available.
+- **Slow designs (SOA of 8 s or more)**: LSA is fine and simplest; estimators converge.
+- **Beta-series connectivity or brain–behaviour correlations across trials**: the trial-to-trial
+  differences themselves matter, so prefer LSA (or ridge) when variability is expected to be large, and
+  check the result with LSS <Cite id="abdulrahman2016" />.
+- **Many conditions with few repetitions (condition-rich designs)**: GLMsingle was designed for this case
+  <Cite id="prince2022" />.
+- **Design for it**: jittered SOAs and randomized trial order (a different order per participant) reduce
+  collinearity and its consequences <Cite id="mumford2014" />.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Estimator** | LSS for rapid designs; LSA for slow designs | LSS biases toward the mean; LSA is noisy when regressors overlap. |
+| **"Other trials" regressor** | One for all other trials, or one per condition | Per-condition regressors model neighbours better; check they do not use test labels in a way that leaks. |
+| **Regularization** | GLMsingle (ridge, chosen by cross-validation) | Shrinks amplitudes toward zero; patterns, not magnitudes, are preserved. |
+| **HRF** | Canonical; voxel-specific library in GLMsingle | Flexible HRFs add variance with few trials. |
+| **Patterns used** | Betas or t-values (beta divided by its standard error) | t-values down-weight noisy voxels and trials. |
+| **Cross-validation** | Leave one run out | Splitting trials within a run inflates or biases accuracy. |
+</Decisions>
+
+<Pitfalls>
+- **Comparing patterns within a run.** Estimates of nearby trials are correlated for every estimator; pair
+  patterns across runs <Cite id="mumford2014" />.
+- **Using LSA in a rapid design without checking collinearity.** Inspect the correlation between
+  neighbouring trial regressors; above about 0.3, LSA estimates are very noisy.
+- **Interpreting LSS estimates as trial-to-trial variability.** LSS pulls estimates toward the mean.
+- **Same trial order for every participant.** Order effects then become systematic across the group.
+- **Forgetting nuisance regressors.** Motion spikes affect single trials much more than averages.
+- **Reading GLMsingle amplitudes as percent signal change.** Ridge shrinks amplitudes.
+</Pitfalls>
+
+<Reporting>
+Report the estimator (LSA, LSS with the form of the "other trials" regressors, GLMsingle and its version
+and options), the HRF, nuisance regressors, the SOA distribution and trial order, whether patterns are betas
+or t-values, and how the dependence between trials of the same run was handled in the subsequent analysis.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import FirstLevelModel
+
+# One run of a rapid event-related design; single-trial (LSS) betas with Nilearn
+bold = "sub-01_task-cats_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-cats_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+events = pd.read_csv("sub-01_task-cats_run-1_events.tsv", sep="\t")
+conf = pd.read_csv("sub-01_task-cats_run-1_desc-confounds_timeseries.tsv", sep="\t")
+confounds = conf[["trans_x", "trans_y", "trans_z", "rot_x", "rot_y", "rot_z"]]
+
+model = FirstLevelModel(t_r=1.0, hrf_model="glover", drift_model="cosine", high_pass=1 / 128,
+                        mask_img=mask, smoothing_fwhm=None, minimize_memory=True)
+
+def lss_events(events, i):
+    """Trial i gets its own label; every other trial is lumped into 'other'."""
+    ev = events.copy()
+    ev["trial_type"] = "other"
+    ev.loc[i, "trial_type"] = "this_trial"
+    return ev
+
+betas = []
+for i in range(len(events)):
+    model.fit(bold, events=lss_events(events, i), confounds=confounds)
+    betas.append(model.compute_contrast("this_trial", output_type="effect_size"))
+
+# LSA for comparison: one label per trial in a single model
+ev_lsa = events.assign(trial_type=[f"trial_{i:03d}" for i in range(len(events))])
+model.fit(bold, events=ev_lsa, confounds=confounds)
+X = model.design_matrices_[0]
+trial_cols = [c for c in X.columns if c.startswith("trial_")]
+r = np.corrcoef(X[trial_cols].to_numpy().T)
+print(f"{len(betas)} LSS beta maps; mean correlation of neighbouring LSA regressors: "
+      f"{np.mean(np.diag(r, 1)):.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['mumford2012lss', 'abdulrahman2016', 'prince2022', 'mumford2014', 'rissman2004']}
+  notes={{
+    mumford2012lss: 'The classic result above: LSS for rapid event-related MVPA.',
+    abdulrahman2016: 'When LSA beats LSS: the ratio of trial-to-trial variability to scan noise.',
+    prince2022: 'GLMsingle: voxel-specific HRFs, cross-validated noise regressors and ridge regression.',
+    mumford2014: 'Correlated estimates within runs and the false positives they cause.',
+    rissman2004: 'Beta-series correlation, an early use of single-trial estimates.',
+  }}
+/>

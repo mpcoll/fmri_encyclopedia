@@ -1,0 +1,207 @@
+---
+description: Cross-validation for decoding - leaving runs out, nested validation for tuning, the size of cross-validation error bars, and the many ways information leaks from test to training data (feature selection, scaling, tuning, temporal dependence).
+status: draft
+updated: 2026-12-10
+---
+import CrossValidationDemo from '../../../components/demos/analysis/CrossValidationDemo.tsx';
+
+<TLDR>
+A decoder's accuracy means something only if it is measured on data that played no part in building it.
+**Cross-validation** splits the data repeatedly into training and test sets; in fMRI the test set should be a
+whole **run** (or session), because trials within a run share slow drifts and overlapping responses
+<Cite id="mumford2014" />. Every choice made with the data, such as voxel selection, scaling and
+hyperparameters, must be made **inside** the training folds; choosing them on all the data, or by looking at
+test accuracy, is circular and inflates accuracy, even on pure noise <Cite id="kriegeskorte2009" />. **Nested
+cross-validation** tunes without leaking. Even done correctly, cross-validated accuracy is a noisy estimate,
+with confidence intervals of about ±10 % in typical neuroimaging samples <Cite id="varoquaux2017" />.
+</TLDR>
+
+## Intuition
+
+### Why test data must be untouched
+
+A classifier with many voxels and few trials can always find some boundary that separates the training data,
+including pure noise. Only performance on new data tells signal from overfitting. Cross-validation reuses
+the data efficiently: each fold serves once as the test set while the others train the classifier, and the
+accuracies are averaged.
+
+### Independence in fMRI means separate runs
+
+Trials close in time are not independent: their responses overlap, noise is autocorrelated, and slow drifts,
+head position and attention are shared within a run. If trials from the same run appear in both the training
+and test sets, the classifier can exploit this shared structure instead of the condition. Depending on how
+the conditions are ordered in time, accuracy can then be inflated far above chance (conditions grouped in
+time) or even biased below it (randomized, balanced order). Leaving whole runs out avoids both
+<Cite id="mumford2014,varoquaux2017" />.
+
+### Leakage hides in preprocessing and choices
+
+Leakage is any path by which test data influence the model:
+
+- **Feature selection on all data**: picking the voxels that differ most between conditions, then
+  cross-validating, is double dipping <Cite id="kriegeskorte2009" />.
+- **Tuning on test results**: trying several settings (number of voxels, regularization, classifier) and
+  reporting the best cross-validated accuracy.
+- **Scaling or dimension reduction on all data**: z-scoring, PCA or ICA fitted on all samples before splitting.
+- **Single-trial estimation across folds**: models whose regressors include labels of test trials.
+- **Group-level choices**: selecting the region of interest from a group analysis that included the test
+  participant.
+
+<Demo title="Six ways to estimate accuracy" caption="With no true effect and random trial order, leaving one run out centres accuracies near chance (mean 48 %, a few percent of data sets 'significant'), although single data sets range from about 35 to 61 %. Selecting voxels on all the data first gives 74 % and makes every data set significant on pure noise; the same selection inside each training set returns to chance. Reporting the best of five voxel counts raises the mean to 53 % and the false-positive rate to about 17 %; nested cross-validation stays near chance. k-fold over trials, ignoring runs, is biased below chance (40 %) with random order; switch to blocked order (A…A B…B within runs) and it reaches 77 % on pure noise, while leaving one run out stays at chance. Blocked order also shows that the binomial test is not safe even with correct folds: correlated trials in the test run let about 17 % of null data sets pass. Add a true effect (0.15): the correct schemes detect it, and selecting 25 voxels inside the folds costs some accuracy because the information is spread over all voxels.">
+  <CrossValidationDemo client:visible />
+</Demo>
+
+### Error bars are large
+
+With the sample sizes of most fMRI studies, the cross-validated accuracy of a single participant varies by
+several percentage points between folds and between equivalent data sets. Leave-one-out estimates are
+unstable; repeated random splits that respect the run structure give more stable estimates, and the typical
+confidence interval is about ±10 % <Cite id="varoquaux2017" />. Small samples can also produce accuracies well
+above the theoretical chance level by chance alone, so significance must be judged with binomial or
+permutation tests, not against 50 % <Cite id="combrisson2015" />.
+
+<TheMath>
+**K-fold cross-validation.** Partition the samples into folds $F_1, \dots, F_K$ (runs). For each $k$, fit
+the full pipeline $\hat{f}_{-k}$ (scaling, selection, tuning and classifier) on all folds but $F_k$ and score
+it on $F_k$:
+
+$$
+\widehat{\text{acc}} = \frac{1}{n} \sum_{k=1}^{K} \sum_{i \in F_k} \mathbb{1}\!\left[\hat{f}_{-k}(\mathbf{x}_i) = y_i\right].
+$$
+
+**Nested cross-validation.** Inside each training set, run a second (inner) cross-validation over the
+training runs to choose hyperparameters $\theta$, refit with the chosen $\hat{\theta}_{-k}$, and only then
+score on $F_k$. Reporting $\max_\theta \widehat{\text{acc}}(\theta)$ instead is an optimistic, biased estimate:
+the maximum of several noisy estimates exceeds their mean even when all settings are equally good.
+
+**Permutation test.** Shuffle the labels within runs, repeat the entire cross-validation $B$ times, and compare
+the observed accuracy with this null distribution: $p = (1 + \#\{\text{acc}^{(b)} \ge \text{acc}\}) / (B + 1)$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="kriegeskorte2009" title="The dangers of double dipping">
+
+#### The study
+
+Kriegeskorte and colleagues examined how selecting a subset of a large neuroscience data set and then
+analysing the selected data can render an analysis circular. To demonstrate the problem, they applied widely
+used analyses to noise data known not to contain the experimental effects in question.
+
+#### What they found
+
+Using the same data set for selection and for the selective analysis ("double dipping") gave distorted
+descriptive statistics and invalid inference whenever the result statistics were not inherently independent of
+the selection criteria under the null hypothesis. Spurious effects appeared in both univariate activation
+analysis and multivariate pattern-information analysis.
+
+#### Why it matters for this method
+
+Voxel selection, region definition and parameter tuning are all selection. The paper's remedy, selecting with
+independent data, is what cross-validation does when every data-dependent step sits inside the training folds.
+
+</ClassicResult>
+
+<Choosing>
+- **Default**: leave one run out; with few runs, leave one run out and repeat permutation tests.
+- **Many runs or sessions**: repeated random splits that keep runs whole (for example, 20 % of runs held
+  out, 50 or more repetitions) give more stable estimates than leaving one run out <Cite id="varoquaux2017" />.
+- **Hyperparameters**: use sensible defaults (for example C = 1 for a linear SVM on standardized data) or
+  nested cross-validation; defaults often work as well for non-sparse decoders <Cite id="varoquaux2017" />.
+- **Across participants**: leave one participant out, keeping all of a participant's data on one side.
+- **Generalization across conditions or tasks**: train on one, test on the other (cross-decoding); the folds are
+  then defined by the design.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Fold unit** | Run (or session) | Trial-level folds leak temporal dependence. |
+| **Number of folds** | Leave one run out, or repeated splits keeping runs whole | Leave-one-out is unbiased in principle but unstable. |
+| **Feature selection** | Inside each training fold, or an independent localizer | Selection on all data inflates accuracy. |
+| **Scaling** | Fit on training data only (scikit-learn pipeline) | Scaling on all data leaks a little. |
+| **Hyperparameters** | Defaults, or nested cross-validation | Choosing by test accuracy is optimistic. |
+| **Significance** | Permutation test shuffling labels within runs | Binomial tests assume independent trials. |
+| **Reporting accuracy** | Mean across folds with the spread across folds or permutations | A single number hides ±10 % uncertainty. |
+</Decisions>
+
+<Pitfalls>
+- **Selecting voxels, regions or components with all the data**, including a group map that contains the
+  test participant <Cite id="kriegeskorte2009" />.
+- **Reporting the best of many settings** without nested validation.
+- **Splitting trials of the same run** between training and test sets <Cite id="mumford2014" />.
+- **Normalizing patterns or fitting PCA before splitting.**
+- **Unbalanced folds**: a fold with more trials of one class biases accuracy; use balanced accuracy or
+  stratify.
+- **Interpreting a single participant's accuracy precisely**: its confidence interval is wide
+  <Cite id="varoquaux2017" />.
+- **Using theoretical chance with small samples** <Cite id="combrisson2015" />.
+</Pitfalls>
+
+<Reporting>
+Report the fold structure (what was left out, how many folds and repetitions), every step fitted inside the
+folds (scaling, selection, tuning) and how hyperparameters were chosen, how significance was assessed (the
+permutation scheme and number of permutations), and the variability of accuracy across folds or participants,
+not only the mean.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.maskers import NiftiMasker
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.svm import LinearSVC
+from sklearn.model_selection import (GridSearchCV, LeaveOneGroupOut, StratifiedKFold,
+                                     cross_val_score, permutation_test_score)
+
+betas = "sub-01_task-cats_desc-trialbetas.nii.gz"
+labels = pd.read_csv("sub-01_task-cats_desc-trialbetas_labels.tsv", sep="\t")
+y, runs = labels["condition"].to_numpy(), labels["run"].to_numpy()
+X = NiftiMasker(mask_img="sub-01_desc-vt_mask.nii.gz").fit_transform(betas)
+logo = LeaveOneGroupOut()
+
+# Correct: every data-dependent step lives inside the pipeline, refitted in each training fold
+pipe = make_pipeline(StandardScaler(), SelectKBest(f_classif, k=50), LinearSVC(C=1.0, max_iter=10000))
+print("leave one run out:", cross_val_score(pipe, X, y, groups=runs, cv=logo).mean().round(2))
+
+# Leaky (do not do this): select voxels on all data, then cross-validate
+top = np.argsort(f_classif(X, y)[0])[-50:]
+leaky = cross_val_score(make_pipeline(StandardScaler(), LinearSVC(max_iter=10000)), X[:, top], y,
+                        groups=runs, cv=logo).mean()
+print("selection on all data (inflated):", round(leaky, 2))
+
+# Leaky: trial-level folds that ignore runs
+print("k-fold over trials (ignores runs):",
+      cross_val_score(pipe, X, y, cv=StratifiedKFold(8, shuffle=True, random_state=0)).mean().round(2))
+
+# Nested cross-validation: choose k inside each training set with an inner leave-one-run-out loop
+inner = GridSearchCV(pipe, {"selectkbest__k": [10, 25, 50, 100, 200]}, cv=LeaveOneGroupOut())
+nested = [inner.fit(X[runs != r], y[runs != r], groups=runs[runs != r]).score(X[runs == r], y[runs == r])
+          for r in np.unique(runs)]
+print("nested:", np.mean(nested).round(2))
+
+# Permutation test with the whole pipeline (labels shuffled within runs)
+score, null, p = permutation_test_score(pipe, X, y, groups=runs, cv=logo, n_permutations=200, random_state=0)
+print(f"accuracy {score:.2f}, permutation p = {p:.3f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['kriegeskorte2009', 'varoquaux2017', 'mumford2014', 'combrisson2015', 'pereira2009']}
+  notes={{
+    kriegeskorte2009: 'The classic result above: circular analysis and double dipping.',
+    varoquaux2017: 'Cross-validation schemes for decoders, their error bars, and nested tuning.',
+    mumford2014: 'Dependence between trials of the same run and false positives in MVPA.',
+    combrisson2015: 'Chance levels in small samples, and binomial and permutation tests.',
+    pereira2009: 'A tutorial on classifiers and their evaluation in fMRI.',
+  }}
+/>

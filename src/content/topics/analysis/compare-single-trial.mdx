@@ -1,0 +1,146 @@
+---
+description: LSA, LSS, LSS by condition and ridge-regularized LSA (GLMsingle) side by side - accuracy of single-trial estimates, dependence between neighbouring trials, and decoding - as a function of SOA, trial-to-trial variability and noise.
+status: draft
+updated: 2026-12-10
+---
+import SingleTrialArenaDemo from '../../../components/demos/analysis/SingleTrialArenaDemo.tsx';
+import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+
+<TLDR>
+No single-trial estimator is best everywhere. In **slow designs** they all agree. In **rapid designs**,
+**LSS** gives the most stable estimates and the best patterns when true trial-to-trial variability is small
+relative to noise <Cite id="mumford2012lss" />; **LSA** recovers real trial-to-trial differences better when
+that variability is large <Cite id="abdulrahman2016" />; **ridge-regularized LSA**, the core of GLMsingle,
+sits between them and was the most reliable on large condition-rich data sets <Cite id="prince2022" />. Every
+estimator makes neighbouring estimates dependent (anticorrelated for LSA, positively correlated for LSS), so
+analyses must keep runs separate <Cite id="mumford2014" />.
+</TLDR>
+
+## What differs
+
+<div class="compare-table">
+
+| | LSA | LSS | LSS by condition | LSA + ridge (GLMsingle) |
+|---|---|---|---|---|
+| **Models** | One GLM, one regressor per trial | One GLM per trial: the trial + all others | One GLM per trial: the trial + others of each condition | One GLM, ridge penalty on trial betas |
+| **Bias** | Unbiased | Toward the mean of the other trials | Toward the condition means | Toward zero |
+| **Variance in rapid designs** | High | Low | Low | Intermediate |
+| **Neighbouring estimates** | Anticorrelated | Positively correlated | Positively correlated | Anticorrelated, less so |
+| **Best when** | Slow designs; large true variability | Rapid designs; small true variability | Rapid designs, MVPA with few conditions | Condition-rich designs; any SOA |
+| **Cost** | One fit | One fit per trial | One fit per trial | One fit per λ (plus HRF and noise steps in GLMsingle) |
+
+</div>
+
+## The arena
+
+<Demo title="Four estimators, one data set" caption="At the defaults (3-s SOA, moderate variability), LSS and LSS by condition follow the true trial responses best (r ≈ 0.61–0.63, against 0.53 for LSA) and LSS by condition decodes best (98 %, against 85 % for LSS). LSA's neighbouring errors are anticorrelated and LSS's positively correlated. Shorten the SOA to 2 s: LSA's correlation drops to about 0.22 and its decoding to about 66 %, while LSS by condition still decodes at about 89 %. Raise the trial-to-trial variability to 2: LSA and ridge now track the true responses best (r ≈ 0.92–0.93, against 0.77 for LSS), but decoding falls for all, because variability that is not related to the condition is noise for a classifier. Lengthen the SOA to 6 s or more and the estimators converge.">
+  <SingleTrialArenaDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **The variability-to-noise ratio decides between LSA and LSS.** Below about 1, LSS's shrinkage helps;
+  well above it, LSA's lack of bias wins <Cite id="abdulrahman2016" />.
+- **SOA matters only when it is short.** From about 4 s with jitter, all four estimators give similar
+  results in this simulation.
+- **Ridge is a safe middle.** In the arena it is never the worst of the four, and it is the best when
+  variability is large or noise is low: shrinkage adapts to the data, which is the logic of GLMsingle's
+  regularization.
+- **Error correlations have opposite signs.** Neither estimator yields independent neighbouring trials.
+
+## Beyond the model
+
+- **The simulation uses the true HRF.** Real HRFs vary across voxels and participants; GLMsingle's
+  voxel-wise HRF selection addresses this, and HRF mismatch hurts LSA more in rapid designs.
+- **Noise here is simple.** Real data have motion spikes, physiological noise and drifts; GLMsingle derives
+  noise regressors from voxels unrelated to the task <Cite id="prince2022" />.
+- **Trial-to-trial variability here is independent across voxels.** If it is shared across voxels (for
+  example, attention fluctuations), the consequences for MVPA differ <Cite id="abdulrahman2016" />.
+- **Decoding is only one use.** For beta-series connectivity or brain–behaviour correlations, the accuracy
+  of trial-to-trial differences (the correlation with true responses) matters more than decoding.
+- **Within-run dependence can create false positives.** Pattern similarity within runs is inflated unless
+  trial order is randomized per participant <Cite id="mumford2014" />.
+
+## What the literature says
+
+Comparing eight estimators on simulated and real data, the model with one regressor for the trial and one
+for all other trials (LSS) gave estimates closest to the true activation magnitudes and the best
+classification in fast designs with higher signal-to-noise ratio <Cite id="mumford2012lss" />. Simulations
+varying SOA, scan noise and trial-to-trial variability showed that LSA is better when the ratio of
+variability to noise is high and LSS when it is low, especially at SOAs under 5 s, and that for MVPA the
+consistency of variability and noise across voxels also matters <Cite id="abdulrahman2016" />. Collinearity and
+autocorrelation make estimates from the same run correlated, inflating false positives in pattern similarity
+and classification unless runs are kept separate <Cite id="mumford2014" />. GLMsingle, which combines voxel-wise
+HRFs, cross-validated noise regressors and ridge regression, substantially improved the reliability of
+single-trial betas on the Natural Scenes Dataset, BOLD5000 and StudyForrest, decorrelated estimates of nearby
+trials, and improved RSA and decoding <Cite id="prince2022" />.
+
+## Decision guide
+
+<Demo title="Which single-trial estimator?" caption="A starting point; when the choice matters, compare two estimators on your data and report both.">
+  <DecisionGuide
+    client:visible
+    start="q1"
+    nodes={{
+      q1: {
+        q: 'How far apart are the trials?',
+        options: [
+          { label: 'Slow design (SOA of about 8 s or more)', to: 'r_lsa_slow' },
+          { label: 'Rapid design (SOA under about 5 s)', to: 'q2' },
+        ],
+      },
+      q2: {
+        q: 'What will the estimates be used for?',
+        options: [
+          { label: 'Decoding or RSA between a few conditions', to: 'r_lss' },
+          { label: 'Many conditions or stimuli with few repetitions', to: 'r_glmsingle' },
+          { label: 'Trial-to-trial differences (beta-series connectivity, brain–behaviour)', to: 'q3' },
+        ],
+      },
+      q3: {
+        q: 'Do you expect true trial-to-trial variability to be large relative to noise?',
+        options: [
+          { label: 'Yes (strong effects, high SNR, variable behaviour)', to: 'r_lsa' },
+          { label: 'No, or unsure', to: 'r_glmsingle' },
+        ],
+      },
+      r_lsa_slow: {
+        result: 'LSA',
+        href: '../single-trial/',
+        body: 'Regressors barely overlap; LSA is unbiased and simple.',
+        caveats: ['Still keep runs separate in cross-validation and similarity analyses.'],
+      },
+      r_lss: {
+        result: 'LSS (or LSS with one "other" regressor per condition)',
+        href: '../single-trial/',
+        body: 'Low variance and the best patterns for classification in rapid designs.',
+        caveats: ['Estimates are pulled toward the mean.', 'Neighbouring estimates are positively correlated: pair patterns across runs.'],
+        alternatives: [{ label: 'GLMsingle', href: '../single-trial/', why: 'adds voxel-wise HRFs and noise regressors.' }],
+      },
+      r_glmsingle: {
+        result: 'GLMsingle (ridge-regularized LSA)',
+        href: '../single-trial/',
+        body: 'Regularization adapted to each voxel, with HRF selection and data-driven noise regressors.',
+        caveats: ['Amplitudes are shrunk; use patterns, not magnitudes.'],
+      },
+      r_lsa: {
+        result: 'LSA, checked against LSS',
+        href: '../single-trial/',
+        body: 'Unbiased estimates recover real trial-to-trial differences when they are large.',
+        caveats: ['Very noisy if neighbouring regressors correlate strongly; check collinearity.'],
+      },
+    }}
+  />
+</Demo>
+
+## Key references
+
+<References
+  ids={['mumford2012lss', 'abdulrahman2016', 'prince2022', 'mumford2014']}
+  notes={{
+    mumford2012lss: 'Eight estimators compared; LSS best for rapid-design MVPA.',
+    abdulrahman2016: 'The ratio of trial-to-trial variability to noise decides between LSA and LSS.',
+    prince2022: 'GLMsingle and its gains in reliability, RSA and decoding.',
+    mumford2014: 'Dependence between estimates from the same run and false positives.',
+  }}
+/>

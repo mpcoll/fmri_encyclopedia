@@ -1,0 +1,209 @@
+---
+description: Decoding (multivoxel pattern analysis) - classifying conditions from patterns of activity across voxels, why it can detect information that univariate analysis misses, and how to estimate and interpret decoding accuracy.
+status: draft
+updated: 2026-12-10
+---
+import DecodingDemo from '../../../components/demos/analysis/DecodingDemo.tsx';
+
+<TLDR>
+**Decoding** asks whether the condition a participant was in can be predicted from the pattern of
+activity across many voxels. A classifier is trained on some trials or runs and tested on others; accuracy
+above chance shows that the pattern carries information about the condition <Cite id="haxby2001,norman2006" />.
+Because it combines voxels, decoding can detect information when no single voxel, and not the regional
+mean, differs between conditions, for example orientation in early visual cortex <Cite id="kamitani2005" />.
+The essentials are a pattern per trial or run, a linear classifier, cross-validation that keeps training
+and test data independent (usually leaving one run out), and inference that accounts for small samples
+<Cite id="pereira2009,combrisson2015" />. Decoding shows that information is present, not how it is coded or
+whether the brain uses it <Cite id="hebart2018" />.
+</TLDR>
+
+## Intuition
+
+### From activation to information
+
+Univariate analysis asks whether each voxel, or a region's mean, responds more to one condition than
+another. Decoding asks a different question: is there *any* consistent difference between the
+conditions' patterns? A region can respond equally strongly to faces and houses on average while
+responding with different patterns: some voxels slightly higher for faces, others slightly higher for
+houses. Averaging hides those differences; a classifier uses them.
+
+### Why two voxels can beat each one
+
+Noise in neighbouring voxels is correlated: head motion, physiology and global fluctuations push them
+up and down together. If one voxel responds slightly more to condition B and another slightly more to
+condition A, the *difference* between them cancels the shared noise and separates the conditions far
+better than either voxel alone. Linear classifiers find such combinations automatically.
+
+<Demo title="Information in patterns" caption="Top: the two conditions differ by 0.6 noise SDs in each voxel, in opposite directions, and the voxels' noise correlates at 0.8. Each voxel alone decodes at about 60 %, both together at about 84 %, and the region mean does not differ between conditions. Switch the direction to 'Same': the difference now lies along the noisy shared direction, combining the voxels gains nothing (about 62 %), and the region mean shows the effect clearly (t ≈ 5). Set the noise correlation to zero: combining the two voxels helps only a little (expected 62 % alone, 66 % together). Bottom: a weak pattern spread over many voxels. Ten voxels decode at about 58 %, below the significance threshold; 200 voxels reach about 87 %, while the region mean shows no reliable difference. Sixteen trials per run raise accuracy at every size.">
+  <DecodingDemo client:visible />
+</Demo>
+
+### The decoding workflow
+
+1. **Patterns.** One pattern per trial (single-trial estimates) or per condition and run (run-wise
+   betas or t-values), in a region of interest, a searchlight or the whole brain (see
+   [single-trial estimates](../single-trial/) and [searchlight analysis](../searchlight/)).
+2. **Classifier.** Usually linear: a support vector machine, logistic regression, LDA with shrinkage or a
+   correlation classifier; they perform similarly on fMRI data (see
+   [comparing classifiers](../compare-classifiers/)).
+3. **Cross-validation.** Train on all runs but one, test on the left-out run, and rotate. Test data must
+   never influence training, feature selection or parameter choice (see
+   [cross-validation and leakage](../cross-validation/)).
+4. **Inference.** Within a participant, a binomial or permutation test of accuracy against chance; across
+   participants, a test on the accuracies or, better, on the prevalence of the effect
+   <Cite id="allefeld2016" />.
+
+### What decoding does and does not show
+
+Above-chance accuracy shows that the patterns differ between conditions in a way that generalizes to new
+data. It does not show which voxels carry the information (classifier weights reflect noise structure as
+well as signal), at which spatial scale, whether the difference is the represented content or a confound
+such as attention, difficulty or eye movements, or whether the brain reads it out <Cite id="hebart2018" />.
+
+<TheMath>
+**Linear classifier.** A pattern $\mathbf{x} \in \mathbb{R}^V$ is assigned to class B if
+$\mathbf{w}^\top \mathbf{x} + b > 0$. For linear discriminant analysis with class means $\boldsymbol{\mu}_A,
+\boldsymbol{\mu}_B$ and noise covariance $\boldsymbol{\Sigma}$,
+
+$$
+\mathbf{w} = \boldsymbol{\Sigma}^{-1} (\boldsymbol{\mu}_B - \boldsymbol{\mu}_A), \qquad
+\text{accuracy} = \Phi\!\left(\tfrac{1}{2}\sqrt{\Delta^\top \boldsymbol{\Sigma}^{-1} \Delta}\right),
+$$
+
+where $\Delta = \boldsymbol{\mu}_B - \boldsymbol{\mu}_A$ and $\Phi$ is the normal cumulative distribution:
+accuracy grows with the Mahalanobis distance between the conditions. Directions of low noise variance
+(where $\boldsymbol{\Sigma}^{-1}$ is large) contribute most, which is why correlated noise can help. With more
+voxels than samples, $\boldsymbol{\Sigma}$ must be regularized, for example by Ledoit–Wolf shrinkage
+$\hat{\boldsymbol{\Sigma}} = (1-\lambda)\mathbf{S} + \lambda \nu \mathbf{I}$.
+
+**Chance.** With $n$ independent test trials and two classes, the number correct under the null follows
+$\text{Binomial}(n, 0.5)$; with 80 trials, 48 correct (60 %) is needed for $p < .05$ <Cite id="combrisson2015" />.
+Trials from the same run are not fully independent, so permutation tests that shuffle labels within runs
+are safer.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="haxby2001" title="Distributed and overlapping representations in ventral temporal cortex">
+
+#### The study
+
+Haxby and colleagues measured response patterns in ventral temporal cortex while participants viewed faces,
+cats, five categories of man-made objects and nonsense pictures. They split each participant's data into two
+halves and asked whether the pattern for a category in one half was more similar to the same category's
+pattern in the other half than to other categories' patterns.
+
+#### What they found
+
+Each category evoked a distinct pattern. The category could still be identified from the pattern when the
+regions responding maximally to that category were excluded, and patterns discriminating among all categories
+were found even within regions that responded maximally to only one category.
+
+#### Why it matters for this method
+
+The study introduced the logic of pattern-information analysis: information can be distributed across voxels
+that do not individually respond most to a category. Its split-half correlation method is the correlation
+classifier still used today, and the work launched the field reviewed as multivoxel pattern analysis
+<Cite id="norman2006" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Is a distinction represented in a region?** Decoding within a region of interest.
+- **Where is it represented?** [Searchlight](../searchlight/) or whole-brain decoding.
+- **How are conditions related to each other?** [Representational similarity analysis](../rsa/) uses the
+  full matrix of pattern distances rather than one accuracy.
+- **What features drive the responses?** [Encoding models](../encoding-models/) predict voxel responses
+  from stimulus features.
+- **Does the representation generalize?** Cross-decoding: train on one condition or task, test on another.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Patterns** | Single-trial (LSS) or run-wise betas or t-values | Run-wise estimates are less noisy but give fewer samples. |
+| **Smoothing** | None or light (≤ 4 mm) | Decoding is often robust to smoothing, but keep fine-scale information by default. |
+| **Classifier** | Linear SVM, logistic regression or shrinkage LDA | Nonlinear classifiers rarely help and overfit <Cite id="misaki2010" />. |
+| **Voxel scaling** | Standardize each voxel using training data only | Scaling with all data leaks information. |
+| **Cross-validation** | Leave one run out | Splitting trials within runs inflates or biases accuracy <Cite id="varoquaux2017" />. |
+| **Within-participant test** | Permutation test with labels shuffled within runs | Binomial tests assume independent trials. |
+| **Group inference** | Prevalence inference, or a t-test on accuracies interpreted as "some participants" | A t-test on accuracies does not show that the effect is typical <Cite id="allefeld2016" />. |
+</Decisions>
+
+<Pitfalls>
+- **Leakage.** Feature selection, scaling or parameter tuning on all data, or training and testing on trials
+  from the same run, inflate accuracy (see [cross-validation and leakage](../cross-validation/)).
+- **Confounds.** Reaction time, difficulty, attention or eye movements that differ between conditions can be
+  decoded instead of the content; check that they cannot predict the labels.
+- **Interpreting weights as activations.** Large weights can sit on voxels that only cancel noise.
+- **Treating chance as exactly 50 %.** Small samples spread accuracies widely around chance
+  <Cite id="combrisson2015" />; with leave-one-out and balanced classes, null accuracies can even fall below
+  50 %.
+- **Unbalanced classes.** Accuracy is then misleading; use balanced accuracy or balance the data.
+- **Over-reading accuracy as effect size.** Accuracy depends on the number of trials, voxels, noise and
+  classifier, not only on the representation.
+</Pitfalls>
+
+<Reporting>
+Report how patterns were estimated (model, single-trial or run-wise, betas or t-values), the region or
+searchlight definition and how it was chosen, preprocessing (smoothing, normalization of patterns), the
+classifier and its parameters, the cross-validation scheme, how chance and significance were assessed within
+and across participants, and the number of samples per class.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.decoding import Decoder
+from sklearn.model_selection import LeaveOneGroupOut
+from nilearn.maskers import NiftiMasker
+from sklearn.svm import LinearSVC
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import cross_val_score, permutation_test_score
+
+# Single-trial beta maps (one volume per trial, e.g. from LSS) and their labels
+betas = "sub-01_task-cats_desc-trialbetas.nii.gz"
+labels = pd.read_csv("sub-01_task-cats_desc-trialbetas_labels.tsv", sep="\t")
+y, runs = labels["condition"].to_numpy(), labels["run"].to_numpy()
+roi = "sub-01_desc-vt_mask.nii.gz"
+
+# 1. With Nilearn's Decoder: linear SVM, leave one run out
+decoder = Decoder(estimator="svc", mask=roi, cv=LeaveOneGroupOut(), standardize="zscore_sample",
+                  screening_percentile=100, scoring="accuracy")
+decoder.fit(betas, y, groups=runs)
+acc = np.mean(decoder.cv_scores_[np.unique(y)[0]])
+print(f"Decoder accuracy (leave one run out): {acc:.2f}")
+
+# 2. The same with scikit-learn, plus a permutation test with labels shuffled within runs
+X = NiftiMasker(mask_img=roi).fit_transform(betas)
+clf = make_pipeline(StandardScaler(), LinearSVC(C=1.0, max_iter=10000))
+scores = cross_val_score(clf, X, y, groups=runs, cv=LeaveOneGroupOut())
+score, perm, p = permutation_test_score(clf, X, y, groups=runs, cv=LeaveOneGroupOut(),
+                                        n_permutations=200, random_state=0)
+print(f"accuracy {scores.mean():.2f} (folds {scores.min():.2f}-{scores.max():.2f}); "
+      f"null mean {perm.mean():.2f}, p = {p:.3f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['haxby2001', 'kamitani2005', 'norman2006', 'pereira2009', 'hebart2018', 'combrisson2015', 'allefeld2016', 'misaki2010', 'varoquaux2017']}
+  notes={{
+    haxby2001: 'The classic result above: distributed, overlapping category patterns in ventral temporal cortex.',
+    kamitani2005: 'Decoding orientation, a fine-scale feature, from early visual cortex.',
+    norman2006: 'The review that named and popularized multivoxel pattern analysis.',
+    pereira2009: 'A tutorial on classifiers for fMRI: choices and significance testing.',
+    hebart2018: 'How decoding for interpretation differs from univariate analysis and from prediction.',
+    combrisson2015: 'Chance levels in small samples, binomial and permutation tests.',
+    allefeld2016: 'Why a t-test on accuracies does not give population inference, and prevalence inference.',
+    misaki2010: 'Comparison of classifiers and pattern normalizations on fMRI data.',
+    varoquaux2017: 'Cross-validation for decoders: schemes, error bars and tuning.',
+  }}
+/>
