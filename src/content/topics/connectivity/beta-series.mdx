@@ -1,0 +1,206 @@
+---
+description: Beta-series correlation - estimating one response per trial in each region and correlating those estimates across the trials of each condition - with its assumptions about trial-to-trial variability, the choice of single-trial estimator, and how it differs from PPI.
+status: draft
+updated: 2026-12-10
+---
+import BetaSeriesDemo from '../../../components/demos/connectivity/BetaSeriesDemo.tsx';
+
+<TLDR>
+**Beta-series correlation** estimates a response amplitude for every trial in every region, then
+correlates those amplitudes across the trials of one condition: if two regions' trial-by-trial responses
+rise and fall together more in condition A than in B, their task-related coupling differs
+<Cite id="rissman2004" />. It needs **many trials** per condition, **trial-to-trial variability** that is
+shared between regions, and a single-trial estimator suited to the design: LSA for slow designs, LSS when
+trials overlap <Cite id="mumford2012lss,abdulrahman2016" /> (see [single-trial estimation](../../analysis/single-trial/)).
+It is not sensitive to coupling between trials, only to coupling in the evoked responses. With many trials
+it can be more powerful than PPI in event-related designs and more robust to HRF variability
+<Cite id="cisler2014" />.
+</TLDR>
+
+## Intuition
+
+### Coupling across trials
+
+Every trial evokes a slightly different response: attention drifts, stimuli differ, the participant
+prepares more or less. If region B's response depends on what region A sends it, B's trial-to-trial
+fluctuations should follow A's. Rissman and colleagues used this to measure functional connectivity in
+separate stages of a delayed-recall task, by fitting one regressor per trial and stage and correlating the
+resulting "beta series" between regions <Cite id="rissman2004" />. Comparing the correlation between
+conditions turns it into a test of task-dependent coupling, like PPI, but on a different kind of signal.
+
+### What it sees and what it misses
+
+The beta series contains only the variability of evoked responses. Spontaneous fluctuations between
+trials, the signal that PPI and resting-state correlation use, are absorbed by the model's error term.
+That is a strength when the question is about how trials are processed, and a blind spot when coupling
+changes in the background activity of a condition (sustained blocks, for example).
+
+### Estimating the trial responses
+
+The method inherits every property of the single-trial estimator. In slow designs, LSA (one regressor per
+trial in a single model) is unbiased and adequate. In fast designs, LSA estimates of neighbouring trials
+anticorrelate and become noisy; LSS (one model per trial) is more stable but pulls estimates toward the
+mean and makes neighbouring estimates positively correlated <Cite id="mumford2012lss" />. Which works
+better depends on how large true trial-to-trial variability is relative to noise
+<Cite id="abdulrahman2016" />. Correlated errors of neighbouring trials are shared by every region, so
+they inflate beta-series correlations in both conditions.
+
+<Demo title="Correlating single-trial estimates" caption="In the slow design (59 trials) the seed's LSS betas track its true trial amplitudes (r = 0.69), and for this participant the seed–target correlation across trials is 0.58 in A and 0.47 in B; the difference is detected in 23 % of 40 simulated participants (LSA: 25 %). Switch to fast events (145 trials): LSS detects 53 %, LSA only 15 %, although both recover the seed's amplitudes about equally well (r ≈ 0.64). With the 19 blocks as 'trials', 20 %. Back in the slow design, raise the extra coupling to 1.5: 55 %. Set it to 0: false alarms are 5 % in the slow design, 10 % with LSS and 3 % with LSA in the fast design.">
+  <BetaSeriesDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Trial count drives power.** The Fisher test's standard error depends on the number of trials per
+  condition, not on the number of volumes.
+- **The estimator must recover the trial-to-trial differences.** Compare the seed's estimated and true
+  trial amplitudes with LSS and LSA in the fast design.
+- **Blocks are a poor fit.** Ten or so blocks per condition give a correlation over ten points.
+
+<TheMath>
+For region $r$ and trial $t$, a single-trial GLM gives $\hat\beta_{r,t}$ (LSA: all trials in one model;
+LSS: one model per trial). For the trials of condition $c$,
+
+$$
+r_c = \operatorname{corr}\big(\hat\beta_{\text{seed},t},\ \hat\beta_{\text{target},t}\big)_{t \in c},
+\qquad z_c = \operatorname{artanh}(r_c).
+$$
+
+Within one participant, the difference between conditions can be tested with
+
+$$
+Z = \frac{z_A - z_B}{\sqrt{1/(n_A - 3) + 1/(n_B - 3)}},
+$$
+
+which assumes independent trials; at the group level, the $z_A - z_B$ values of all participants enter a
+one-sample test, which does not. If the estimates of nearby trials share errors (LSA anticorrelated, LSS
+positively correlated), the effective number of trials is smaller than $n_c$ and the within-participant
+test is too liberal.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="rissman2004" title="Connectivity within the stages of a task">
+
+#### The study
+
+Rissman, Gazzaley and D'Esposito proposed estimating a separate response for every trial and every stage
+of a task (in their example, the cue, delay and probe of a working-memory trial) and correlating these
+beta series between regions, so that functional connectivity could be measured separately for each stage
+of an event-related design.
+
+#### What they found
+
+The method yielded stage-specific connectivity maps, showing that the networks interacting with a seed
+region differed between the stages of the same trials, something that correlation of the whole time series
+cannot separate.
+
+#### Why it matters for this method
+
+The paper introduced beta-series correlation and the idea of connectivity at the level of trial-by-trial
+responses. Its estimates came from one model with a regressor per trial and stage (LSA); later work on
+single-trial estimation showed when LSS is preferable <Cite id="mumford2012lss,abdulrahman2016" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Event-related designs with many trials per condition (30 or more)**: beta series is a natural choice and
+  can outperform PPI <Cite id="cisler2014" />.
+- **Block designs or few trials**: use [PPI](../ppi/) (gPPI).
+- **Slow designs**: LSA; **fast designs**: LSS, or ridge-regularized estimates
+  <Cite id="mumford2012lss,prince2022" />.
+- **Questions about background coupling**: beta series misses it; PPI or condition-wise residual
+  correlation see it (see [comparing task connectivity methods](../compare-task-connectivity/)).
+- **HRF differs between regions**: beta series depends less on the HRF shape matching across regions,
+  because each region's betas are only scaled by its HRF <Cite id="cisler2014" />.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Single-trial estimator** | LSA for SOAs above about 8 s; LSS below | LSA noisy with overlap; LSS biased toward the mean. |
+| **Seed signal** | Mean of the seed ROI's betas (or betas of the seed's mean series) | Voxel-wise seeds are noisier. |
+| **Correlation** | Pearson on betas, or Spearman if outlier trials remain | Single bad trials can dominate Pearson. |
+| **Outlier trials** | Exclude trials with large motion or extreme betas, by a rule set in advance | Fewer trials, less power. |
+| **Within-participant test** | Fisher z difference, with care about dependence | Treats trials as independent. |
+| **Group test** | One-sample test on $z_A - z_B$ across participants | Robust to within-run dependence. |
+</Decisions>
+
+<Pitfalls>
+- **Too few trials.** With 15 trials per condition, the correlation's 95 % interval spans about ±0.5.
+- **Trials too close together for LSA.** Anticorrelated estimation errors add negative coupling to every pair
+  of regions.
+- **Unequal trial numbers between conditions.** The noise in $r$ differs; compare Fisher z values and report
+  trial counts.
+- **Reading a beta-series difference as a difference in background coupling.** It measures coupling of
+  evoked responses only.
+- **Motion on single trials.** A spike shifts the beta of one trial in every region at once, creating
+  correlation.
+- **Interpreting within-participant p values.** They assume independent trials; base inference on the group.
+</Pitfalls>
+
+<Reporting>
+Report the single-trial estimator and model (regressors, HRF, nuisance terms), the number of trials per
+condition after exclusions and the exclusion rule, how the seed's betas were summarized, the correlation
+measure and transform, and the group-level test. Report the SOA distribution, because it determines how
+much neighbouring estimates depend on each other.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.maskers import NiftiSpheresMasker
+from nilearn.glm.first_level import make_first_level_design_matrix
+
+# Beta-series correlation between a seed and a target sphere (LSS) for one event-related run
+bold = "connD_sub-01_task-cues_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+events = pd.read_csv("connD_sub-01_task-cues_run-1_events.tsv", sep="\t")
+conf = pd.read_csv("connD_sub-01_task-cues_run-1_desc-confounds_timeseries.tsv", sep="\t")
+motion = conf[["trans_x", "trans_y", "trans_z", "rot_x", "rot_y", "rot_z"]]
+tr = 2.0
+
+spheres = NiftiSpheresMasker([(-24, -4, -20), (4, 32, -8)], radius=6, standardize="zscore_sample")
+roi = spheres.fit_transform(bold)                   # (n_volumes, 2): seed and target
+frame_times = np.arange(roi.shape[0]) * tr
+
+def lss_betas(i):
+    """Trial i alone versus the other trials of each condition, one model per trial (LSS)."""
+    ev = events.copy()
+    ev["trial_type"] = np.where(ev.index == i, "this_trial", "other_" + ev["trial_type"])
+    X = make_first_level_design_matrix(frame_times, ev, hrf_model="glover", drift_model="cosine",
+                                       high_pass=1 / 128, add_regs=motion.to_numpy(),
+                                       add_reg_names=list(motion.columns))
+    beta = np.linalg.lstsq(X.to_numpy(), roi, rcond=None)[0]
+    return beta[list(X.columns).index("this_trial")]
+
+betas = np.array([lss_betas(i) for i in range(len(events))])   # (n_trials, 2)
+
+z = {}
+for cond in ["threat", "safe"]:
+    sel = (events["trial_type"] == cond).to_numpy()
+    r = np.corrcoef(betas[sel, 0], betas[sel, 1])[0, 1]
+    z[cond] = (np.arctanh(r), sel.sum())
+    print(f"{cond}: {sel.sum()} trials, beta-series r = {r:.2f}")
+(z_a, n_a), (z_b, n_b) = z["threat"], z["safe"]
+print(f"Fisher z difference = {z_a - z_b:.2f}; within-run Z = {(z_a - z_b) / np.sqrt(1 / (n_a - 3) + 1 / (n_b - 3)):.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['rissman2004', 'mumford2012lss', 'abdulrahman2016', 'cisler2014', 'prince2022', 'mumford2014']}
+  notes={{
+    rissman2004: 'The classic result above: beta-series correlation for the stages of a task.',
+    mumford2012lss: 'LSS single-trial estimates for rapid event-related designs.',
+    abdulrahman2016: 'When LSA beats LSS: true trial-to-trial variability relative to noise.',
+    cisler2014: 'Power of beta series compared with standard and generalized PPI in simulations and real data.',
+    prince2022: 'GLMsingle: regularized single-trial estimates.',
+    mumford2014: 'Correlated single-trial estimates within a run and the false positives they cause.',
+  }}
+/>

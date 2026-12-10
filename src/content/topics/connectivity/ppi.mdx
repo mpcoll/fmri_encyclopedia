@@ -1,0 +1,263 @@
+---
+description: Psychophysiological interactions (PPI) and generalized PPI - testing whether the coupling between a seed region and the rest of the brain changes with the task, the deconvolution step, and the regressors a valid PPI model needs.
+status: draft
+updated: 2026-12-10
+---
+import PpiDemo from '../../../components/demos/connectivity/PpiDemo.tsx';
+import PpiRealDeconvDemo from '../../../components/demos/connectivity/PpiRealDeconvDemo.tsx';
+
+<TLDR>
+A **psychophysiological interaction** asks whether the relation between a seed region's activity and
+another region's activity differs between conditions <Cite id="friston1997" />. The PPI model is a GLM for
+each voxel with three key regressors: the seed time series (the physiological term), the task (the
+psychological term) and their product (the interaction). Only the interaction is of interest, and it is
+only interpretable when the other two are in the model <Cite id="oreilly2012" />. Because neural
+interactions happen before the haemodynamic blur, the seed signal is usually **deconvolved** before
+forming the product <Cite id="gitelman2003" />. **Generalized PPI** puts one interaction term per
+condition in the model, with every condition's task regressor, and fits better than the standard
+two-condition form <Cite id="mclaren2012" />. A PPI is a change in correlation, not evidence of direction
+or of a direct connection.
+</TLDR>
+
+## Intuition
+
+### Coupling that depends on context
+
+Seed-based correlation asks whether two regions co-fluctuate (see [seed-based correlation](../seed-based/)).
+PPI asks whether they co-fluctuate **more in one condition than another**: whether the slope of the
+target's activity on the seed's activity is steeper during attention than during passive viewing, say.
+Friston and colleagues introduced the idea as an interaction between the influence of one area and an
+experimental factor, and showed that the same interaction can be read either way: the seed's contribution
+changes with the task, or the target's response to the task is modulated by the seed <Cite id="friston1997" />.
+
+### The model
+
+For each voxel, the PPI model contains:
+
+1. the **seed time series** (what is shared regardless of condition);
+2. the **task regressor** (what the voxel does in response to the task regardless of the seed);
+3. the **interaction**: the seed's activity multiplied by the task contrast;
+4. nuisance regressors (drifts, motion).
+
+The interaction can only be interpreted as a change in coupling once the first two have taken the
+variance they explain. Without the task regressor, any voxel that simply responds more to one condition
+will correlate with the interaction, because the seed is also more active during trials
+<Cite id="oreilly2012" />.
+
+### Why deconvolve
+
+The interaction is a product. Multiplying two haemodynamic signals is not the same as convolving the
+product of two neural signals, because the HRF spreads each neural event over 15 to 20 seconds. Gitelman
+and colleagues proposed estimating the seed's neural activity first, forming the product at the neural
+level, and convolving it again <Cite id="gitelman2003" />. In block designs the two approaches give similar
+regressors; in event-related designs, where conditions alternate quickly, the BOLD product is badly wrong.
+Deconvolution has a cost: it is an ill-posed inverse problem that needs a regularization choice and an
+assumed HRF.
+
+### Standard and generalized PPI
+
+The standard implementation (SPM's) codes the task as a single contrast, A minus B, and forms one
+interaction. With more than two conditions, or with conditions that are not balanced against a baseline,
+that model leaves task variance unmodelled. Generalized PPI forms one interaction per condition, includes
+every condition's task regressor, and tests contrasts between the interaction terms. In simulations its
+interaction estimates matched their expected values and it fitted better than standard PPI
+<Cite id="mclaren2012" />.
+
+<Demo title="A coupling change, four ways to test it" caption="In the blocked design the target's slope on the seed is 0.76 in A and 0.22 in B for this simulated participant; gPPI gives t = 4.75 and detects the coupling change in 95 % of 40 simulated participants, standard PPI in 83 %. Without deconvolution the interaction is a poorer copy of the neural product (t = 2.44; 60 % detected). Switch to fast events: gPPI still detects 73 %, PPI without deconvolution only 28 %. Slow events have fewer trials and give 35 %. Set the extra coupling to 0: gPPI flags 10 % of participants, standard PPI 20 %. Now make the target respond to A only: the model without the task regressor reports a coupling change in 40 % of participants, while gPPI stays at 10 %.">
+  <PpiDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **The scatter is the PPI.** The interaction tests whether the two slopes differ, after the task
+  responses of both regions are accounted for.
+- **Deconvolution matters most when conditions alternate quickly.** Compare the two event-related designs
+  with and without deconvolution.
+- **The task regressor is not optional.** With the target responding only to A, the model without it
+  reports coupling that does not exist.
+
+### Deconvolving a real voxel
+
+The demo above knows the neural signal it is trying to recover. Real data do not, but the deconvolution
+step can still be examined: it depends on the regularization and on the HRF it assumes, and those choices
+change the interaction regressor.
+
+<Demo title="The deconvolution step on a real voxel" caption="A grey-matter voxel in the visual cortex of the adult who moved little, watching a film. With the default penalty (0.05) the reconvolved estimate follows the cleaned voxel with r = 0.89. Lower the penalty to 0.005: the fit rises to 0.95 but the estimate turns jagged (lag-1 autocorrelation −0.66), because noise is now explained as neural activity. Raise it to 5: the estimate is smooth (0.58) and fits worse (0.73). Assume an HRF 1 s earlier or later: the fit barely changes (0.90), yet the estimated neural signal correlates only 0.58 with the one from the canonical HRF, and any interaction regressor built from it changes with it.">
+  <PpiRealDeconvDemo client:visible />
+</Demo>
+
+<TheMath>
+**Standard PPI.** With seed BOLD $\mathbf{y}_s$, task contrast $p(t) = +1$ in A and $-1$ in B (0 at rest),
+canonical HRF $h$ and estimated seed neural signal $\hat{x}_s = \operatorname{deconv}(\mathbf{y}_s)$, each
+voxel is fitted with
+
+$$
+\mathbf{y} = \beta_1\,\mathbf{y}_s + \beta_2\,(h * p) + \beta_3\,\big(h * (\hat{x}_s \cdot p)\big) + \mathbf{N}\boldsymbol{\gamma} + \boldsymbol{\varepsilon},
+$$
+
+and the test is on $\beta_3$.
+
+**Generalized PPI.** With condition indicators $u_k(t)$ for $k = 1, \dots, K$,
+
+$$
+\mathbf{y} = \beta_0\,\mathbf{y}_s + \sum_{k=1}^{K} \beta_k\,(h * u_k) + \sum_{k=1}^{K} \gamma_k\,\big(h * (\hat{x}_s \cdot u_k)\big) + \mathbf{N}\boldsymbol{\delta} + \boldsymbol{\varepsilon},
+$$
+
+with contrasts on the $\gamma_k$ (here $\gamma_A - \gamma_B$).
+
+**Deconvolution.** Write the neural signal on a fine grid as a weighted sum of discrete cosines,
+$x = \mathbf{B}\mathbf{a}$, so that the predicted BOLD is $\mathbf{M}\mathbf{a}$ with $\mathbf{M}$ the
+convolved, sampled basis. The ridge estimate is
+
+$$
+\hat{\mathbf{a}} = (\mathbf{M}^\top\mathbf{M} + \lambda\mathbf{I})^{-1}\mathbf{M}^\top\mathbf{y}_s, \qquad \hat{x}_s = \mathbf{B}\hat{\mathbf{a}}.
+$$
+
+SPM uses the same cosine basis with a parametric empirical Bayes estimate of the penalty
+<Cite id="gitelman2003" />; the demos use a fixed $\lambda$ relative to the mean diagonal of
+$\mathbf{M}^\top\mathbf{M}$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="friston1997" title="Psychophysiological interactions">
+
+#### The study
+
+Friston and colleagues introduced the idea of explaining responses in one cortical area by an interaction
+between the influence of another area and an experimental parameter, and related these interactions to
+psychological interactions in factorial designs and to interactions between physiological measurements.
+They illustrated it with an fMRI study of attention to visual motion and a PET study of visual priming.
+
+#### What they found
+
+The analyses focused on interactions among extrastriate, inferotemporal and posterior parietal regions
+under different attentional and perceptual conditions. The paper framed a psychophysiological interaction
+as a change in the contribution of one area to another with the experimental context, or equivalently as
+a contribution-dependent change in regional responses to an experimental factor.
+
+#### Why it matters for this method
+
+The paper defined PPI and its two readings. Later work changed how the interaction is computed:
+deconvolution before the product <Cite id="gitelman2003" /> and one interaction per condition
+<Cite id="mclaren2012" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Two conditions, block design**: standard PPI and gPPI give similar answers; gPPI is still the safer
+  default.
+- **More than two conditions, or unbalanced conditions**: gPPI <Cite id="mclaren2012" />.
+- **Event-related designs**: deconvolve the seed; expect low power with few trials, and consider
+  [beta-series correlation](../beta-series/) when there are many trials
+  (see [comparing task connectivity methods](../compare-task-connectivity/)).
+- **Seed choice**: define the seed from an independent contrast or localizer, not from the effect you will
+  then test for coupling.
+- **Directional questions**: PPI is a change in correlation; use
+  [effective connectivity](../effective-connectivity/) models for hypotheses about direction.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Formulation** | Generalized PPI | Standard PPI leaves task variance unmodelled with more than two conditions. |
+| **Deconvolution** | Yes, with the same HRF as the task model | Needs an assumed HRF and a regularization choice; matters most in event-related designs. |
+| **Task regressors** | All conditions, convolved | Leaving them out turns task activation into apparent coupling. |
+| **Seed signal** | First eigenvariate or mean of a small, independently defined ROI, after nuisance regression | Large seeds mix signals; circular seeds bias the result. |
+| **Autocorrelation** | The same prewhitening as the activation GLM | Without it, interaction t values are inflated. |
+| **Group analysis** | Interaction contrasts carried to the second level | Interaction effects are small; plan for many participants. |
+</Decisions>
+
+<Pitfalls>
+- **Leaving out the task or seed regressor.** The interaction then absorbs main effects
+  <Cite id="oreilly2012" />.
+- **Multiplying BOLD signals in an event-related design.** Deconvolve first <Cite id="gitelman2003" />.
+- **Reading a PPI as directed or direct influence.** A third region, or a change in the seed's signal-to-noise
+  ratio between conditions, also changes the slope.
+- **Circular seeds.** A seed chosen because it differs between conditions makes some interactions
+  partly expected.
+- **Interpreting a negative PPI as inhibition.** It means less coupling in A than in B, or more in B.
+- **Overlooking power.** Interactions explain little variance; null results with 20 participants are weak
+  evidence.
+</Pitfalls>
+
+<Reporting>
+Report the formulation (standard or generalized PPI, software and version), how the seed was defined and
+its signal extracted, whether and how the seed was deconvolved (HRF, regularization), every regressor in
+the model, the contrast on the interaction terms, the prewhitening, and the group-level model. Show the
+task regressors' and interaction's correlation in the design to make collinearity visible.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.maskers import NiftiSpheresMasker
+from nilearn.glm.first_level import FirstLevelModel, make_first_level_design_matrix
+from nilearn.glm.first_level.hemodynamic_models import glover_hrf
+
+# Generalized PPI for one event-related run: 6-mm seed sphere, deconvolved, one interaction per condition
+bold = "connD_sub-01_task-cues_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "connD_sub-01_task-cues_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+events = pd.read_csv("connD_sub-01_task-cues_run-1_events.tsv", sep="\t")
+conf = pd.read_csv("connD_sub-01_task-cues_run-1_desc-confounds_timeseries.tsv", sep="\t")
+motion = conf[["trans_x", "trans_y", "trans_z", "rot_x", "rot_y", "rot_z"]].fillna(0)
+tr, n = 2.0, 240
+frame_times = np.arange(n) * tr
+
+seed = NiftiSpheresMasker([(-24, -4, -20)], radius=6, detrend=True, standardize="zscore_sample")
+y_seed = seed.fit_transform(bold, confounds=motion)[:, 0]
+
+# Ridge deconvolution on a 0.25-s grid with a cosine basis (cf. Gitelman et al., 2003)
+sub = 8
+nf = n * sub
+h = glover_hrf(tr, oversampling=sub, time_length=32)
+h /= h.sum()
+B = np.cos(np.pi * (np.arange(nf)[:, None] + 0.5) * np.arange(n)[None, :] / nf)
+M = np.stack([np.convolve(B[:, j], h)[:nf][::sub] for j in range(n)], axis=1)
+G = M.T @ M
+lam = 0.05 * np.trace(G) / n
+x_seed = B @ np.linalg.solve(G + lam * np.eye(n), M.T @ (y_seed - y_seed.mean()))
+
+def ppi_term(condition):
+    """Neural-level product of the seed and one condition's indicator, convolved and sampled."""
+    u = np.zeros(nf)
+    for _, ev in events[events.trial_type == condition].iterrows():
+        u[int(ev.onset / tr * sub): int((ev.onset + ev.duration) / tr * sub)] = 1
+    return np.convolve(x_seed * u, h)[:nf][::sub]
+
+dm = make_first_level_design_matrix(frame_times, events, hrf_model="glover",
+                                    drift_model="cosine", high_pass=1 / 128, add_regs=motion)
+dm["seed"] = y_seed
+for c in ["threat", "safe"]:
+    dm[f"ppi_{c}"] = ppi_term(c)
+
+model = FirstLevelModel(mask_img=mask, noise_model="ar1", minimize_memory=True)
+model.fit(bold, design_matrices=dm)
+z = model.compute_contrast("ppi_threat - ppi_safe", output_type="z_score")
+print("design columns:", list(dm.columns[-3:]))
+print("corr(PPI_threat, threat regressor) =", round(np.corrcoef(dm["ppi_threat"], dm["threat"])[0, 1], 2))
+zmap = z.get_fdata()
+peak = np.unravel_index(np.argmax(zmap), zmap.shape)
+print("peak interaction z =", round(float(zmap.max()), 2), "at MNI",
+      np.round(z.affine @ np.r_[peak, 1])[:3])
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['friston1997', 'gitelman2003', 'mclaren2012', 'oreilly2012', 'cisler2014', 'richardson2018']}
+  notes={{
+    friston1997: 'The classic result above: the definition of psychophysiological interactions.',
+    gitelman2003: 'Why and how to deconvolve the seed before forming the interaction.',
+    mclaren2012: 'Generalized PPI, one interaction per condition, compared with the standard form.',
+    oreilly2012: 'A short tutorial on what PPI does and does not show, and which regressors it needs.',
+    cisler2014: 'Power of standard PPI, gPPI and beta series in simulated designs.',
+    richardson2018: 'The open dataset (OpenNeuro ds000228) used in the real-voxel deconvolution demo.',
+  }}
+/>

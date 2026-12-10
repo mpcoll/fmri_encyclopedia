@@ -1,0 +1,247 @@
+---
+description: Effective connectivity from fMRI - Granger causality and dynamic causal modelling (DCM) - what each assumes, why haemodynamic delays make the direction of influence hard to infer from BOLD, and how model comparison works.
+status: draft
+updated: 2026-12-10
+---
+import EffectiveConnDemo from '../../../components/demos/connectivity/EffectiveConnDemo.tsx';
+import GrangerRealDemo from '../../../components/demos/connectivity/GrangerRealDemo.tsx';
+import DcmDemo from '../../../components/demos/connectivity/DcmDemo.tsx';
+
+<TLDR>
+**Effective connectivity** is the influence one neural population exerts on another, as opposed to the
+correlation between their signals. Two families of methods try to estimate it from fMRI. **Granger
+causality** asks whether the past of one region's signal improves the prediction of another's; it needs no
+model of the task, but it relies on temporal precedence in a signal that is blurred and delayed by
+region-specific haemodynamics, so measured lags can reflect blood flow rather than neural influence
+<Cite id="roebroeck2005,seth2015" />. **Dynamic causal modelling** writes a model of neural interactions
+driven by the experimental inputs, passes it through a haemodynamic model, and compares hypotheses by their
+model evidence <Cite id="friston2003" />. In a validation against intracerebral recordings, the neural
+driver was identified from fMRI only when haemodynamic effects were explicitly removed <Cite id="david2008" />, and in
+large simulations lag-based methods performed very poorly <Cite id="smith2011" />. Direction from BOLD is a
+model-based inference, not a measurement.
+</TLDR>
+
+## Intuition
+
+### Functional and effective connectivity
+
+A correlation between two regions can arise because one drives the other, because both are driven by a
+third, or because they share noise. Effective connectivity is a claim about the first: a directed,
+causal influence at the neural level. Any such claim from fMRI rests on a model of how neural activity
+becomes BOLD, because the measurement never sees the neural signal directly.
+
+### Granger causality
+
+If A drives B with some delay, A's past should predict B's present beyond what B's own past predicts.
+Granger causality turns this into a test between two autoregressive models of B, with and without A's
+lagged values <Cite id="seth2015" />. Applied to fMRI it can map the regions that are sources or targets of a
+seed's influence without specifying a model in advance <Cite id="roebroeck2005" />.
+
+The difficulty is the timescale. Neural influences between cortical regions take tens of milliseconds;
+fMRI samples every 0.5 to 2 seconds, and the HRF peaks between about 4 and 7 seconds after a neural event,
+with differences of a second or more between regions and individuals. A region whose HRF is a second
+faster will appear to lead, whatever the neural direction. Measurement noise, filtering and downsampling
+further distort lag-based measures <Cite id="seth2015" />.
+
+<Demo title="Granger causality on simulated BOLD" caption="With equal HRFs and a 0.5-s neural lag, Granger tests find A → B only in 68 % of 40 simulated runs, both directions in 28 %, and B → A only in none. Shorten the lag to 50 ms: A → B only falls to 40 %, and 53 % of runs show nothing. Now shift B's HRF 1 s earlier: B → A only in 30 % and both directions in 70 %, with no run showing A → B alone; with the 0.5-s lag, B → A only in 78 %. The haemodynamic lead wins over the neural one. A 2-s neural lag with equal HRFs makes both directions significant in every run, with an asymmetry favouring A → B (0.221). A TR of 0.7 s does not rescue the direction: with B's HRF 1 s earlier, 60 % of runs report B → A only. Uncouple the regions: 14 % of runs show at least one significant direction, close to the 10 % expected from two tests at p < 0.05.">
+  <EffectiveConnDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Neural lags are nearly invisible at fMRI resolution.** With equal HRFs, a 50-ms neural lag leaves more
+  than half of the runs without any significant direction.
+- **HRF differences dominate.** Shift B's HRF earlier and Granger points from B to A, even though A drives B.
+- **"Both directions" is common.** Two smooth, correlated signals sampled with noise often predict each other.
+
+### Granger asymmetries in real data
+
+On real data there is no ground truth, but two questions can still be asked: how often do Granger tests
+come out significant, and are the directions they report reproducible?
+
+<Demo title="Granger directions between 40 real regions" caption="With all 155 participants, 17.7 % of the 1,560 directional tests per participant are significant at p < 0.05, more than three times the 5 % expected by chance. The asymmetries are reproducible: the group means of two halves of the sample correlate at r = 0.68, and 27 of the 780 pairs point the same way in a significant majority of participants. For the pair selected at first, Default 1 'Granger-causes' Visual 1 alone in 21 % of participants and the reverse in 10 %. Children (r = 0.71) and adults (0.61) give a similar picture. Add global signal regression: significant tests fall to 15.1 % and reproducibility to 0.54. None of this says which region drives which: the simulation above shows that a 1-s difference in haemodynamic delay is enough to produce a consistent asymmetry.">
+  <GrangerRealDemo client:visible />
+</Demo>
+
+### Dynamic causal modelling
+
+DCM takes the opposite approach. It starts from hypotheses about which regions receive the experimental
+inputs, which connections exist and which connections the experimental conditions modulate. The neural
+model is a bilinear differential equation: each region's activity changes according to its connections to
+the others, with connection strengths that can change with the experimental context, plus direct driving
+inputs <Cite id="friston2003" />. A haemodynamic model with region-specific parameters turns the neural
+activity into predicted BOLD. Parameters are estimated in a Bayesian framework, and competing models
+(different architectures) are compared by their model evidence, which rewards fit and penalizes complexity
+<Cite id="stephan2010" />. The bilinear terms play the role of PPI interactions inside a model with an
+explicit direction.
+
+DCM's answer is only as good as its model space: it chooses between the models it is given, and the
+evidence for direction comes from features of the response that the haemodynamic model cannot mimic. The
+toy below keeps only the essentials: two regions, two candidate architectures, a fixed neural time
+constant, and either a fixed HRF or one whose delay is estimated for each region.
+
+<Demo title="Model comparison in a DCM-style toy" caption="With slow events, noise at half the signal's SD and the canonical HRF assumed for both regions, the true architecture (task → A → B) wins strongly in all 30 simulated runs (mean log Bayes factor 222.7). Shift B's true HRF 1 s earlier while the fit still assumes the canonical HRF: the wrong model wins strongly in 90 % of runs. Let the fit estimate each region's HRF delay: it finds B's −1 s shift in this run, the wrong conclusion disappears and the true model wins in 83 % of runs, but with a much smaller mean log Bayes factor (5.1). The remaining evidence comes from the shape of the responses: double the noise and 90 % of runs are inconclusive. With 20-s blocks and estimated delays every run is inconclusive (mean 0.3); with fast events, 70 % favour the true model.">
+  <DcmDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Model comparison inherits the forward model's assumptions.** With a fixed HRF, a haemodynamic
+  difference between regions is read as neural direction.
+- **Estimating haemodynamics removes the bias and much of the evidence.** What remains comes from the shape
+  of the responses: the downstream region's activity is smoother, because it integrates the upstream one.
+- **Design matters.** Long blocks leave little temporal structure to tell architectures apart.
+
+<TheMath>
+**Granger causality (order $p$).** Fit
+
+$$
+y_B(t) = \sum_{k=1}^{p} a_k\, y_B(t-k) + \varepsilon_r(t) \quad \text{and} \quad
+y_B(t) = \sum_{k=1}^{p} a_k\, y_B(t-k) + \sum_{k=1}^{p} b_k\, y_A(t-k) + \varepsilon_f(t).
+$$
+
+The Granger causality from A to B is $F_{A\to B} = \ln\big(\operatorname{var}\varepsilon_r / \operatorname{var}\varepsilon_f\big)$,
+tested with an $F$ test on the $b_k$. The demos use $p = 1$ (one TR) and report the asymmetry
+$F_{A\to B} - F_{B\to A}$.
+
+**DCM's neural model** <Cite id="friston2003" />. For neural states $\mathbf{x}$ and inputs $u_j$,
+
+$$
+\dot{\mathbf{x}} = \Big(\mathbf{A} + \sum_j u_j\, \mathbf{B}^{(j)}\Big)\mathbf{x} + \mathbf{C}\mathbf{u},
+$$
+
+with fixed connections $\mathbf{A}$, input-dependent changes in connections $\mathbf{B}^{(j)}$ (the
+bilinear terms) and driving inputs $\mathbf{C}$. Each region's $x_i$ drives a haemodynamic model with
+region-specific parameters that predicts its BOLD signal.
+
+**Model comparison.** Models $m$ are compared by the log evidence $\ln p(\mathbf{y} \mid m)$; a log Bayes
+factor $\ln p(\mathbf{y}\mid m_1) - \ln p(\mathbf{y}\mid m_2) > 3$ (a ratio of about 20) is conventionally
+called strong evidence. The toy demo approximates the log evidence with the BIC; with equal numbers of
+parameters,
+
+$$
+\ln \mathrm{BF}_{12} \approx \frac{n}{2} \ln \frac{\mathrm{RSS}_2}{\mathrm{RSS}_1}.
+$$
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="david2008" title="Can fMRI find the neural driver?">
+
+#### The study
+
+In a rat model of absence epilepsy, whose spike-and-wave discharges originate in the somatosensory cortex,
+David and colleagues recorded EEG and fMRI simultaneously and then intracerebral EEG in the regions most
+strongly activated in fMRI (somatosensory cortex, thalamus and striatum). They estimated fMRI connectivity
+with Granger causality, applied either to the fMRI time series directly or to hidden neural states, and with
+DCM, and compared the results with the directed coupling measured electrophysiologically.
+
+#### What they found
+
+The intracerebral recordings placed the driver of the discharges in the somatosensory cortex. fMRI found the
+same driver only when haemodynamic effects were explicitly removed. Analyses applied directly to the fMRI
+signals failed, because haemodynamics varied between regions and made temporal precedence irrelevant.
+
+#### Why it matters for this method
+
+It is one of the few tests of directed connectivity from fMRI against an independent measure of neural
+direction, and it shows that a model of regional haemodynamics is necessary. A large simulation study reached
+a compatible conclusion: lag-based methods performed very poorly, and estimating the direction of
+connections was much harder than detecting them <Cite id="smith2011" />.
+
+</ClassicResult>
+
+<Choosing>
+- **A specific hypothesis about direction or modulation in a task**: DCM, with a small model space defined
+  in advance <Cite id="stephan2010" />.
+- **Undirected task-dependent coupling**: [PPI](../ppi/) or [beta series](../beta-series/) are simpler and
+  make fewer assumptions.
+- **Resting state**: direction is especially weakly constrained; prefer undirected measures
+  ([connectivity estimators](../fc-estimators/)) unless a model-based approach is justified.
+- **Granger causality on BOLD**: only with short TRs, as a descriptive measure, alongside checks of
+  regional haemodynamic differences; do not interpret it as neural direction <Cite id="seth2015" />.
+- **Validating direction**: combine with measures that see neural timing (EEG, MEG, intracranial
+  recordings) or with interventions.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Method** | DCM for task hypotheses | Granger needs no model, but is confounded by haemodynamic delays. |
+| **Model space** | Few models, defined before the analysis, grouped into families | Large spaces dilute evidence and invite post hoc stories. |
+| **Regions** | Defined from independent contrasts; small | DCM's conclusions apply only to the regions included. |
+| **Haemodynamics** | Estimated per region (DCM default) | Fixing the HRF turns haemodynamic differences into apparent neural direction. |
+| **Group inference** | Random-effects Bayesian model selection, then parameter inference in the winning model | Fixed-effects selection is driven by a few participants. |
+| **Granger order** | Chosen by an information criterion, with short TRs | Low orders leave autocorrelation in the residuals. |
+</Decisions>
+
+<Pitfalls>
+- **Reading Granger causality on BOLD as neural direction.** Regional HRF differences can reverse it
+  <Cite id="david2008" />.
+- **Leaving out the regions that matter.** An unmodelled common input appears as a connection between the
+  modelled regions.
+- **Comparing models with different data.** Model evidence is only comparable for the same time series.
+- **Choosing the model space after looking at results.** Define it in advance <Cite id="stephan2010" />.
+- **Over-interpreting parameters of a losing or weakly winning model.** Report the evidence first.
+- **Using DCM to find regions.** It tests hypotheses about regions already identified; it is not a search.
+</Pitfalls>
+
+<Reporting>
+For DCM, report the regions and how they were defined, the time series extraction, the full model space
+(with figures), the inputs and which connections they drive or modulate, the haemodynamic model, the
+software and version, the model comparison method (fixed or random effects, families) and its results, and
+the parameter estimates of the winning model with their uncertainty <Cite id="stephan2010" />. For Granger
+causality, report the model order and how it was chosen, the TR, filtering, the test, and what was done about
+regional haemodynamic differences.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.maskers import NiftiSpheresMasker
+from statsmodels.tsa.api import VAR
+
+# Granger causality between two ROIs, with the model order chosen by BIC (a descriptive check, not DCM)
+bold = "connD_sub-01_task-cues_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+conf = pd.read_csv("connD_sub-01_task-cues_run-1_desc-confounds_timeseries.tsv", sep="\t")
+motion = conf[["trans_x", "trans_y", "trans_z", "rot_x", "rot_y", "rot_z"]]
+masker = NiftiSpheresMasker([(-24, -4, -20), (4, 32, -8)], radius=6, detrend=True,
+                            standardize="zscore_sample", high_pass=1 / 128, t_r=2.0)
+ts = pd.DataFrame(masker.fit_transform(bold, confounds=motion), columns=["seed", "target"])
+
+order = VAR(ts).select_order(maxlags=4).selected_orders["bic"] or 1
+res = VAR(ts).fit(order)
+for caused, causing in [("target", "seed"), ("seed", "target")]:
+    t = res.test_causality(caused, [causing], kind="f")
+    print(f"{causing} -> {caused}: F = {t.test_statistic:.2f}, p = {t.pvalue:.3g} (order {order})")
+
+# Advance the target by one TR (as if its haemodynamic response were faster): the "direction" follows
+shifted = pd.DataFrame({"seed": ts.seed[:-1].to_numpy(), "target": ts.target[1:].to_numpy()})
+res2 = VAR(shifted).fit(order)
+for caused, causing in [("target", "seed"), ("seed", "target")]:
+    print(f"advanced target, {causing} -> {caused}: p = {res2.test_causality(caused, [causing], kind='f').pvalue:.3g}")
+
+# DCM is not part of the Nilearn / statsmodels stack; the reference implementation is in SPM (MATLAB).
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['friston2003', 'david2008', 'smith2011', 'seth2015', 'roebroeck2005', 'stephan2010', 'richardson2018', 'seitzman2020']}
+  notes={{
+    friston2003: 'Dynamic causal modelling: the bilinear neural model and Bayesian estimation.',
+    david2008: 'The classic result above: fMRI connectivity validated against intracerebral recordings.',
+    smith2011: 'Large simulation comparison of network methods; lag-based methods performed very poorly.',
+    seth2015: 'A short review of Granger causality in neuroscience and its limits for fMRI.',
+    roebroeck2005: 'Granger causality mapping of directed influence with fMRI.',
+    stephan2010: 'Ten simple rules for DCM: model spaces, comparison and reporting.',
+    richardson2018: 'The open dataset (OpenNeuro ds000228) used in the real-data Granger demo.',
+    seitzman2020: 'The atlas from which the 40 regions of the real-data demo were taken.',
+  }}
+/>
