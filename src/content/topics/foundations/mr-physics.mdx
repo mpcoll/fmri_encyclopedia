@@ -1,0 +1,195 @@
+---
+description: How MRI produces a signal from hydrogen nuclei, what T1, T2 and T2* relaxation are, and how TR and TE set image contrast.
+status: draft
+updated: 2026-12-10
+---
+import RelaxationDemo from '../../../components/demos/foundations/RelaxationDemo.tsx';
+
+<TLDR>
+MRI measures the signal of hydrogen nuclei in water. A strong magnetic field lines them up, a
+radio-frequency pulse tips them over, and as they return to equilibrium they emit a signal that
+fades. Two relaxation processes, **T1** (recovery) and **T2/T2\*** (fading), differ between
+tissues; the repetition time (**TR**) and echo time (**TE**) decide which difference the image
+shows. fMRI uses **T2\*-weighted** images because T2\* is sensitive to deoxyhemoglobin.
+</TLDR>
+
+## Intuition
+
+### Spins in a magnetic field
+
+The hydrogen nucleus (a single proton) behaves like a tiny magnet. In the scanner's main field
+(**B0**: 3 tesla, about 60,000 times the Earth's field) these magnets align slightly more often
+with the field than against it, giving the tissue a small net magnetization along B0. They also
+**precess** around the field direction, like a spinning top, at the **Larmor frequency**:
+42.58 MHz per tesla, so about 128 MHz at 3 T.
+
+Nothing can be measured while the magnetization points along B0. A brief **radio-frequency (RF)
+pulse** at the Larmor frequency tips it away from B0, by the **flip angle**. The tipped
+magnetization keeps precessing, and this rotating magnet induces a current in the receive coils:
+that is the MR signal.
+
+### Two kinds of relaxation
+
+After the pulse, two things happen at once, at different speeds:
+
+- **T1 relaxation**: the magnetization grows back along B0. It takes hundreds of milliseconds to
+  seconds, and it is faster in white matter than in grey matter, and much slower in CSF.
+- **T2 relaxation**: the precessing spins drift out of phase with each other, so their signals
+  cancel and the measured signal fades. Interactions between neighbouring spins cause T2
+  (about 100 ms in grey matter).
+- **T2\*** adds the dephasing caused by small differences in the magnetic field within a voxel, so
+  it is always shorter than T2 (about 50 ms in grey matter at 3 T). A **spin echo** uses a second
+  RF pulse to undo the dephasing caused by static field differences and is sensitive to T2; a
+  **gradient echo** does not and is sensitive to T2\*.
+
+T2\* is the property fMRI relies on: deoxygenated blood disturbs the local magnetic field, so the
+amount of deoxyhemoglobin in a voxel changes its T2\* (see [the BOLD signal](../bold-signal/)).
+
+### How TR and TE set contrast
+
+An image is built from many excitations. The **repetition time (TR)** is the time between them: a
+short TR leaves no time for full T1 recovery, so tissues with long T1 (CSF) give little signal
+(**T1 weighting**). The **echo time (TE)** is the time between excitation and readout: a long TE
+lets the signal fade, so tissues with short T2\* lose more (**T2\* weighting**). A long TR and a
+short TE minimize both effects and leave mostly differences in proton density.
+
+<Demo title="TR, TE and tissue contrast" caption="Approximate 3 T relaxation times for grey matter, white matter and CSF, with a 90° excitation every TR. Panel 1 shows how much magnetization each tissue recovers before the next excitation; panel 2 how the resulting signal fades until it is read out at TE; panel 3 the image this produces. Try the presets: the fMRI protocol (TR 2 s, TE 30 ms) gives an image with little grey–white contrast, which is why functional images are aligned to a separate T1-weighted scan.">
+  <RelaxationDemo client:visible />
+</Demo>
+
+### From signal to image
+
+The signal from a single excitation comes from the whole slice at once. To know *where* it came
+from, the scanner briefly adds **gradients**: small magnetic fields that vary linearly across
+space, so that the precession frequency and phase depend on position
+<Cite id="lauterbur1973" />. How the scanner fills in these position-encoded measurements, and why
+fMRI images are distorted, is the subject of [k-space and echo-planar imaging](../kspace-epi/).
+
+### Field strength
+
+Higher B0 increases the net magnetization, and with it the signal-to-noise ratio, roughly in
+proportion to field strength. It also shortens T2\* <Cite id="peters2007" />, which strengthens the
+BOLD effect but also the artifacts that come from field inhomogeneity: distortion and signal
+dropout near air-filled sinuses. Most fMRI is done at 3 T; 7 T is used for high-resolution work
+(see [high-field fMRI](../../design-acquisition/high-field/)).
+
+<TheMath>
+**Precession.** The Larmor frequency is proportional to the field:
+
+$$
+f_0 = \bar\gamma B_0, \qquad \bar\gamma \approx 42.58\ \text{MHz/T}.
+$$
+
+**Relaxation.** After a 90° pulse, the longitudinal magnetization recovers and the transverse
+magnetization decays exponentially:
+
+$$
+M_z(t) = M_0\left(1 - e^{-t/T_1}\right), \qquad M_{xy}(t) = M_{xy}(0)\, e^{-t/T_2^*},
+$$
+
+with relaxation rates that add up: $R_2^* = 1/T_2^* = R_2 + R_2'$, where $R_2'$ is the extra
+dephasing from field inhomogeneity within the voxel (refocused by a spin echo).
+
+**Signal.** With a 90° pulse every TR (the model in the demo), the signal read at TE is
+
+$$
+S \propto \rho \left(1 - e^{-TR/T_1}\right) e^{-TE/T_2^*},
+$$
+
+where $\rho$ is the proton density. With a smaller flip angle $\alpha$ (a spoiled gradient echo,
+as in most fMRI sequences), the steady-state signal is
+
+$$
+S \propto \rho\, \sin\alpha\, \frac{1 - E_1}{1 - \cos\alpha\, E_1}\, e^{-TE/T_2^*}, \qquad E_1 = e^{-TR/T_1},
+$$
+
+which is largest at the **Ernst angle** $\cos\alpha_E = e^{-TR/T_1}$: about 76° for grey matter
+($T_1 \approx 1.4$ s at 3 T) with TR = 2 s, and smaller for shorter TRs.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="lauterbur1973" title="The first MR images">
+
+#### The study
+
+Nuclear magnetic resonance had been used for decades to study molecules, but it gave one signal
+for the whole sample. Lauterbur placed two thin capillaries of water inside a larger tube and
+added a magnetic field gradient, so that the resonance frequency depended on position. Measuring
+the signal with the gradient pointing in several directions and combining these projections gave
+an image of the two capillaries.
+
+#### What they found
+
+The reconstructed image showed the two water-filled capillaries in their true positions. The
+paper also pointed out that differences in relaxation times could be used to distinguish
+substances, the property that later made MRI so useful for imaging soft tissue.
+
+#### Why it matters for fMRI
+
+Spatial encoding with gradients is the basis of every MR image. Mansfield's work on fast
+acquisition, which led to [echo-planar imaging](../kspace-epi/) <Cite id="mansfield1977" />, made it
+possible to acquire whole-brain images every few seconds. Lauterbur and Mansfield shared the 2003
+Nobel Prize in Physiology or Medicine.
+
+</ClassicResult>
+
+<Pitfalls title="Common misconceptions">
+- **"Image intensity has units."** MR signal intensity is in arbitrary units: it depends on the
+  coil, the receiver gain, the position of the head and the sequence. This is why fMRI analyses
+  use changes relative to a baseline, such as percent signal change, rather than raw intensities.
+- **"Intensity is uniform across the brain."** Multi-channel receive coils are more sensitive near
+  the coil elements, so images are brighter near the surface. Preprocessing tools correct this
+  *bias field* in structural images; in functional images it scales the signal and the noise alike.
+- **"Functional images show anatomy."** Gradient-echo EPI has weak grey–white contrast, low
+  resolution and distortions. Registration to a T1-weighted image is needed to know where a voxel
+  is (see [functional-to-anatomical registration](../../preprocessing/coregistration/)).
+- **"Higher field is simply better."** Signal and BOLD contrast increase, but so do distortion,
+  dropout and physiological noise, and T2\* shortens, so the echo time must be shorter too.
+- **"TR is the time between slices."** In fMRI, the TR is usually the time to acquire one whole
+  volume; each slice is excited once per TR. With multiband sequences, several slices are excited
+  at the same time (see [multiband](../../design-acquisition/acceleration/)).
+</Pitfalls>
+
+## Code
+
+Acquisition parameters are stored in the NIfTI header and, for BIDS datasets, in the JSON sidecar
+next to each image.
+
+<CodeToggle label="Python code">
+
+```python
+import json
+
+import nibabel as nib
+import numpy as np
+
+img = nib.load("sub-01/func/sub-01_task-rest_bold.nii.gz")
+print(img.shape)               # (x, y, z, number of volumes)
+print(img.header.get_zooms())  # voxel size in mm, then the TR in s
+
+with open("sub-01/func/sub-01_task-rest_bold.json") as f:
+    meta = json.load(f)
+# BIDS units: seconds for times, degrees for angles
+print(meta["RepetitionTime"], meta["EchoTime"], meta["FlipAngle"])
+
+# Ernst angle for grey matter (T1 ≈ 1.4 s at 3 T)
+tr, t1 = meta["RepetitionTime"], 1.4
+print(np.degrees(np.arccos(np.exp(-tr / t1))))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['huettel2014', 'buxton2013', 'lauterbur1973', 'mansfield1977', 'wansapura1999', 'peters2007']}
+  notes={{
+    huettel2014: 'Textbook introduction to MR physics and fMRI for neuroscientists; chapters 3–5 cover this page in depth.',
+    buxton2013: 'A thorough review of the physics behind fMRI, from relaxation to BOLD contrast.',
+    lauterbur1973: 'The classic result above: the first MR image, made with field gradients.',
+    mansfield1977: 'The idea behind echo-planar imaging, the fast acquisition used for fMRI.',
+    wansapura1999: 'Measured T1 and T2 of grey and white matter at 3 T, the field strength of most fMRI.',
+    peters2007: 'How T2* shortens with field strength, from 1.5 to 7 T.',
+  }}
+/>

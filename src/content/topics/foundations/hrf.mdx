@@ -1,0 +1,178 @@
+---
+description: The shape and timing of the hemodynamic response function, how it is modelled, how it varies across regions and people, and how responses to successive events overlap.
+status: draft
+updated: 2026-12-10
+---
+import HRFExplorer from '../../../components/demos/foundations/HRFExplorer.tsx';
+import EventResponseDemo from '../../../components/demos/foundations/EventResponseDemo.tsx';
+
+<TLDR>
+The **hemodynamic response function (HRF)** is the BOLD response to a brief event: it starts to
+rise after 1–2 s, peaks around 5 s, often dips below baseline from about 10 to 20 s, and returns to
+baseline after 20–30 s. Analyses predict the BOLD signal by **convolving** the timing of events with
+a canonical HRF. The real HRF differs across brain regions and people by a second or more, which
+matters for sensitivity and for any claim about timing.
+</TLDR>
+
+## Intuition
+
+### The shape of the response
+
+A brief event, such as a flash of light or a button press, produces a BOLD response that is slow
+and smooth compared with the neural activity behind it. Its characteristic shape follows from the
+chain of [neurovascular coupling](../neurovascular-coupling/): a delay while blood flow increases, a
+peak as deoxyhemoglobin is washed out, and an **undershoot** as blood volume slowly returns to
+baseline.
+
+Analyses describe this shape with a **canonical HRF**, usually the difference of two gamma
+functions: one for the peak, a smaller and later one for the undershoot. Nilearn provides the two
+most common versions:
+
+- **SPM's canonical HRF** (`spm_hrf`): peak at 5.0 s, width (FWHM) 5.3 s, undershoot minimum at
+  15.7 s, about 9% of the peak.
+- **Glover's HRF** (`glover_hrf`), Nilearn's default, from measurements in auditory and motor cortex
+  <Cite id="glover1999" />: peak at 5.0 s, a narrower response, and a deeper, earlier undershoot
+  (about 26% of the peak, at 12.3 s).
+
+<Demo title="Shape an HRF" caption="A difference-of-gammas HRF, with SPM's canonical HRF as a dashed reference. The delay and dispersion parameters move and widen the peak; the undershoot parameters set when the dip happens and how deep it is. The shaded band marks the width at half the peak (FWHM); the readout gives the resulting time to peak, width and undershoot. The code panel shows how to use the same shape in Nilearn.">
+  <HRFExplorer client:visible />
+</Demo>
+
+### How the HRF varies
+
+The canonical HRF is an average. Real responses differ:
+
+- **Across people**: time to peak can differ by a few seconds between individuals, while being
+  more consistent within a person across sessions <Cite id="aguirre1998" />.
+- **Across regions**: within the same person, responses peak at different times in different
+  regions, by a second or more <Cite id="handwerker2004,miezin2000" />, reflecting differences in
+  vasculature rather than in neural timing.
+- **Across groups**: ageing, vascular disease and medication change the shape and amplitude of the
+  response <Cite id="desposito2003" />, and children's responses differ from adults'.
+
+When the assumed HRF does not match the true one, a GLM with a canonical HRF loses sensitivity and
+can bias amplitude estimates <Cite id="lindquist2009" />. Adding temporal and dispersion derivatives,
+or estimating the shape freely, trades some of this bias for variance (see
+[modelling the HRF](../../analysis/hrf-modeling/) and [Compare: HRF models](../../analysis/compare-hrf/)).
+
+### From events to predicted signal
+
+If responses to successive events add up, the predicted BOLD signal for any sequence of events is
+the sum of one HRF per event, shifted to that event's onset: a **convolution** of the event train
+with the HRF. Events a few seconds apart produce overlapping responses that sum into a larger,
+longer response; a sustained block of stimulation produces a response that rises over about 10 s
+and then plateaus. This additivity holds well, but not perfectly (see
+[linearity and its limits](../linearity/)), and it is what makes rapid
+[event-related designs](../../design-acquisition/design-types/) possible <Cite id="dale1997" />.
+
+<Demo title="From events to a predicted BOLD signal" caption="Each event (shaded) contributes one HRF; the predicted signal is their sum. Bring two events closer together and their responses merge; try a block to see the plateau, or rapid events to see how a jittered sequence produces a fluctuating signal. Dots show what a scan with the chosen TR samples: the model is defined in continuous time, and the samples need not fall on the peak.">
+  <EventResponseDemo client:visible />
+</Demo>
+
+<TheMath>
+**Difference of gammas.** With the gamma density
+$g(t; k, \theta) = \dfrac{t^{k-1} e^{-t/\theta}}{\Gamma(k)\, \theta^k}$, Nilearn's HRFs are
+
+$$
+h(t) = g\!\left(t;\ \tfrac{d_1}{\theta_1},\ \theta_1\right) - c\ g\!\left(t;\ \tfrac{d_2}{\theta_2},\ \theta_2\right),
+$$
+
+normalized to unit sum. SPM: $d_1 = 6$, $d_2 = 16$, $\theta_1 = \theta_2 = 1$, $c = 0.167$; Glover:
+$d_1 = 6$, $d_2 = 12$, $\theta_1 = \theta_2 = 0.9$, $c = 0.48$. The peak of the first gamma is at
+$d_1 - \theta_1$ (5 s for SPM, 5.1 s for Glover), slightly shifted by the undershoot term.
+
+**Convolution.** For a stimulus function $x(t)$ (1 during stimulation, 0 otherwise, or scaled by a
+parametric modulator), the predicted response is
+
+$$
+\hat y(t) = (h * x)(t) = \int_0^\infty h(\tau)\, x(t - \tau)\, d\tau .
+$$
+
+In practice, $x$ and $h$ are built on a fine time grid (Nilearn oversamples the TR 50 times by
+default), convolved, and the result is sampled at the acquisition time of each volume. This
+predicted response becomes a column of the GLM design matrix (see
+[the general linear model](../../analysis/glm-intro/)).
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="aguirre1998" title="The HRF differs from one person to the next">
+
+#### The study
+
+Aguirre, Zarahn and D'Esposito measured the BOLD response to a brief, isolated event (a button
+press cued by a visual stimulus) in sensorimotor cortex, in a group of participants, repeating the
+measurement within and across scanning sessions.
+
+#### What they found
+
+The shape and timing of the response varied considerably between participants, while repeated
+measurements within the same participant were much more similar. A single canonical HRF therefore
+fits some people well and others poorly.
+
+#### Why it matters for this method
+
+Using the same canonical HRF for everyone is a convenient approximation, not a fact. It costs
+sensitivity where the true response differs, and it can create apparent group differences when
+groups differ in their hemodynamics, as with age <Cite id="desposito2003" />. Later work showed the
+same variability across regions within a person <Cite id="handwerker2004" />, which is why response
+latencies should not be compared across regions without care.
+
+</ClassicResult>
+
+<Pitfalls>
+- **Ordering regions by response latency.** Differences of a second or more between regions can be
+  purely vascular. Timing comparisons are safer within a region, across conditions
+  <Cite id="menon1998,miezin2000" />.
+- **Assuming the canonical HRF fits every group.** Children, older adults and clinical groups can
+  have different responses; a group difference in amplitude may reflect a difference in shape.
+  Check fits, or use a more flexible model.
+- **Short rest periods.** The undershoot lasts 10 s or more after a block. With short rests, the
+  "baseline" is partly undershoot, which inflates or distorts block differences.
+- **Ending runs too soon.** The response to the last event lasts 20–30 s. Keep scanning after the
+  last trial, or its response will be truncated.
+- **Reading peaks off raw samples.** With a TR of 2 s, the true peak usually falls between samples.
+  Models built in continuous time handle this; peak-picking from raw data does not.
+</Pitfalls>
+
+## Nilearn code
+
+<CodeToggle>
+
+```python
+import numpy as np
+from nilearn.glm.first_level import compute_regressor, glover_hrf, spm_hrf
+
+tr = 2.0
+hrf_spm = spm_hrf(tr, oversampling=50)        # sampled every tr / 50 s, unit sum
+hrf_glover = glover_hrf(tr, oversampling=50)
+
+# Predicted response to events at 10 s and 14 s (1 s long), sampled at each volume
+frame_times = np.arange(0, 60, tr)
+events = np.array([[10.0, 14.0],               # onsets (s)
+                   [1.0, 1.0],                 # durations (s)
+                   [1.0, 1.0]])                # amplitudes
+regressor, names = compute_regressor(events, "spm", frame_times)
+
+# In a full analysis, the HRF is chosen when the model is created
+from nilearn.glm.first_level import FirstLevelModel
+model = FirstLevelModel(t_r=tr, hrf_model="spm")  # default: "glover"
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['glover1999', 'aguirre1998', 'handwerker2004', 'miezin2000', 'lindquist2009', 'dale1997', 'menon1998', 'desposito2003', 'poldrack2011']}
+  notes={{
+    glover1999: 'Measured impulse responses in auditory and motor cortex; the source of the Glover HRF.',
+    aguirre1998: 'The classic result above: large differences in HRF shape between people.',
+    handwerker2004: 'HRF differences across people and regions, and their effect on statistical analyses.',
+    miezin2000: 'Timing of the HRF across regions and presentation rates, and what can be concluded from relative timing.',
+    lindquist2009: 'How HRF mis-modelling biases estimates, and the trade-offs between HRF models.',
+    dale1997: 'Showed that responses to rapidly presented trials overlap approximately linearly.',
+    menon1998: 'Relative timing within a region can be measured with sub-second precision.',
+    poldrack2011: 'Textbook chapter on the HRF and its use in the GLM.',
+  }}
+/>

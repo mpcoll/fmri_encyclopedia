@@ -25,8 +25,14 @@ export const rdbu = lut([
   [244, 165, 130], [214, 96, 77], [178, 24, 43], [103, 0, 31],
 ]);
 
-export type ColormapName = 'viridis' | 'rdbu';
-export const colormaps: Record<ColormapName, Uint8ClampedArray> = { viridis, rdbu };
+/** Greyscale, for MR images. */
+export const gray = lut([[0, 0, 0], [255, 255, 255]]);
+
+/** Black → red → yellow → white, the classic map for positive activation and field maps. */
+export const hot = lut([[0, 0, 0], [130, 10, 10], [220, 40, 20], [250, 140, 20], [252, 220, 60], [255, 255, 230]]);
+
+export type ColormapName = 'viridis' | 'rdbu' | 'gray' | 'hot';
+export const colormaps: Record<ColormapName, Uint8ClampedArray> = { viridis, rdbu, gray, hot };
 
 export function colorAt(map: Uint8ClampedArray, v: number, vmin: number, vmax: number): RGB {
   const i = Math.max(0, Math.min(255, Math.round(((v - vmin) / (vmax - vmin || 1)) * 255)));

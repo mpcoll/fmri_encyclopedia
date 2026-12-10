@@ -1,0 +1,124 @@
+---
+description: The spatial and temporal resolution of BOLD fMRI, what a voxel contains, and the questions about neural activity that fMRI cannot answer on its own.
+status: draft
+updated: 2026-12-10
+---
+import ResolutionDemo from '../../../components/demos/foundations/ResolutionDemo.tsx';
+
+<TLDR>
+A typical fMRI voxel holds millions of neurons, and the BOLD signal it measures reflects their
+combined metabolic demand, blurred over a few millimetres by the blood supply and over seconds by
+the hemodynamic response. Voxel size sets a lower limit on resolution, not the resolution itself.
+fMRI is good at locating where activity changes across the whole brain at the scale of millimetres
+and seconds. It cannot, on its own, tell excitation from inhibition, read neural timing at the
+millisecond scale, or establish that a region is necessary for a task.
+</TLDR>
+
+## Intuition
+
+### What is in a voxel
+
+Logothetis estimated the contents of a typical 55 mm³ voxel (a 3 mm cube is 27 mm³) at about
+**5.5 million neurons**, 2.2–5.5 × 10¹⁰ synapses, 22 km of dendrites and 220 km of axons
+<Cite id="logothetis2008" />. The BOLD signal from that voxel reflects the combined energy demand of
+all of it, weighted towards synaptic input and local processing rather than output spikes
+<Cite id="logothetis2001" /> (see [neurovascular coupling](../neurovascular-coupling/)). Very
+different patterns of activity, such as many neurons firing a little or a few firing a lot, or
+excitation and inhibition rising together, can give the same BOLD response.
+
+### Spatial resolution
+
+Three things limit how finely fMRI can separate activity:
+
+- **The hemodynamic point-spread.** Blood flow is regulated over a larger area than the activity
+  that triggers it. Engel and colleagues estimated the point-spread of gradient-echo BOLD at 1.5 T
+  at about 3.5 mm (full width at half maximum) <Cite id="engel1997" />. It is narrower at higher
+  field and with spin-echo sequences, which are less sensitive to large vessels.
+- **Draining veins.** Gradient-echo BOLD is strongly weighted towards veins, which carry the
+  signal downstream of the active tissue, towards the cortical surface and beyond
+  <Cite id="turner2002" />. Activation can appear millimetres from its source.
+- **The voxel.** A voxel averages everything inside it. Smaller voxels help only while the other
+  two limits allow, and they cost signal-to-noise ratio (see [EPI parameters](../../design-acquisition/epi-parameters/)).
+
+With high field and careful acquisition, structures around 1 mm wide can be resolved: ocular
+dominance columns in human primary visual cortex were mapped at 4 T <Cite id="cheng2001" />. With
+standard 2–3 mm voxels, smoothing and group averaging, the effective resolution of a typical study
+is closer to a centimetre.
+
+<Demo title="Blurring and sampling a neural pattern" caption="Left: a pattern of neural activity on a 24 × 24 mm patch of cortex, either 1 mm wide columns or two small regions. Middle: the same pattern blurred by the hemodynamic point-spread. Right: what voxels of the chosen size record. The readout gives the fraction of the pattern's contrast that survives. Columns vanish once the point-spread or voxel size passes about 1–2 mm; two regions merge into one when the gap between them becomes comparable to the point-spread.">
+  <ResolutionDemo client:visible />
+</Demo>
+
+### Temporal resolution
+
+The hemodynamic response takes about 5 s to peak and 20–30 s to settle (see
+[the hemodynamic response function](../hrf/)), and volumes are typically acquired every 0.5–2 s.
+Events that happen within a few hundred milliseconds of each other are therefore mixed in the
+BOLD signal.
+
+Changes in relative timing can still be informative: shifts of a few hundred milliseconds in
+response onset, from one condition or trial to the next, can be measured and follow reaction times
+<Cite id="menon1998" />. Across regions, though, the HRF itself differs by a second or more for
+vascular reasons <Cite id="handwerker2004,miezin2000" />, so the order in which regions respond does
+not show the order in which they computed.
+
+### Compared with other methods
+
+| Method | Spatial resolution | Temporal resolution | Coverage | What it measures |
+| --- | --- | --- | --- | --- |
+| BOLD fMRI | ~1–3 mm (tissue), more after smoothing | seconds | whole brain | blood oxygenation, an indirect index of local activity |
+| EEG / MEG | ~1 cm or worse, depends on the source model | milliseconds | mostly cortex | electrical and magnetic fields from synchronous postsynaptic currents |
+| PET | ~4–8 mm | ~1 min (blood flow) to tens of minutes (glucose) | whole brain | blood flow, metabolism or receptor binding, with radioactive tracers |
+| fNIRS | ~1–3 cm | seconds | superficial cortex | hemoglobin concentration changes, near the scalp |
+
+Values are rough and depend on hardware and analysis. The methods complement one another: EEG and
+MEG resolve timing, fMRI resolves location, and combined recordings exploit both.
+
+### What BOLD cannot tell you
+
+- **Excitation vs inhibition.** Both cost energy, so increased inhibitory activity can raise the
+  BOLD signal <Cite id="hillman2014" />. Negative BOLD responses can reflect decreased neural
+  activity <Cite id="shmuel2006" />, but they can also have vascular causes, such as blood being
+  diverted to nearby active tissue.
+- **Spikes vs input.** BOLD follows synaptic and local processing more closely than output firing
+  <Cite id="logothetis2001,logothetis2008" />, and hemodynamic changes can even occur without a
+  matching local neural change <Cite id="sirotin2009" />.
+- **Necessity.** fMRI is correlational. A region that responds during a task may not be required
+  for it; lesion and stimulation studies test that.
+- **Absolute amounts.** The BOLD signal is relative, in arbitrary units. Its amplitude depends on
+  baseline blood flow, blood volume and vessel density as well as on neural activity, so
+  comparisons of amplitude across regions or groups need care.
+- **Mental processes directly.** Reasoning backwards from activation in a region to the
+  engagement of a particular process is [reverse inference](../../reporting/reverse-inference/),
+  which is only as strong as the region's selectivity.
+
+<Pitfalls>
+- **Voxel size is not resolution.** A study with 2 mm voxels, smoothed at 6 mm and averaged across
+  people after normalization, does not resolve 2 mm structure.
+- **Peaks are not sources.** With gradient-echo BOLD, the peak of an activation can sit over a
+  draining vein rather than the active tissue, especially at high resolution.
+- **No activation is not no involvement.** A region can contribute through changes in timing,
+  synchrony or the pattern of activity that leave the average signal unchanged, or the effect can
+  be too small for the study's power. Absence of evidence is not evidence of absence.
+- **Ordering regions in time.** Earlier BOLD responses in one region do not mean it acts first.
+- **Comparing amplitudes across regions.** A larger response in one region than in another can
+  reflect vasculature rather than activity.
+</Pitfalls>
+
+## Key references
+
+<References
+  ids={['logothetis2008', 'logothetis2001', 'engel1997', 'turner2002', 'cheng2001', 'menon1998', 'handwerker2004', 'shmuel2006', 'hillman2014', 'sirotin2009']}
+  notes={{
+    logothetis2008: 'What a voxel contains, and what BOLD can and cannot tell us about neural activity.',
+    logothetis2001: 'Simultaneous recordings showing BOLD tracks local field potentials more closely than spikes.',
+    engel1997: 'Measured the spatial precision of BOLD (a point-spread of about 3.5 mm at 1.5 T) with retinotopic mapping.',
+    turner2002: 'How draining veins spread the BOLD signal away from the active tissue.',
+    cheng2001: 'Ocular dominance columns mapped with high-field fMRI: the scale fMRI can reach.',
+    menon1998: 'Sub-second changes in relative response timing that follow reaction times.',
+    handwerker2004: 'HRF timing differs across regions and people, limiting timing comparisons.',
+    shmuel2006: 'Negative BOLD responses accompanied by decreased neural activity.',
+    hillman2014: 'Review of neurovascular coupling, including the role of inhibitory neurons.',
+    sirotin2009: 'Hemodynamic signals in sensory cortex that were not predicted by local neural activity.',
+  }}
+/>

@@ -1,0 +1,178 @@
+---
+description: How neural activity drives changes in blood flow, volume and oxygenation, which neural activity the BOLD signal reflects best, and where the link breaks down.
+status: draft
+updated: 2026-12-10
+---
+import BalloonDemo from '../../../components/demos/foundations/BalloonDemo.tsx';
+
+<TLDR>
+Active neurons release signals that dilate nearby arterioles and capillaries, so blood flow rises
+within a second or two and peaks several seconds later. This **neurovascular coupling** is mostly
+*feedforward*, driven by neural signalling rather than by an oxygen shortage. The BOLD signal
+follows synaptic input and local processing (field potentials) somewhat better than spiking
+output, and it cannot tell excitation from inhibition. The coupling is reliable enough to map brain
+function, but it varies across regions, ages, diseases and drugs.
+</TLDR>
+
+## Intuition
+
+### From neurons to vessels
+
+When neurons are active, they and the surrounding astrocytes release vasoactive substances (such as
+nitric oxide, prostaglandins and potassium ions) that relax the smooth muscle around arterioles and
+the pericytes around capillaries <Cite id="attwell2010" />. The vessels widen, resistance drops and
+**blood flow** increases. The extra flow then inflates the venous compartment (**blood volume**)
+and washes out **deoxyhemoglobin**, which is what the BOLD signal sees
+(see [the BOLD signal](../bold-signal/)).
+
+Two points matter for interpretation:
+
+- **The response is driven by signalling, not by need.** Flow increases are triggered by
+  neurotransmitter-related signals, largely in parallel with energy use, and they exceed the extra
+  oxygen required <Cite id="attwell2010,fox1986" />. This is why oxygenation *increases* in active
+  tissue.
+- **Each step adds delay and smoothing.** Signalling, vessel dilation, the filling of veins and the
+  washout of deoxyhemoglobin each take time, which is why the BOLD response starts after 1–2 s and
+  peaks 4–6 s after a brief event (see [the hemodynamic response](../hrf/)).
+
+### A model of the chain
+
+The **balloon model** <Cite id="buxton1998,friston2000" /> describes this chain with a few
+equations: neural activity produces a vasodilatory signal, which increases inflow; the venous
+compartment swells like a balloon and slowly deflates; deoxyhemoglobin content follows inflow,
+outflow and oxygen extraction. Versions of it are used in dynamic causal modelling
+<Cite id="stephan2007" /> and to explain the shape of the BOLD response.
+
+<Demo title="From neural activity to BOLD, step by step" caption="The balloon model with parameters close to those used in dynamic causal modelling. Blood inflow rises first, venous volume follows more slowly, and deoxyhemoglobin falls; the BOLD signal, a combination of volume and deoxyhemoglobin, peaks seconds after the stimulus and dips below baseline afterwards. Compare it with the canonical HRF prediction (scaled to the same peak): the shapes are similar but not identical, because the model has its own timing and is nonlinear. A longer transit time delays and smooths everything.">
+  <BalloonDemo client:visible />
+</Demo>
+
+### The undershoot and the initial dip
+
+After the stimulus, the BOLD signal often dips below baseline for 10–30 s: the **post-stimulus
+undershoot**. In the balloon model it arises because blood volume returns to baseline more slowly
+than flow, so the slowly deflating veins hold extra deoxyhemoglobin. Sustained oxygen metabolism
+and a post-stimulus decrease in flow have also been proposed; the relative contributions are still
+debated <Cite id="vanzijl2012" />.
+
+Some studies, mostly at high field, also report a small **initial dip** in the first 1–2 s, thought
+to reflect oxygen consumption before the flow increase arrives. It is small, inconsistently
+observed, and not usually modelled in fMRI analyses <Cite id="hu2012" />.
+
+### Which neural activity does BOLD follow?
+
+Neural activity has several components: synaptic input and dendritic processing, which produce
+**local field potentials (LFP)**, and the action potentials that form a region's output
+(**multi-unit activity**, MUA). Most of the brain's energy budget goes to restoring ion gradients
+after synaptic activity. Simultaneous recordings show that BOLD follows LFP somewhat better than
+spiking <Cite id="logothetis2001" />, and tissue oxygen can follow synaptic activity even when
+spiking is absent <Cite id="viswanathan2007" />. In most situations, LFP and spiking change
+together, so BOLD also correlates well with spiking.
+
+Two consequences follow. First, a region can show a BOLD response because it **receives** input,
+even if its output does not change. Second, inhibitory activity also costs energy and can increase
+flow, so **BOLD increases cannot be read as excitation**, and decreases are not always inhibition
+<Cite id="logothetis2008" />.
+
+### When the coupling changes
+
+Neurovascular coupling is not identical everywhere. The hemodynamic response differs across regions
+and people <Cite id="handwerker2004" />; ageing, vascular disease and many drugs alter vessel
+reactivity <Cite id="desposito2003" />; and hemodynamic signals can occur without matching local
+neural activity, for example in anticipation of an expected stimulus <Cite id="sirotin2009" />. These
+differences are invisible in the BOLD signal itself.
+
+<TheMath>
+**The balloon model** (as in <Cite id="friston2000" narrative />). With neural activity $u(t)$, a
+vasodilatory signal $s$, normalized inflow $f$, venous volume $v$ and deoxyhemoglobin content $q$
+(all equal to 1 at rest except $s = 0$):
+
+$$
+\begin{aligned}
+\dot s &= \varepsilon\, u - \kappa\, s - \gamma\,(f - 1), \\
+\dot f &= s, \\
+\tau\, \dot v &= f - v^{1/\alpha}, \\
+\tau\, \dot q &= f\, \frac{1 - (1 - E_0)^{1/f}}{E_0} - v^{1/\alpha}\, \frac{q}{v},
+\end{aligned}
+$$
+
+where $\varepsilon$ is the neural efficacy, $\kappa$ and $\gamma$ the rates of signal decay and
+flow-dependent elimination, $\tau$ the transit time through the venous compartment, $\alpha$ the
+stiffness of the vessels (outflow $= v^{1/\alpha}$) and $E_0$ the resting oxygen extraction
+fraction. The BOLD signal is a nonlinear function of $v$ and $q$:
+
+$$
+\frac{\Delta S}{S} = V_0 \left[k_1 (1 - q) + k_2 \left(1 - \frac{q}{v}\right) + k_3 (1 - v)\right],
+\qquad k_1 = 7E_0,\ k_2 = 2,\ k_3 = 2E_0 - 0.2,
+$$
+
+with $V_0$ the resting venous blood volume fraction. The demo uses $\kappa = 0.64$,
+$\gamma = 0.32$, $\tau = 2$ s, $\alpha = 0.32$, $E_0 = 0.4$ and $V_0 = 0.02$, close to the priors of
+<Cite id="stephan2007" narrative />. Because $v^{1/\alpha}$, $(1 - E_0)^{1/f}$ and $q/v$ are
+nonlinear, responses to overlapping events do not add up exactly (see
+[linearity and its limits](../linearity/)).
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="logothetis2001" title="BOLD follows field potentials more than spikes">
+
+#### The study
+
+Logothetis and colleagues recorded neural activity with microelectrodes in the primary visual
+cortex of anaesthetized monkeys while acquiring BOLD fMRI at the same time, during visual
+stimulation of different durations. They separated the electrical signal into local
+field potentials and multi-unit (spiking) activity and asked which better predicted the BOLD
+response.
+
+#### What they found
+
+Both signals were related to BOLD, but field potentials were the better predictor. At some
+recording sites, spiking activity adapted back towards baseline within a few seconds while field
+potentials, and the BOLD signal, remained elevated. The authors concluded that BOLD mainly reflects
+the input to an area and its local processing, rather than its spiking output.
+
+#### Later work
+
+The distinction has been refined rather than overturned: tissue oxygen follows synaptic activity
+in conditions where spiking is absent <Cite id="viswanathan2007" />, but in most
+conditions spiking and field potentials covary, so BOLD also correlates with spiking. Other studies
+have found hemodynamic signals not explained by local neural activity at all
+<Cite id="sirotin2009" />. A balanced summary of what this means for interpreting fMRI is given by
+<Cite id="logothetis2008" narrative />.
+
+</ClassicResult>
+
+<Pitfalls>
+- **Reading BOLD as output.** A BOLD increase shows that a region's neural activity changed,
+  often its synaptic input; it does not show that the region sent more signals to others.
+- **Reading BOLD increases as excitation.** Inhibitory activity also drives blood flow. A BOLD
+  increase can reflect more inhibition, and the sign of the BOLD change does not identify the
+  sign of the neural change.
+- **Assuming the same coupling across groups.** Age, vascular health, medication, caffeine and
+  disease change the hemodynamic response <Cite id="desposito2003" />. Group differences in BOLD
+  may be vascular, not neural.
+- **Interpreting response timing as neural timing.** Vascular delays differ between regions by up to
+  a few seconds <Cite id="handwerker2004" />, much more than neural delays.
+- **Over-interpreting the undershoot or the initial dip.** Both have several possible
+  physiological origins; they are not simple markers of inhibition or metabolism.
+</Pitfalls>
+
+## Key references
+
+<References
+  ids={['logothetis2001', 'logothetis2008', 'attwell2010', 'hillman2014', 'buxton1998', 'friston2000', 'stephan2007', 'viswanathan2007', 'sirotin2009', 'vanzijl2012', 'hu2012', 'handwerker2004', 'desposito2003', 'fox1986']}
+  notes={{
+    logothetis2001: 'The classic result above: simultaneous electrophysiology and fMRI in monkey visual cortex.',
+    logothetis2008: 'What fMRI can and cannot tell us about neural activity: essential reading.',
+    attwell2010: 'How neurons and astrocytes control blood flow, and why the control is feedforward.',
+    hillman2014: 'A status report on the mechanisms of neurovascular coupling and what they mean for BOLD.',
+    buxton1998: 'The original balloon model.',
+    friston2000: 'The balloon model as used in fMRI analysis, and its nonlinearities.',
+    stephan2007: 'Hemodynamic models in dynamic causal modelling and the parameter values used there.',
+    viswanathan2007: 'Tissue oxygen follows synaptic activity even without spiking.',
+    sirotin2009: 'Hemodynamic signals that local neural activity does not explain.',
+    vanzijl2012: 'Review of the competing explanations for the post-stimulus undershoot.',
+    hu2012: 'The history and status of the initial dip.',
+  }}
+/>

@@ -1,0 +1,168 @@
+---
+description: The linear time-invariant assumption behind every fMRI GLM, the evidence that it roughly holds, and where it breaks down (short intervals, short stimuli, adaptation).
+status: draft
+updated: 2026-12-10
+---
+import LinearityDemo from '../../../components/demos/foundations/LinearityDemo.tsx';
+
+<TLDR>
+Standard fMRI analysis assumes the BOLD response is a **linear time-invariant (LTI)** system: double
+the neural input and the response doubles, and responses to separate events add up. This holds
+approximately for events a few seconds apart and stimuli lasting a few seconds or more
+<Cite id="boynton1996,dale1997" />. It breaks down for events very close together and for very brief
+stimuli, where responses are smaller or larger than the linear prediction <Cite id="birn2001,miezin2000" />.
+Part of the deviation is neural (adaptation), part is vascular.
+</TLDR>
+
+## Intuition
+
+### What "linear time-invariant" means
+
+Three properties together let the GLM predict the BOLD signal from event timings with a single HRF
+(see [the hemodynamic response function](../hrf/)):
+
+- **Scaling**: twice the neural activity gives twice the BOLD response.
+- **Superposition**: the response to two events is the sum of the responses to each.
+- **Time invariance**: the same event gives the same response whenever it occurs.
+
+Under these assumptions, the response to any sequence of events is the convolution of the event
+train with the HRF, and condition effects become amplitudes in a regression.
+
+### Does it hold?
+
+Roughly, yes. In primary visual cortex, responses to long stimuli are well predicted by summing
+shifted copies of the response to shorter ones <Cite id="boynton1996" />, and responses to trials
+presented every few seconds overlap close to additively <Cite id="dale1997" />. This is why rapid
+event-related designs work.
+
+The approximation fails at the extremes:
+
+- **Events very close together.** When a second event follows the first within a couple of
+  seconds, its response is often smaller than the response to an isolated event
+  <Cite id="miezin2000" />.
+- **Very brief stimuli.** Stimuli lasting a second or two produce responses larger than linear
+  extrapolation from long blocks predicts, and the size of this effect varies across regions
+  <Cite id="birn2001" />.
+
+These deviations have two sources. **Neural** effects come first: neurons adapt to repeated
+stimulation, so the input itself is not additive. This is the basis of
+[fMRI adaptation](../../analysis/adaptation/) designs. **Vascular** effects follow: blood flow and
+volume do not respond in proportion to their input, as the
+[balloon model](../neurovascular-coupling/) describes <Cite id="buxton1998,friston2000" />. In
+practice the two are hard to separate, because fMRI measures their combined result.
+
+<Demo title="Test the linear prediction" caption="Top: the balloon model's response to two brief events, compared with the linear prediction, the sum of each event's response on its own (dashed). Shorten the interval to see the pair response fall below the linear prediction; switch on neural adaptation to see how a reduced second neural response adds to the effect. Bottom: the response per second of stimulation for different stimulus durations, relative to a long block. A linear system would give a flat line; brief stimuli give relatively larger responses.">
+  <LinearityDemo client:visible />
+</Demo>
+
+<TheMath>
+**LTI system.** If $x(t)$ is the neural input and $h(t)$ the impulse response, a linear
+time-invariant system produces
+
+$$
+y(t) = \int_0^\infty h(\tau)\, x(t - \tau)\, d\tau ,
+$$
+
+so $x_1 + x_2 \mapsto y_1 + y_2$ and $a\,x \mapsto a\,y$. The GLM uses this with $h$ fixed to
+a canonical HRF and $x$ built from the event timings, then estimates one amplitude per condition.
+
+**Volterra series.** A general nonlinear system with memory can be written as a sum of kernels of
+increasing order. To second order:
+
+$$
+y(t) = h_0 + \int h_1(\tau)\, x(t-\tau)\, d\tau + \iint h_2(\tau_1, \tau_2)\, x(t-\tau_1)\, x(t-\tau_2)\, d\tau_1\, d\tau_2 .
+$$
+
+The first-order kernel $h_1$ plays the role of the HRF. The second-order kernel $h_2$ describes
+how the response to one input depends on inputs shortly before it: a negative $h_2$ for nearby
+times gives the reduced response to closely spaced events. Friston and colleagues estimated such
+kernels from fMRI data and showed that the balloon model reproduces them <Cite id="friston2000" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="boynton1996" title="Linear systems analysis in human V1">
+
+#### The study
+
+Boynton, Engel, Glover and Heeger measured BOLD responses in primary visual cortex to flickering
+checkerboards that varied in contrast and in duration (from a few seconds to tens of seconds).
+
+#### What they found
+
+Responses to longer stimuli were well predicted by summing time-shifted copies of the responses to
+shorter ones, as a linear system would require. Response amplitude grew nonlinearly with contrast,
+but in a way consistent with known neural contrast responses. The results fit a model in which
+BOLD is approximately a linear transform of local neural activity, with the nonlinearity coming
+from the neurons.
+
+#### Why it matters for this method
+
+This was one of the first direct tests of the assumption that every fMRI GLM relies on. It also
+established the distinction that still matters: nonlinearities in how neurons respond to a
+stimulus are part of what we want to measure, while nonlinearities in the transform from neurons
+to BOLD are a nuisance. Later work found that the transform itself departs from linearity at
+short durations and short intervals <Cite id="birn2001,miezin2000" />.
+
+</ClassicResult>
+
+<Pitfalls>
+- **Very rapid designs.** At intervals near 1–2 s, responses are smaller than the linear model
+  predicts. The GLM still runs, but amplitudes are biased, and comparisons between conditions with
+  different spacing can be confounded.
+- **Differences in duration between conditions.** If one condition lasts longer (for example
+  because of slower reaction times), its predicted response is larger. Model durations, or include
+  them as a [parametric modulator](../../analysis/parametric-modulation/), so a timing difference
+  is not read as a difference in activity.
+- **Brief vs sustained comparisons.** Because brief stimuli give relatively larger responses, a
+  comparison between event-related and block versions of a task can show differences that are
+  vascular, not cognitive.
+- **Repetition effects in any design.** Adaptation is neural nonlinearity. In a design with
+  repeated stimuli, it changes responses whether or not it is the effect of interest.
+</Pitfalls>
+
+## Nilearn code
+
+The linear prediction is what `compute_regressor` computes: the convolution of each event's boxcar
+with the HRF. Comparing it with the data, or with a model that allows nonlinearity, is a way to
+check the assumption.
+
+<CodeToggle>
+
+```python
+import numpy as np
+from nilearn.glm.first_level import compute_regressor
+
+tr = 1.0
+frame_times = np.arange(0, 40, tr)
+
+def predicted(onsets, durations):
+    events = np.vstack([onsets, durations, np.ones(len(onsets))])
+    reg, _ = compute_regressor(events, "glover", frame_times)
+    return reg[:, 0]
+
+single = predicted([5.0], [1.0])
+pair = predicted([5.0, 7.0], [1.0, 1.0])
+# Under linearity, the pair is exactly the single response plus a copy shifted by 2 s
+shifted = predicted([7.0], [1.0])
+print(np.allclose(pair, single + shifted))  # True: the model is linear by construction
+
+# Durations matter: a 3 s event gives a larger predicted response than a 1 s event
+print(predicted([5.0], [3.0]).max() / single.max())
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['boynton1996', 'dale1997', 'miezin2000', 'birn2001', 'friston2000', 'buxton1998']}
+  notes={{
+    boynton1996: 'The classic result above: BOLD in V1 is approximately linear in time.',
+    dale1997: 'Responses to trials a few seconds apart overlap approximately linearly, enabling rapid event-related fMRI.',
+    miezin2000: 'Reduced responses to closely spaced events, and how timing varies across regions.',
+    birn2001: 'Brief stimuli give larger responses than linear extrapolation predicts, and this varies across regions.',
+    friston2000: 'Volterra kernels as a description of BOLD nonlinearity, and their link to the balloon model.',
+    buxton1998: 'The balloon model: a source of vascular nonlinearity.',
+  }}
+/>

@@ -1,0 +1,185 @@
+---
+description: Why deoxyhemoglobin makes blood oxygenation visible to MRI, how neural activity changes it, and what the BOLD signal does and does not measure.
+status: draft
+updated: 2026-12-10
+---
+import BoldTEDemo from '../../../components/demos/foundations/BoldTEDemo.tsx';
+
+<TLDR>
+Deoxygenated hemoglobin is paramagnetic: it disturbs the magnetic field around blood vessels and
+shortens T2\*. When neurons become active, local blood flow increases far more than oxygen
+consumption, so venous blood becomes *more* oxygenated, deoxyhemoglobin is washed out, and the
+T2\*-weighted signal rises by a few percent. The **BOLD** (blood-oxygen-level-dependent) signal is
+therefore an indirect, relative measure that depends on blood flow, blood volume and oxygen
+metabolism, not a direct measure of neural activity.
+</TLDR>
+
+## Intuition
+
+### Hemoglobin as a contrast agent
+
+Hemoglobin changes its magnetic properties when it releases oxygen: oxyhemoglobin is weakly
+diamagnetic, like tissue, while deoxyhemoglobin is paramagnetic <Cite id="pauling1936" />. Vessels
+containing deoxygenated blood therefore perturb the magnetic field inside and around them.
+Spins in these field gradients dephase faster, so **T2\* is shorter** where there is more
+deoxyhemoglobin, and gradient-echo images are darker. Ogawa and colleagues saw exactly this in rat
+brains: veins appeared as dark lines when the animals breathed air with little oxygen, and faded
+when they breathed pure oxygen <Cite id="ogawa1990" />.
+
+Deoxyhemoglobin is therefore a natural, endogenous contrast agent: no injection is needed, and the
+signal can be measured as often as the scanner can acquire images.
+
+### Why activity makes the signal go up
+
+Active neurons use more oxygen, so one might expect more deoxyhemoglobin and a *drop* in signal.
+The opposite happens because neural activity also triggers a large increase in **blood flow**: in
+human somatosensory cortex, blood flow rose by about 30% while oxygen consumption rose by only
+about 5% <Cite id="fox1986" />. Fresh, oxygenated blood arrives faster than the extra oxygen is
+used, so venous blood leaves the region more oxygenated than before. Deoxyhemoglobin decreases,
+T2\* lengthens, and the signal increases. How activity triggers this flow increase is the topic of
+[neurovascular coupling](../neurovascular-coupling/).
+
+The changes are small: typically 0.5–5% of the signal at 3 T, larger at higher field strength and
+in regions with many veins. They are measured relative to a baseline, never in absolute units.
+
+### Choosing the echo time
+
+The BOLD effect is a small change in the rate at which the signal decays. Read the signal too
+early (short TE) and the decay has not had time to differ; read it too late and there is little
+signal left. The difference between active and resting signal is largest when **TE ≈ T2\*** of the
+tissue: about 30 ms at 3 T in practice, longer at 1.5 T and shorter at 7 T. In regions with short
+T2\*, near air-filled sinuses, the best TE is shorter than the one used for the rest of the brain,
+which is one reason these regions are hard to image (see [k-space and EPI](../kspace-epi/)).
+
+<Demo title="Echo time and BOLD sensitivity" caption="Signal decay at rest and during activation, when less deoxyhemoglobin slightly slows the decay. The difference between the two (right) is the BOLD effect: it peaks when TE equals the tissue's T2*. Move to 7 T: T2* is shorter and the effect larger. Switch to a region near the sinuses: T2* is much shorter, and a TE chosen for typical cortex reads the signal after most of it has gone.">
+  <BoldTEDemo client:visible />
+</Demo>
+
+### What the BOLD signal depends on
+
+BOLD reflects the amount of deoxyhemoglobin in a voxel, which depends on several physiological
+quantities at once <Cite id="buxton2013" />:
+
+- **blood flow** (CBF), which washes deoxyhemoglobin out;
+- **oxygen metabolism** (CMRO₂), which produces it;
+- **blood volume** (CBV), which sets how much blood, and so how much deoxyhemoglobin, a voxel holds;
+- the **baseline** state: resting blood flow and oxygen extraction, hematocrit, and the geometry of
+  the vessels.
+
+Because these vary across brain regions, people, ages, diseases and drugs (caffeine, for example,
+lowers resting blood flow), the same neural change can produce BOLD responses of different sizes
+<Cite id="desposito2003" />. BOLD is excellent for comparing conditions within a region and a
+person, and much less suited to comparing amplitudes across regions or groups without care.
+
+### Where the signal comes from
+
+The BOLD effect arises both in the blood (intravascular) and in the tissue around vessels
+(extravascular), and in vessels of all sizes. Gradient-echo BOLD, the standard in fMRI, is
+sensitive to large veins as well as capillaries, so part of the signal comes from veins that drain
+blood away from the active tissue <Cite id="turner2002" />. Spin-echo BOLD and higher field
+strengths weight the signal more towards small vessels, at a cost in sensitivity (see
+[what fMRI can and cannot see](../what-fmri-sees/)).
+
+<TheMath>
+**From relaxation to signal change.** With resting relaxation rate $R_2^* = 1/T_2^*$, the
+gradient-echo signal at echo time TE is $S = S_0\, e^{-\text{TE}\, R_2^*}$. Activation changes
+$R_2^*$ by $\Delta R_2^*$ (negative when deoxyhemoglobin decreases), so
+
+$$
+\frac{\Delta S}{S} = e^{-\text{TE}\, \Delta R_2^*} - 1 \approx -\text{TE}\, \Delta R_2^*,
+$$
+
+while the absolute difference
+$\Delta S \approx S_0\, \text{TE}\, |\Delta R_2^*|\, e^{-\text{TE}/T_2^*}$ is largest at
+$\text{TE} = T_2^*$. With $T_2^* = 50$ ms and $\Delta R_2^* = -0.8\ \text{s}^{-1}$, a TE of 30 ms gives
+$\Delta S/S \approx 2.4\%$.
+
+**Flow and metabolism.** A widely used model (the "Davis model", reviewed by
+<Cite id="buxton2013" narrative />) relates the BOLD change to relative changes in blood flow $f$
+and oxygen metabolism $r$ (both 1 at rest):
+
+$$
+\frac{\Delta S}{S} = M \left[1 - f^{\,\alpha - \beta}\, r^{\,\beta}\right],
+$$
+
+where $M$ is the maximum possible signal change (when all deoxyhemoglobin is washed out),
+$\alpha \approx 0.2$–$0.4$ links blood volume to flow, and $\beta \approx 1$–$1.5$ depends on field
+strength. The signal increases when flow rises proportionally more than metabolism, and the same
+BOLD change can come from different combinations of $f$ and $r$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="ogawa1990" title="Blood oxygenation becomes visible">
+
+#### The study
+
+Ogawa and colleagues imaged the brains of anaesthetized rats with gradient-echo MRI at high field
+strength, while changing the oxygen content of the gas the animals breathed.
+
+#### What they found
+
+With low blood oxygenation, the images showed dark lines that followed blood vessels; with pure
+oxygen, the lines largely disappeared. The authors attributed the contrast to the paramagnetic
+deoxyhemoglobin in venous blood, named it blood-oxygenation-level-dependent (BOLD) contrast and
+suggested that it could be used to follow changes in brain oxygenation, and so brain function.
+
+#### Why it matters
+
+Within two years, three groups had used BOLD contrast to map human brain activity during visual
+and motor tasks <Cite id="kwong1992,bandettini1992" />. Earlier functional MRI had required
+injecting a contrast agent; BOLD made it non-invasive and repeatable, which is why it became the
+dominant method for human brain mapping.
+
+</ClassicResult>
+
+<Pitfalls title="Common misconceptions">
+- **"BOLD measures neural activity."** It measures deoxyhemoglobin, which follows neural activity
+  through blood flow, blood volume and metabolism. The link is generally reliable, but indirect
+  (see [neurovascular coupling](../neurovascular-coupling/)).
+- **"BOLD measures oxygen consumption."** The signal rises during activity precisely because blood
+  flow increases much more than oxygen consumption. Quantifying metabolism requires additional
+  measurements, such as calibrated BOLD with arterial spin labelling.
+- **"A larger response means more neural activity."** Across regions, people or groups, amplitude
+  also depends on vasculature, baseline blood flow, age, medication and caffeine. Compare
+  amplitudes within a region and person when you can, and consider vascular confounds when you
+  cannot.
+- **"Percent signal change is a standard unit."** It depends on field strength, echo time, voxel
+  size and how the baseline is defined, so values are not directly comparable across protocols.
+- **"A negative BOLD response is a vascular artifact."** It can be: blood can be diverted from one
+  region to another. But negative responses have also been linked to decreases in neural activity
+  <Cite id="shmuel2006" />.
+</Pitfalls>
+
+## Code
+
+<CodeToggle label="Nilearn code">
+
+```python
+from nilearn.maskers import NiftiSpheresMasker
+
+# Mean time series in a 6 mm sphere around a coordinate (MNI, mm),
+# expressed as percent signal change relative to its own mean
+masker = NiftiSpheresMasker(seeds=[(-38, -22, 56)], radius=6, standardize="psc", detrend=True)
+psc = masker.fit_transform("sub-01_task-motor_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz")
+print(psc.shape)  # (number of volumes, 1)
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['ogawa1990', 'pauling1936', 'fox1986', 'kwong1992', 'bandettini1992', 'buxton2013', 'desposito2003', 'turner2002', 'shmuel2006']}
+  notes={{
+    ogawa1990: 'The classic result above: the discovery of BOLD contrast.',
+    pauling1936: 'The magnetic properties of oxygenated and deoxygenated hemoglobin.',
+    fox1986: 'Blood flow increases much more than oxygen consumption during activation: the reason BOLD goes up.',
+    kwong1992: 'One of the first BOLD studies of human brain activity (visual and motor stimulation).',
+    bandettini1992: 'Another first human BOLD study, with the time course of the response.',
+    buxton2013: 'Review of the physics and physiology of the BOLD signal, including the Davis model.',
+    desposito2003: 'Why age and disease change the BOLD response, and what this means for group comparisons.',
+    turner2002: 'How draining veins carry the BOLD signal away from the active tissue.',
+    shmuel2006: 'Negative BOLD responses accompanied by decreases in neural activity.',
+  }}
+/>

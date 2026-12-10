@@ -1,0 +1,203 @@
+---
+description: How MR images are acquired in k-space, how echo-planar imaging makes fMRI fast enough, and why it causes distortion and signal dropout.
+status: draft
+updated: 2026-12-10
+---
+import KSpaceDemo from '../../../components/demos/foundations/KSpaceDemo.tsx';
+import DistortionDemo from '../../../components/demos/foundations/DistortionDemo.tsx';
+
+<TLDR>
+The scanner does not measure an image directly: it measures the image's spatial frequencies, called
+**k-space**, and the image is their inverse Fourier transform. **Echo-planar imaging (EPI)** reads
+all of a slice's k-space after a single excitation, in a few tens of milliseconds, which makes
+whole-brain fMRI every 0.5–3 s possible. The price: EPI is very sensitive to small field
+differences, which **displace** signal along the phase-encoding direction and cause **signal
+dropout** near air-filled sinuses.
+</TLDR>
+
+## Intuition
+
+### Measuring spatial frequencies
+
+During readout, a **gradient** makes the precession frequency vary along one direction, so each
+position contributes signal at its own frequency. Another gradient, applied briefly before the
+readout, gives each row a different **phase**. Each sample of the signal then measures how much of
+one spatial pattern (a stripe of a given orientation and spacing) the image contains: one point in
+**k-space**. Filling k-space line by line and applying an inverse 2D Fourier transform gives the
+image.
+
+Different parts of k-space carry different information. The **centre** (low spatial frequencies)
+holds the overall brightness and contrast of large structures; the **periphery** (high spatial
+frequencies) holds edges and fine detail.
+
+<Demo title="An image and its k-space" caption="A simulated axial slice and the magnitude of its k-space (log scale, centre = zero spatial frequency). Keep only the centre and the image keeps its contrast but becomes blurry; keep only the periphery and only the edges remain. Skipping every other line halves the field of view, so the image wraps onto itself.">
+  <KSpaceDemo client:visible />
+</Demo>
+
+Two rules follow from the Fourier relation. The **spacing** between k-space lines sets the field of
+view: lines twice as far apart halve it, and anything outside wraps around (aliasing). The
+**extent** of k-space sets the resolution: reaching higher spatial frequencies gives smaller voxels.
+Acquiring fewer lines is the basis of acceleration: **parallel imaging** (SENSE, GRAPPA) skips
+lines and uses the different sensitivities of the receive coils to undo the aliasing, and
+**simultaneous multi-slice** imaging applies the same idea across slices (see
+[multiband and in-plane acceleration](../../design-acquisition/acceleration/)).
+
+### Echo-planar imaging
+
+A conventional sequence acquires one k-space line per excitation, so an image takes seconds to
+minutes. **EPI** acquires the whole of k-space after a single excitation, by switching the readout
+gradient back and forth and adding a small "blip" of phase-encoding gradient between lines
+<Cite id="mansfield1977" />. With 64 lines and about 0.5 ms per line, a slice is read in about
+30 ms, and a whole brain in 1–2 s.
+
+The **echo time** is the moment the centre of k-space is acquired, when the BOLD contrast is set
+(see [the BOLD signal](../bold-signal/)). Because the readout takes tens of milliseconds, the signal
+also decays during it, which blurs the image slightly along the phase-encoding direction.
+
+### Why EPI distorts
+
+The two directions of an EPI image are acquired at very different speeds. Along the readout
+direction, successive samples are microseconds apart; along the **phase-encoding** direction,
+successive lines are a full **echo spacing** apart (about 0.5 ms). A spin whose frequency is off by
+a few tens of hertz, because the field is not quite uniform, accumulates an extra phase from line
+to line that looks exactly like a phase-encoding gradient: the scanner places its signal at the
+wrong position.
+
+The field is least uniform near air–tissue boundaries, because air and tissue magnetize
+differently: above the frontal sinuses (orbitofrontal cortex) and near the ear canals (inferior
+temporal lobes). There, EPI shows two artifacts:
+
+- **Distortion**: signal is displaced along the phase-encoding axis, stretching some regions and
+  compressing others. It can be corrected with a field map (see
+  [distortion correction](../../preprocessing/distortion-correction/)). Reversing the
+  phase-encoding direction reverses the displacement, which is how reverse phase-encoding field
+  maps work <Cite id="jezzard1995" />.
+- **Dropout**: the field also varies *through* the slice, so spins within a voxel dephase and
+  their signals cancel. The signal is lost, and no post-processing can recover it. Thinner slices,
+  a shorter TE or tilted slices reduce dropout <Cite id="deichmann2003" />.
+
+<Demo title="EPI distortion and dropout" caption="A simulated field offset (left) from the frontal sinuses and the ear canals, and the resulting gradient-echo EPI (right). Blue dots show where the edge of the brain really is. Lengthen the echo spacing or move to 7 T and the frontal lobe moves further; flip the phase-encoding polarity and it moves the other way; acceleration shortens the effective echo spacing and reduces the displacement. Dropout depends on slice thickness and TE, not on the echo spacing.">
+  <DistortionDemo client:visible />
+</Demo>
+
+<TheMath>
+**k-space.** With gradients $G_x(t), G_y(t)$, the position in k-space is the accumulated gradient
+area, $k(t) = \bar\gamma \int_0^t G(\tau)\, d\tau$, and the measured signal is the 2D Fourier
+transform of the (relaxation-weighted) proton density $\rho$:
+
+$$
+S(k_x, k_y) = \iint \rho(x, y)\, e^{-i 2\pi (k_x x + k_y y)}\, dx\, dy .
+$$
+
+**Field of view and resolution.** For $N$ samples spaced $\Delta k$ apart,
+
+$$
+\text{FOV} = \frac{1}{\Delta k}, \qquad \Delta x = \frac{\text{FOV}}{N} = \frac{1}{N\, \Delta k}.
+$$
+
+**Displacement.** A frequency offset $\Delta f$ adds a phase $2\pi \Delta f\, t$. Along phase
+encoding, line $n$ is acquired at $t = n \cdot \text{ESP}_\text{eff}$, so the offset acts like an
+extra phase-encoding step and shifts the signal by
+
+$$
+\delta_\text{PE} = \frac{\Delta f}{\text{BW}_\text{PE}} \ \text{voxels}, \qquad
+\text{BW}_\text{PE} = \frac{1}{N_\text{PE}\, \text{ESP}_\text{eff}}, \qquad
+\text{ESP}_\text{eff} = \frac{\text{ESP}}{R},
+$$
+
+where $R$ is the in-plane acceleration factor. With $N_\text{PE} = 64$ and ESP = 0.5 ms,
+$\text{BW}_\text{PE} \approx 31$ Hz per voxel: a 60 Hz offset moves signal by two voxels. Along the
+readout, the bandwidth per voxel is typically 1–2 kHz, so the shift is negligible.
+
+**Dropout.** If the field changes by $\Delta f_z$ across the slice, the phases within a voxel are
+spread over $2\pi\, \Delta f_z\, \text{TE}$, and the signal falls by roughly
+$|\text{sinc}(\Delta f_z\, \text{TE})|$, where $\text{sinc}(x) = \sin(\pi x)/(\pi x)$. Halving the
+slice thickness halves $\Delta f_z$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="mansfield1977" title="An image from a single excitation">
+
+#### The study
+
+In the 1970s, MR images were acquired one line at a time, with a wait between excitations for the
+magnetization to recover: an image took minutes. Mansfield proposed acquiring all the lines of an
+image after a single excitation, by rapidly reversing the readout gradient and stepping through the
+other direction between echoes: the principle of echo-planar imaging.
+
+#### What they found
+
+The paper showed that an entire plane could, in principle, be encoded within one signal decay,
+making imaging orders of magnitude faster. The demanding gradient hardware it requires only became
+widely available in the late 1980s and early 1990s.
+
+#### Why it matters for fMRI
+
+Without EPI, the first human BOLD studies of 1992 <Cite id="kwong1992,bandettini1992" /> and today's
+whole-brain acquisitions every second would not be possible. The same design that makes EPI fast,
+a slow traversal of k-space along phase encoding, is the cause of its distortion and its
+sensitivity to field inhomogeneity.
+
+</ClassicResult>
+
+<Pitfalls>
+- **Ignoring distortion.** Uncorrected EPI does not line up with the T1-weighted image, especially
+  in frontal and temporal regions; registration then misplaces activations. Acquire a field map
+  for every session (see [field maps](../../design-acquisition/field-maps/)).
+- **Mixing phase-encoding directions.** Distortion depends on the phase-encoding direction and its
+  polarity. Keep them the same across runs and participants, or correct each run with its own
+  field map.
+- **Reading absence of activation as absence of signal.** In regions with dropout (orbitofrontal
+  cortex, inferior temporal lobe, around the ear canals), there may be no signal to activate.
+  Check the brain mask and the mean EPI image before interpreting null results there.
+- **Treating acceleration as free.** Parallel imaging and multiband shorten the readout or the TR
+  but add noise (the *g-factor*) and can leak signal between slices. Check temporal SNR when you
+  change protocols.
+- **Equating voxel size with resolution.** T2\* decay during the readout, the hemodynamic
+  point-spread and smoothing all make the effective resolution coarser than the voxel size (see
+  [what fMRI can and cannot see](../what-fmri-sees/)).
+</Pitfalls>
+
+## Code
+
+<CodeToggle label="Python code">
+
+```python
+import json
+
+import numpy as np
+from nilearn import datasets, image
+
+# k-space of an image slice, and what keeping only its centre does
+template = datasets.load_mni152_template(resolution=2)
+slice_ = image.get_data(template)[:, :, 45]
+k = np.fft.fftshift(np.fft.fft2(slice_))
+ky, kx = np.indices(k.shape) - np.array(k.shape)[:, None, None] // 2
+centre = np.hypot(kx, ky) < 10                      # low spatial frequencies only
+blurry = np.abs(np.fft.ifft2(np.fft.ifftshift(k * centre)))
+
+# Phase-encoding bandwidth of an EPI run, from its BIDS sidecar
+with open("sub-01/func/sub-01_task-rest_bold.json") as f:
+    meta = json.load(f)
+print(meta["PhaseEncodingDirection"])               # e.g. "j-"
+bw_pe = 1 / meta["TotalReadoutTime"]                 # Hz per voxel (approximately)
+print(f"60 Hz off-resonance → {60 / bw_pe:.1f} voxels of displacement")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['mansfield1977', 'jezzard1995', 'deichmann2003', 'huettel2014', 'buxton2013', 'kwong1992', 'bandettini1992']}
+  notes={{
+    mansfield1977: 'The classic result above: the principle of echo-planar imaging.',
+    jezzard1995: 'Shows how a measured field map can be used to undo EPI distortion.',
+    deichmann2003: 'How slice tilt, thickness and z-shimming reduce dropout in orbitofrontal cortex.',
+    huettel2014: 'Chapters on spatial encoding and fast imaging, written for neuroscientists.',
+    buxton2013: 'Physics review covering k-space, EPI and their artifacts.',
+    kwong1992: 'One of the first human BOLD fMRI studies, made possible by EPI.',
+    bandettini1992: 'Another of the first human BOLD studies, using EPI during a motor task.',
+  }}
+/>

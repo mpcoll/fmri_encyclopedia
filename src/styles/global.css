@@ -353,6 +353,9 @@ a.card:hover {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 0.8rem 1.2rem;
 }
+.demo-row.three {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
 .demo-readout {
   display: flex;
   flex-wrap: wrap;
