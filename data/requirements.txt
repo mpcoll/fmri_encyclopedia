@@ -1,0 +1,6 @@
+# Python packages for data/scripts and the companion notebooks
+nilearn~=0.14.1  # keep in step with NILEARN_VERSION in src/data/versions.ts
+matplotlib
+nbformat
+nbclient
+ipykernel

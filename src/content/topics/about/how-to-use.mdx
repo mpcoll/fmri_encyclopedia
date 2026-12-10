@@ -1,0 +1,64 @@
+---
+description: How to navigate the fMRI Encyclopedia and what each page contains.
+---
+
+import { NILEARN_VERSION } from '../../../data/versions';
+
+## Who this is for
+
+Graduate students and researchers who collect or analyze fMRI data. We assume you know what a
+BOLD contrast map is and have run (or read about) a GLM; the [Foundations](../../foundations/)
+section is a refresher, not an introductory course.
+
+## Three ways in
+
+- **The pipeline map** on the [homepage](../../) follows a study from design to reporting. Click a
+  step to open its section.
+- **[Learning paths](../../learning-paths/)** are curated reading orders: a first task fMRI study,
+  resting state and connectivity, patterns and representations, choosing methods, or reviewing a paper.
+- **The sidebar** lists every page. Grey entries are planned but not written yet; entries marked
+  ⇄ are *Compare* pages.
+
+## The core idea: choices and trade-offs
+
+Almost every step of an fMRI analysis involves a choice between methods that rest on different
+assumptions. This site never presents a method on its own:
+
+1. Every method page has a <span style="color: var(--c-choose); font-weight: 600">Choosing this method</span>
+   block: its assumptions, when it is the right choice, when it fails, and what to use instead.
+2. Each family of methods has a **Compare** page that runs the alternatives on the same data, side
+   by side.
+3. Decision guides walk you from your situation (design, acquisition, sample size…) to a
+   recommendation with caveats.
+
+## What a page contains
+
+Method pages follow a fixed structure, so you always know where to look. See the
+[page template](../page-template/) for a live example of each block.
+
+## Page status
+
+Pages that are not finished show a status badge: <span class="badge badge-planned">Planned</span>{' '}
+<span class="badge badge-draft">Draft</span> or <span class="badge badge-review">In review</span>.
+Reviewed pages have no badge. Draft pages may still contain gaps or errors;
+please [report them](https://github.com/mpcoll/fmri_encyclopedia/issues).
+
+## Use with care
+
+This site is an educational resource, not an authoritative source. It is written and reviewed by a
+small team, it simplifies, and it can be wrong or out of date. Treat its recommendations as a
+starting point: check them against the primary literature cited on each page, your toolbox's
+documentation and the conventions of your field before relying on them in your own work. If you
+find an error, please [tell us](https://github.com/mpcoll/fmri_encyclopedia/issues).
+
+**Software versions.** The code examples, generated code and companion notebooks were written and
+checked with **Nilearn {NILEARN_VERSION}**. Function names, arguments and defaults change between
+versions, so before you use a snippet, check in the documentation of your installed version that
+nothing it relies on has changed. Run `python -c "import nilearn; print(nilearn.__version__)"` to
+see which version you have. Preprocessing examples assume outputs from fMRIPrep.
+
+## Code and license
+
+Code examples use [Nilearn](https://nilearn.github.io). The site's code is MIT-licensed and the written
+content is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): reuse it in your teaching with
+attribution.
