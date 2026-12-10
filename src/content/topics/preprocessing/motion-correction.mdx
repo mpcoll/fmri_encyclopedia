@@ -1,0 +1,198 @@
+---
+description: Rigid-body realignment of fMRI volumes - how motion is estimated and corrected, what the six parameters and framewise displacement mean, and which effects of motion realignment cannot remove.
+status: draft
+updated: 2026-12-10
+---
+import MotionCorrectionDemo from '../../../components/demos/preproc/MotionCorrectionDemo.tsx';
+
+<TLDR>
+Participants move, even when told not to, typically by fractions of a millimetre and sometimes by
+several. **Realignment** (motion correction) registers every volume to a reference volume with a
+**rigid-body** transform, three translations and three rotations, and resamples it in the reference
+position <Cite id="jenkinson2002" />. The six **realignment parameters** and the **framewise
+displacement** derived from them describe how the head moved <Cite id="power2012" />. Realignment
+puts voxels back in place but does not remove all motion effects: changes in spin history, field
+inhomogeneity and interpolation leave signal changes that must be modelled, censored or removed by
+denoising <Cite id="friston1996m" />. Motion that correlates with the task is the most dangerous kind.
+</TLDR>
+
+## Intuition
+
+### Why the head can be treated as rigid
+
+The brain inside the skull moves as a rigid body to a good approximation over the scale of a run, so
+six parameters suffice: translations along x (left–right), y (anterior–posterior) and z
+(inferior–superior), and rotations about each axis (pitch, roll, yaw). Nodding (pitch) and
+translation along z are the most common movements in the scanner, because the head rests on the
+back of the skull.
+
+### How realignment works
+
+A reference volume is chosen: the first, the middle, a mean, or a single-band reference image. For
+every other volume, an optimizer searches for the six parameters that make the transformed volume most
+similar to the reference, usually by minimizing the sum of squared differences or maximizing
+normalized correlation. The volume is then resampled in the reference position by interpolation
+<Cite id="jenkinson2002" />. Realignment is accurate to a few hundredths of a millimetre in
+simulations; its main limitations come from what motion does to the signal, not from the
+registration itself.
+
+<Demo title="Realigning a moving head" caption="Two abrupt movements and a slow drift, on a 2D slice. The difference from the first volume shows bright edges wherever the head has moved; after realignment, the edges largely vanish and the estimated parameters follow the true ones closely. FD peaks at the two movements. With spin-history effects turned on, a banded intensity change remains after realignment for a few volumes following each movement: realignment cannot remove it, and it must be modelled or censored. Increase the movement size and watch the FD peaks cross the 0.5 mm threshold.">
+  <MotionCorrectionDemo client:visible />
+</Demo>
+
+### What realignment leaves behind
+
+- **Spin-history effects.** When the head moves through the slice direction, spins that were in one
+  slice are excited as part of another, with a different time since their last excitation, so their
+  magnetization differs for several TRs <Cite id="friston1996m" />.
+- **Field and distortion changes.** The susceptibility field moves with the head, but not rigidly, and
+  EPI distortion changes with head position (see [distortion correction](../distortion-correction/)).
+- **Coil sensitivity.** The receive coils are fixed to the scanner, so a moving head sees a changing
+  sensitivity profile.
+- **Interpolation.** Resampling smooths the data slightly and differently from volume to volume.
+- **Within-volume motion.** Slices acquired at different times within a volume can be in different
+  positions, which a single rigid transform per volume cannot fix.
+
+These effects are why motion parameters are also used as nuisance regressors and why large movements
+are censored (see [nuisance regression](../nuisance-regression/) and [censoring](../censoring/)).
+
+### Task-correlated motion
+
+Movement locked to the task, such as speaking, pressing buttons or reacting to aversive stimuli,
+produces signal changes that correlate with the task regressors. Regressing out motion parameters then
+also removes task signal, and leaving them in leaves artifacts that look like activation, often at
+brain edges <Cite id="hajnal1994" />. Check the correlation between motion parameters and the design
+before analysis.
+
+<TheMath>
+**Rigid-body transform.** A point $\mathbf{r}$ is mapped to $\mathbf{R}(\alpha, \beta, \gamma)\,\mathbf{r} +
+\mathbf{d}$, with a rotation matrix $\mathbf{R}$ (product of rotations about the three axes) and a
+translation $\mathbf{d} = (d_x, d_y, d_z)$. Realignment finds, for each volume $I_t$,
+
+$$
+\hat{\theta}_t = \arg\min_{\theta}\ \sum_{\mathbf{r}} \big[ I_t(\mathbf{R}_\theta \mathbf{r} + \mathbf{d}_\theta) - I_\mathrm{ref}(\mathbf{r}) \big]^2 ,
+$$
+
+typically by Gauss–Newton iterations on a linearized cost, coarse to fine.
+
+**Framewise displacement.** From the parameters of consecutive volumes <Cite id="power2012" />,
+
+$$
+\mathrm{FD}_t = \sum_{k \in \{x,y,z\}} |\Delta d_{k,t}| + 50\,\mathrm{mm} \sum_{k \in \{\alpha,\beta,\gamma\}} |\Delta \theta_{k,t}| .
+$$
+
+**Volterra expansion.** Because motion effects depend on current and previous positions, motion
+regressors are often expanded to the six parameters, their temporal derivatives, and the squares of
+both (24 regressors) <Cite id="friston1996m,satterthwaite2013" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="friston1996m" title="Motion effects survive perfect realignment">
+
+#### The study
+
+Friston and colleagues analysed fMRI time series from participants who moved, asking whether
+realignment alone removes the effects of movement. They modelled the residual effects as a function
+of the current position and of positions in previous scans, the latter reflecting the excitation
+history of spins that moved between slices.
+
+#### What they found
+
+Movement-related signal changes remained even after realignment. In extreme cases, over 90% of the
+variance in the fMRI signal could be attributed to movement. A model including previous positions, an
+autoregression–moving-average model of the effect of past displacements, removed much of this
+artifactual component.
+
+#### Why it matters for this method
+
+The paper explains why realignment is necessary but not sufficient, and introduced the idea of
+regressing out functions of the motion parameters, now standard in every pipeline as the 6, 12 or 24
+motion regressors <Cite id="satterthwaite2013" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Always realign**, before any analysis.
+- **Reference volume**: a single-band reference (SBRef) if the sequence provides one, otherwise a
+  mean or median volume; fMRIPrep builds its own reference.
+- **Prospective motion correction** (navigators or optical tracking that update the slice position
+  during the scan) reduces spin-history and distortion effects at the source, if available.
+- **Prevention**: comfortable padding, clear instructions, practice in a mock scanner, short runs and
+  real-time motion feedback help more than any correction.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Software** | FSL MCFLIRT (fMRIPrep), SPM Realign or AFNI 3dvolreg | Similar accuracy; parameter conventions differ. |
+| **Reference** | SBRef or mean volume | The first volume may still be approaching steady state. |
+| **Interpolation** | One resampling, combining realignment, distortion correction and normalization | Each separate resampling smooths the data. |
+| **Motion summary** | Power FD (fMRIPrep's `framewise_displacement`) | Jenkinson's measure is about half as large. |
+| **Motion regressors** | 6 parameters for task; 24 for resting state | More regressors cost degrees of freedom. |
+</Decisions>
+
+<Pitfalls>
+- **Assuming realignment removed motion artifacts.** Check carpet plots and include motion regressors.
+- **Mixing rotation units.** Parameters are in radians in FSL and fMRIPrep, degrees in some other
+  tools; FD needs radians.
+- **Resampling several times.** Apply realignment, distortion correction and normalization in a single
+  interpolation step, as fMRIPrep does.
+- **Ignoring task-correlated motion.** Test the correlation of motion parameters (and FD) with the
+  task regressors.
+- **Regressing motion out of task-correlated movement** without checking how much task signal is
+  removed.
+</Pitfalls>
+
+<Reporting>
+Report the realignment software and version, the reference volume, the cost function and
+interpolation if non-default, the motion summary measure (Power or Jenkinson FD) and its distribution
+(mean and maximum per group), any correlation between motion and the task, and how residual motion
+effects were handled.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import make_first_level_design_matrix
+
+# Realignment parameters from fMRIPrep (translations in mm, rotations in radians)
+conf = pd.read_csv("sub-01_task-faces_run-1_desc-confounds_timeseries.tsv", sep="\t")
+params = conf[["trans_x", "trans_y", "trans_z", "rot_x", "rot_y", "rot_z"]].to_numpy()
+
+# Power's framewise displacement, recomputed from the parameters
+d = np.abs(np.diff(params, axis=0))
+fd = np.r_[0, d[:, :3].sum(1) + 50 * d[:, 3:].sum(1)]
+assert np.allclose(fd[1:], conf["framewise_displacement"][1:], atol=1e-3)
+print(f"max translation {np.abs(params[:, :3]).max():.2f} mm, "
+      f"max rotation {np.degrees(np.abs(params[:, 3:]).max()):.2f} degrees, max FD {fd.max():.2f} mm")
+
+# Is motion correlated with the task? Correlate FD and each parameter with the task regressors.
+events = pd.read_csv("sub-01_task-faces_run-1_events.tsv", sep="\t")
+tr = 2.0
+frame_times = np.arange(len(conf)) * tr + tr / 2
+X = make_first_level_design_matrix(frame_times, events, hrf_model="glover", drift_model=None)
+for cond in events["trial_type"].unique():
+    r = [np.corrcoef(X[cond], p)[0, 1] for p in np.column_stack([params, fd]).T]
+    print(cond, "max |r| with motion:", f"{np.max(np.abs(r)):.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['friston1996m', 'jenkinson2002', 'power2012', 'satterthwaite2013', 'hajnal1994', 'esteban2019']}
+  notes={{
+    friston1996m: 'The classic result above: motion effects that remain after realignment, and their modelling.',
+    jenkinson2002: 'MCFLIRT: robust optimization for realignment and registration.',
+    power2012: 'Framewise displacement and its use for detecting motion artifacts.',
+    satterthwaite2013: 'Expanded (24- and 36-parameter) confound models.',
+    hajnal1994: 'Stimulus-correlated motion and the false activations it creates.',
+    esteban2019: 'fMRIPrep, which estimates motion with MCFLIRT and reports it in the confounds file.',
+  }}
+/>

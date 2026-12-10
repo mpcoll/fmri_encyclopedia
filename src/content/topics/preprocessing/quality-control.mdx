@@ -1,0 +1,215 @@
+---
+description: Inspecting fMRI data before and after preprocessing - temporal SNR, framewise displacement, DVARS, carpet plots, MRIQC and fMRIPrep reports, and setting exclusion criteria in advance.
+status: draft
+updated: 2026-12-10
+---
+import QualityControlDemo from '../../../components/demos/preproc/QualityControlDemo.tsx';
+
+<TLDR>
+Every dataset contains some runs that should not be analyzed as they are: large head movements,
+spikes, signal dropout, wrong slice prescription, a participant asleep. Quality control finds them
+by **looking at images** and at a few **summary measures**: temporal SNR (tSNR), framewise displacement
+(FD), DVARS, and the **carpet plot**, which shows every voxel's time series at once and makes motion,
+breathing and scanner artifacts visible <Cite id="power2017" />. Tools such as **MRIQC** compute these
+measures for whole datasets <Cite id="esteban2017" />, and fMRIPrep reports show whether each
+preprocessing step worked <Cite id="esteban2019" />. Decide the exclusion criteria before looking at
+the results, apply them blind to condition and group, and report them.
+</TLDR>
+
+## Intuition
+
+### What can go wrong
+
+fMRI data fail in recurring ways. **Head motion** changes the signal in ways that realignment cannot
+fully undo (see [head motion correction](../motion-correction/)). **Scanner problems**, such as RF
+spikes, gradient instabilities or a failing coil element, produce stripes, bright volumes or slow
+drifts. **Acquisition errors** cut off part of the brain, use the wrong protocol or lose the
+physiological recordings. **Physiology** varies: deep breaths, yawns and changes in arousal produce
+widespread signal changes. **Processing failures** misregister the functional and anatomical images or
+misplace the brain mask. Each needs a different check.
+
+### Summary measures
+
+- **Temporal SNR**: the mean of each voxel's time series divided by its standard deviation. It
+  summarizes all noise sources at once; values far below those of comparable data from the same protocol
+  signal a problem (see [EPI parameters](../../design-acquisition/epi-parameters/)).
+- **Framewise displacement (FD)**: how far the head moved from one volume to the next, computed from
+  the realignment parameters, in millimetres <Cite id="power2012" />.
+- **DVARS**: the root mean square, over voxels, of the change in signal from one volume to the next.
+  It responds to anything that changes the whole image at once: motion, spikes, breathing.
+- **Image measures** computed by MRIQC: ghosting, smoothness, the fraction of outlier voxels per
+  volume, and many more <Cite id="esteban2017" />.
+
+### The carpet plot
+
+A carpet plot (or "grayplot") draws each voxel's time series as a row of grey levels, after z-scoring,
+with rows grouped by tissue and the motion traces aligned above <Cite id="power2017" />. Most noise is
+spatially shared, so artifacts show up as **vertical bands**: motion produces bands across most voxels
+that may persist for several seconds; a deep breath produces a dip in grey matter some seconds later;
+an RF spike produces a single bright, striped column; drift produces a slow change in brightness from
+left to right. Clean data look like uniform texture.
+
+<Demo title="Reading a carpet plot" caption="Turn on each artifact and see its signature: movements give dark bands across all tissues that last several seconds, aligned with FD peaks; deep breaths give delayed grey-matter dips without any FD peak; the RF spike is a single striped column with a DVARS peak but no FD; strong drift brightens or darkens rows slowly across the run. Switch to the denoised data: drift and much of the motion-related variance are removed and temporal SNR rises, but not everything goes. The signal drop after the largest movement outlasts the censored volume, the RF spike remains because FD does not flag it (DVARS does), and the breathing dips remain because nothing in the motion regressors describes them.">
+  <QualityControlDemo client:visible />
+</Demo>
+
+### When to look
+
+Quality control happens at several points: **at the scanner** (check each run, re-acquire if
+needed), **on the raw data** (MRIQC: motion, artifacts, coverage), **after preprocessing**
+(fMRIPrep reports: brain mask, registration, distortion correction, carpet plots and confounds), and
+**on first-level results** (implausible activation maps, such as rings at the brain edge, often reveal
+motion or registration problems). Each catches problems the others miss.
+
+<TheMath>
+**Temporal SNR.** For voxel $v$ with series $y_v(t)$, $t = 1, \dots, T$,
+
+$$
+\mathrm{tSNR}_v = \frac{\bar{y}_v}{\hat{\sigma}_v}, \qquad \hat{\sigma}_v^2 = \frac{1}{T - 1}\sum_t \big(y_v(t) - \bar{y}_v\big)^2 ,
+$$
+
+usually computed after removing a linear or polynomial trend, so that drift does not dominate.
+
+**Framewise displacement** <Cite id="power2012" />, from the six realignment parameters (translations
+$d_x, d_y, d_z$ in mm, rotations $\alpha, \beta, \gamma$ in radians):
+
+$$
+\mathrm{FD}_t = |\Delta d_{x,t}| + |\Delta d_{y,t}| + |\Delta d_{z,t}| + r\,\big(|\Delta\alpha_t| + |\Delta\beta_t| + |\Delta\gamma_t|\big),
+$$
+
+with $\Delta d_t = d_t - d_{t-1}$ and $r = 50$ mm, the approximate radius of the head, so that rotations
+become displacements at the brain's surface. Jenkinson's alternative uses the root mean square
+displacement over a sphere and gives values about half as large <Cite id="jenkinson2002,yan2013" />;
+always report which one was used.
+
+**DVARS**, over $V$ voxels:
+
+$$
+\mathrm{DVARS}_t = \sqrt{\frac{1}{V}\sum_v \big(y_v(t) - y_v(t-1)\big)^2 } ,
+$$
+
+often expressed in percent of the mean signal, or standardized by its expected value under
+stationarity <Cite id="afyouni2018" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="power2017" title="One plot to see fMRI data quality">
+
+#### The study
+
+Power described a simple display: the time series of all grey-matter, white-matter and CSF voxels as
+an image, aligned with framewise displacement, DVARS and physiological recordings. He made it for
+scans from several public datasets, before and after common denoising steps.
+
+#### What they found
+
+The plot made different kinds of signal variance immediately recognizable: thermal noise as fine
+texture, motion as abrupt bands across the brain, often followed by prolonged signal changes, and
+breathing-related signals as widespread, delayed changes, sometimes without any measured head
+motion. It also showed what each denoising step removed, and what remained.
+
+#### Why it matters for this method
+
+The carpet plot is now part of MRIQC and fMRIPrep reports <Cite id="esteban2017,esteban2019" />. It
+replaced the habit of judging data from a few summary numbers: two runs with the same mean FD can look
+very different, and some artifacts never appear in the motion traces.
+
+</ClassicResult>
+
+<Choosing>
+- **Run MRIQC on raw data** for every dataset, and look at the group report to find outlying runs,
+  then at their individual reports <Cite id="esteban2017" />.
+- **Read the fMRIPrep report** for every participant: brain mask, registration to the anatomical image,
+  distortion correction, carpet plot and confounds <Cite id="esteban2019" />.
+- **Decide exclusion criteria in advance** (in a preregistration or lab protocol), based on FD and
+  data remaining after censoring, and apply them before seeing the results.
+- **Look at the images.** No summary measure catches a misplaced field of view or a coil failure as
+  reliably as a quick look at the mean image and a movie of the run.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Motion exclusion (task)** | Mean FD above 0.5 mm, or a large fraction of volumes above 0.9 mm | Stricter criteria lose more participants, often non-randomly (children, patients). |
+| **Motion exclusion (resting state)** | Mean FD above 0.2–0.3 mm, or fewer than 5 minutes left after censoring | Connectivity is much more sensitive to motion than task activation <Cite id="power2012,satterthwaite2012" />. |
+| **tSNR check** | Compare against the protocol's typical values; inspect runs far below | Absolute thresholds depend on voxel size, field strength and coil. |
+| **Visual inspection** | Mean image, carpet plot and registration for every run | Takes time, but catches failures that metrics miss. |
+| **Group differences in motion** | Test and report them; include mean FD as a covariate | Motion differs between groups (children, patients) and can masquerade as effects <Cite id="vandijk2012" />. |
+</Decisions>
+
+<Pitfalls>
+- **Deciding exclusions after seeing the results**, or differently for different groups.
+- **Using mean FD alone.** A run with one large jump and a run with constant small movements have
+  similar means and very different problems.
+- **Comparing FD values computed differently.** Power and Jenkinson FD differ by about a factor of
+  two <Cite id="yan2013" />.
+- **Excluding participants until groups differ in other ways.** Motion correlates with age, symptoms
+  and task performance; heavy exclusion can bias the sample.
+- **Ignoring physiological artifacts** because the motion traces look clean.
+- **Not looking at the first-level maps.** Rings of activation at the brain edge or in the ventricles
+  signal motion or registration problems.
+</Pitfalls>
+
+<Reporting>
+Report the quality-control procedure (tools and versions, such as MRIQC and fMRIPrep, and whether
+reports were inspected visually), the motion measure (Power or Jenkinson FD) and the thresholds, the
+exclusion criteria and whether they were set in advance, the number of runs and participants excluded
+and why, and motion summaries (mean FD per group, with a test of group differences).
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+import nibabel as nib
+from nilearn import image, masking
+
+# Summary measures from fMRIPrep outputs for one run
+prefix = "sub-01_task-rest_run-1"
+bold = nib.load(f"{prefix}_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz")
+mask = nib.load(f"{prefix}_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz")
+conf = pd.read_csv(f"{prefix}_desc-confounds_timeseries.tsv", sep="\t")
+
+# Temporal SNR after removing a linear trend
+data = masking.apply_mask(bold, mask)            # time x voxels
+t = np.arange(data.shape[0])
+X = np.column_stack([np.ones_like(t), t])
+resid = data - X @ np.linalg.lstsq(X, data, rcond=None)[0]
+tsnr = data.mean(0) / resid.std(0, ddof=1)
+print(f"median tSNR in the brain: {np.median(tsnr):.1f}")
+
+# Motion: fMRIPrep's framewise_displacement is Power's FD
+fd = conf["framewise_displacement"].fillna(0).to_numpy()
+print(f"mean FD {fd.mean():.3f} mm, volumes above 0.5 mm: {(fd > 0.5).sum()} of {fd.size}")
+
+# A pre-registered exclusion rule
+exclude = fd.mean() > 0.5 or (fd > 0.9).mean() > 0.2
+print("exclude run" if exclude else "keep run")
+
+# Carpet plot with nilearn
+from nilearn.plotting import plot_carpet
+display = plot_carpet(bold, mask_img=mask, t_r=bold.header.get_zooms()[3])
+display.savefig(f"{prefix}_carpet.png")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['power2017', 'esteban2017', 'power2012', 'esteban2019', 'satterthwaite2012', 'vandijk2012', 'yan2013', 'afyouni2018']}
+  notes={{
+    power2017: 'The classic result above: the carpet plot as a way to see fMRI data quality.',
+    esteban2017: 'MRIQC: image quality measures, reports and automatic classification.',
+    power2012: 'Framewise displacement, DVARS, and how motion biases functional connectivity.',
+    esteban2019: 'fMRIPrep and its visual reports.',
+    satterthwaite2012: 'Motion effects across connectivity measures in a large developmental sample.',
+    vandijk2012: 'How head motion biases connectivity between individuals and groups.',
+    yan2013: 'Comparison of FD definitions and regional effects of motion.',
+    afyouni2018: 'Standardized DVARS and its statistical interpretation.',
+  }}
+/>

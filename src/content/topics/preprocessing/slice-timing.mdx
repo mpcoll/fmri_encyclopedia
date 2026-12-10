@@ -1,0 +1,191 @@
+---
+description: Slices of a volume are acquired at different times - how slice-timing correction interpolates them to a common time, when it matters (event-related designs, long TRs), when it does not (short multiband TRs), and the alternatives.
+status: draft
+updated: 2026-12-10
+---
+import SliceTimingDemo from '../../../components/demos/preproc/SliceTimingDemo.tsx';
+
+<TLDR>
+In 2D EPI each slice is excited and read at a different moment within the TR, so the top slice of a
+volume can be sampled up to a full TR later than the bottom one. A model that assumes all slices were
+acquired at once is then misaligned for most of the brain. **Slice-timing correction** shifts each
+slice's time series to a common reference time by interpolation <Cite id="sladky2011" />. It helps most
+for **event-related designs with long TRs**, and little for block designs or short TRs. It cannot
+recover information lost to undersampling, it spreads motion spikes into neighbouring volumes, and it
+interacts with motion correction <Cite id="parker2017" />. Modern pipelines (fMRIPrep) apply it when
+slice times are known; including a temporal derivative in the model is an alternative.
+</TLDR>
+
+## Intuition
+
+### Why slices have different times
+
+A 2D EPI volume is acquired one slice (or, with multiband, one group of slices) at a time. With 36
+slices and a TR of 2 s, each slice takes about 55 ms, so the last slice is acquired almost 2 s after the
+first. The order varies: **ascending** or **descending** (bottom to top or top to bottom),
+**interleaved** (odd then even slices, so that neighbours are acquired half a TR apart), and
+**multiband**, where several distant slices are acquired simultaneously and the TR is short
+(see [acceleration](../../design-acquisition/acceleration/)). The slice times are stored in the BIDS
+sidecar as `SliceTiming`.
+
+### What goes wrong without correction
+
+The GLM compares each voxel's time series with a predicted response sampled at the scan times. If the
+prediction assumes the middle of the TR but a slice was acquired 0.9 s later, the data and model are
+offset by 0.9 s. For a slow block design, this barely matters; for a brief event, whose response rises
+and falls within a few seconds, the mismatch reduces the explained variance and biases amplitude
+estimates <Cite id="sladky2011" />. The effect differs from slice to slice, so it can also produce
+spurious differences between regions.
+
+### How correction works
+
+Slice-timing correction treats each voxel's series as samples of a continuous signal and resamples it
+at the reference time, usually by band-limited (sinc or Fourier) interpolation. This is exact only if
+the signal contains no frequencies above the Nyquist frequency $1/(2\,\mathrm{TR})$. The hemodynamic
+response is smooth, but at long TRs it is undersampled, and interpolation cannot recover what was
+never measured <Cite id="parker2017" />.
+
+<Demo title="Slices acquired at different times" caption="Left: when each of 36 slices is acquired within the TR, and the reference time. Right: how much of the response a model at the reference time explains, slice by slice. With ascending acquisition and an event-related design, slices far from the reference lose a substantial share; correction recovers most of it at TR 2 s, less at TR 3 s. Switch to blocks: the loss nearly disappears. Choose multiband with a short TR: slice offsets shrink and correction matters little. Add a motion spike and show the corrected samples: interpolation spreads the spike into neighbouring volumes.">
+  <SliceTimingDemo client:visible />
+</Demo>
+
+### Alternatives
+
+- **Temporal derivative.** Adding the derivative of the HRF regressor lets the model absorb small
+  timing shifts (up to about ±1 s) in each voxel, whatever their cause: slice timing or differences in
+  hemodynamic latency. It costs one regressor per condition, and the amplitude is then shared between
+  two parameters (see [modelling the HRF](../../analysis/hrf-modeling/)).
+- **Slice-specific models.** Some packages sample the predicted response at each slice's own time
+  instead of shifting the data (FSL's slice-timing option in the model, or setting the
+  microtime onset in SPM).
+- **Short TRs.** With multiband TRs below about 1 s, offsets are small and correction is often
+  omitted.
+
+### Order with motion correction
+
+Slice timing and motion interact: when the head moves, a voxel's data come from different slices, with
+different acquisition times, at different moments. Neither order is exact. Correcting slice timing first
+assumes no motion; realigning first mixes slices with different times. Pipelines differ (fMRIPrep
+corrects slice timing after estimating, but before applying, head motion), and with little motion the
+order matters little <Cite id="parker2017" /> (see [order of operations](../pipeline-order/)).
+
+<TheMath>
+**Slice offset.** Slice $s$ is acquired at time $t_s$ within each TR. With a reference time
+$t_\mathrm{ref}$, its samples are delayed by $\delta_s = t_s - t_\mathrm{ref}$ relative to the model.
+For ascending acquisition of $N$ slices, $t_s = s\,\mathrm{TR}/N$.
+
+**Interpolation.** Shifting a series $y[k]$ (sampled every TR) by a fraction $\delta = \delta_s /
+\mathrm{TR}$ of a sample uses its discrete Fourier transform $Y[m]$:
+
+$$
+\tilde{y}[k] = \frac{1}{K} \sum_{m} Y[m]\, e^{\,2\pi i\, m\,(k + \delta)/K} ,
+$$
+
+which is exact for signals band-limited below $1/(2\,\mathrm{TR})$. Real implementations pad the series
+to reduce wrap-around at the ends.
+
+**Derivative alternative.** For a small shift $\delta$, $h(t - \delta) \approx h(t) - \delta\,h'(t)$,
+so a model with regressors $x(t)$ and $x'(t)$ fits a shifted response with
+$\beta_1 \approx \beta$ and $\beta_2 \approx -\beta\delta$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="sladky2011" title="Slice timing matters, depending on TR and design">
+
+#### The study
+
+Sladky and colleagues simulated fMRI data for different paradigms and acquisition parameters, with
+realistic noise and spatial smoothing, and compared analyses with and without slice-timing correction.
+They confirmed the simulations with empirical datasets.
+
+#### What they found
+
+Depending on TR and design, slice-timing effects significantly impaired the detection of activation,
+mostly for event-related designs and longer TRs. Slice-timing correction compensated for these effects
+and made the analysis more robust, including when the data were smoothed.
+
+#### Why it matters for this method
+
+The study settled a long debate in favour of including slice-timing correction for 2D EPI with
+conventional TRs. Later work showed that the benefit depends on the interpolation method and
+interacts with motion and interleaved acquisition <Cite id="parker2017" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Event-related design, TR of 1.5 s or more**: apply slice-timing correction, or include a temporal
+  derivative.
+- **Block design**: correction is optional; the slow response makes small offsets irrelevant.
+- **Multiband with TR below about 1 s**: usually skip it; offsets are a fraction of a second.
+- **3D acquisitions** (3D EPI, segmented sequences): all slices share the same time; do not apply it.
+- **Unknown slice timing**: do not guess; use a temporal derivative instead.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Apply it?** | Yes for 2D EPI with TR ≥ 1.5 s and event-related designs | Spreads spikes; small gains for blocks and short TRs. |
+| **Reference time** | Middle of the TR (fMRIPrep default) | Model event onsets must refer to the same time (shift by TR/2 if the reference is the middle). |
+| **Interpolation** | Band-limited (Fourier, sinc) or cubic | Linear interpolation attenuates the signal. |
+| **Slice times** | From the BIDS `SliceTiming` field written by dcm2niix | Assumed orders are often wrong for interleaved and multiband sequences. |
+| **Alternative** | Temporal derivative in the GLM | One more regressor per condition. |
+</Decisions>
+
+<Pitfalls>
+- **Wrong slice order.** Siemens interleaved sequences start with slice 2 when the number of slices is
+  even; multiband orders are vendor-specific. Use the recorded slice times.
+- **Mismatched reference time.** If the data are shifted to the middle of the TR, the model's frame
+  times must refer to the same moment (Nilearn: `slice_time_ref=0.5`).
+- **Correcting 3D acquisitions**, or data already corrected by the scanner.
+- **Ignoring the interaction with spikes.** Interpolation spreads a single bad volume; censoring after
+  correction should also exclude its neighbours.
+- **Expecting full recovery at long TRs.** Interpolation cannot restore undersampled responses.
+</Pitfalls>
+
+<Reporting>
+Report whether slice-timing correction was applied, the software, the slice order and source of the
+slice times (for example the `SliceTiming` field), the reference slice or time, the interpolation
+method, and whether the model's frame times were matched to the reference.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import json
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import FirstLevelModel
+
+# Slice times from the BIDS sidecar (written by dcm2niix)
+meta = json.load(open("sub-01_task-faces_run-1_bold.json"))
+tr = meta["RepetitionTime"]
+slice_times = np.array(meta["SliceTiming"])
+print(f"{slice_times.size} slices, acquired over {slice_times.max():.2f} s of a {tr} s TR")
+print("acquisition order (first 8 slices):", np.argsort(slice_times)[:8])
+
+# fMRIPrep shifts each slice to the middle of the acquisition window by default.
+# The GLM must then sample the model at the same time: slice_time_ref=0.5 (fraction of TR).
+events = pd.read_csv("sub-01_task-faces_run-1_events.tsv", sep="\t")
+model = FirstLevelModel(t_r=tr, slice_time_ref=0.5, hrf_model="glover", high_pass=1 / 128)
+model.fit("sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz", events=events)
+
+# Without slice-timing correction, a temporal derivative absorbs offsets of about +-1 s instead
+model_deriv = FirstLevelModel(t_r=tr, slice_time_ref=0.5, hrf_model="glover + derivative")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['sladky2011', 'parker2017', 'esteban2019', 'li2016']}
+  notes={{
+    sladky2011: 'The classic result above: when slice-timing effects matter and how correction helps.',
+    parker2017: 'Interpolation methods for slice-timing correction and their interaction with motion and interleaving.',
+    esteban2019: 'fMRIPrep, which applies slice-timing correction when slice times are available.',
+    li2016: 'dcm2niix, which writes the SliceTiming field from the DICOM headers.',
+  }}
+/>

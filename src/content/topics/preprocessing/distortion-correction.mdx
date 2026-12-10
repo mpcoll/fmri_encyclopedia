@@ -1,0 +1,203 @@
+---
+description: Correcting EPI susceptibility distortion in preprocessing - with a field map, a reverse phase-encoding pair, or fieldmap-less methods - how each is applied, how to check the result, and what it cannot fix.
+status: draft
+updated: 2026-12-10
+---
+import DistortionCorrectionDemo from '../../../components/demos/preproc/DistortionCorrectionDemo.tsx';
+
+<TLDR>
+EPI images are stretched or compressed along the phase-encoding axis near air–tissue interfaces, by
+up to a centimetre at 3 T in orbitofrontal and inferior temporal cortex. Uncorrected, they do not match
+the anatomical image, so activations are mislocalized and group overlap suffers <Cite id="cusack2003" />.
+**Susceptibility distortion correction (SDC)** estimates the displacement field and unwarps the
+images, using a **field map** <Cite id="jezzard1995,hutton2002" />, a **reverse phase-encoding pair**
+(TOPUP) <Cite id="andersson2003" />, or, when neither was acquired, a **fieldmap-less** estimate from
+registration to the anatomical image <Cite id="montez2023" />. fMRIPrep (SDCflows) chooses the method
+from the BIDS metadata <Cite id="esteban2019" />. Correction fixes geometry, not signal lost to
+dropout, and a wrong polarity doubles the distortion instead of removing it: always check the result
+against the anatomy.
+</TLDR>
+
+## Intuition
+
+### From field to displacement
+
+An off-resonance frequency $\Delta f$ at a voxel shifts its signal along the phase-encoding axis by
+$\Delta f \times T_\mathrm{ro}$ voxels, where $T_\mathrm{ro}$ is the total readout time (see
+[k-space and EPI](../../foundations/kspace-epi/) and [field maps](../../design-acquisition/field-maps/)).
+With the field and the readout time known, each voxel's displacement is known, and correction resamples
+the image at the displaced positions, adjusting intensities by the local stretching or compression (the
+Jacobian). The sign of the displacement depends on the direction in which k-space was traversed
+(`PhaseEncodingDirection`: j or j−).
+
+### Three ways to get the field
+
+- **Field map** (phase difference or direct field map): measured in a separate acquisition, converted
+  to Hz, registered to the EPI and scaled by its readout time <Cite id="jezzard1995,hutton2002" />.
+- **Reverse phase-encoding pair**: two short EPI series with opposite polarities; the field is
+  estimated as the one that makes them agree after unwarping, and both can be combined to restore
+  compressed regions <Cite id="andersson2003" />.
+- **Fieldmap-less**: the EPI is registered nonlinearly to the T1-weighted image (or a synthetic EPI-like
+  image built from it), with displacements constrained to the phase-encoding axis and a prior on their
+  typical size <Cite id="montez2023" />. It needs no extra scan but is less accurate where EPI and T1w
+  contrasts differ.
+
+<Demo title="Correcting the same distorted image four ways" caption="The red outline comes from the undistorted anatomy. Uncorrected, the frontal region near the sinuses is displaced and piled up. The field map and the reverse phase-encoding pair bring the EPI back onto the outline; the pair also does slightly better in compressed regions. The fieldmap-less estimate corrects part of the distortion. With the wrong polarity, the field map doubles the distortion instead of removing it. Lengthen the readout: displacements grow in proportion. None of the methods recovers the signal lost to dropout.">
+  <DistortionCorrectionDemo client:visible />
+</Demo>
+
+### Applying it in a pipeline
+
+The displacement field is combined with the realignment and normalization transforms so that each
+volume is resampled once. For this, the field must be in register with the functional data: field maps
+are registered to the EPI reference using their magnitude image; TOPUP fields are estimated from EPI
+images and are already in the right space. When the head moves, the true field moves and changes with
+it, so a single field map is an approximation; this matters mostly for participants who moved a lot
+<Cite id="hutton2002" />.
+
+### Checking the result
+
+Look at the fMRIPrep report, which overlays the corrected and uncorrected EPI on the anatomical image.
+The frontal pole, orbitofrontal cortex and temporal poles should follow the anatomy; the brain outline
+should not be stretched beyond the skull or squeezed. A corrected image that looks worse than the
+uncorrected one usually means a wrong polarity, readout time or field-map scaling.
+
+<TheMath>
+**Displacement.** With field map $\Delta f(\mathbf{r})$ (Hz) and total readout time $T_\mathrm{ro}$ (s),
+the displacement along the phase-encoding axis is
+
+$$
+u(\mathbf{r}) = s\, \Delta f(\mathbf{r})\, T_\mathrm{ro} \quad \text{voxels}, \qquad s = \pm 1 \text{ (phase-encoding polarity)} .
+$$
+
+**Unwarping.** The corrected image is
+
+$$
+I(\mathbf{r}) = I_d\big(\mathbf{r} + u(\mathbf{r})\,\hat{\mathbf{e}}_{PE}\big) \left(1 + \frac{\partial u}{\partial y_{PE}}\right) ,
+$$
+
+where the second factor (the Jacobian) undoes the intensity pile-up in compressed regions. Where the
+mapping folds several locations onto one ($1 + \partial u / \partial y < 0$ in the acquired image), the
+information is lost.
+
+**Fieldmap-less estimation.** A field $\Delta f$ is sought that minimizes a similarity cost between
+the unwarped EPI and the anatomical (or synthetic) reference, plus a regularization term, with
+displacements restricted to the phase-encoding axis. fMRIPrep's SyN-SDC uses an average field map as
+a prior for the deformation.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="cusack2003" title="Undistorting improves localization and power">
+
+#### The study
+
+Cusack, Brett and Osswald ran five experiments at 3 T to evaluate field-map undistortion of EPI: the
+match between undistorted EPI and the true brain shape, the effect of head movement on the field map,
+how much nonlinear warping normalization then needed, and the effect on group statistics in motor and
+auditory tasks.
+
+#### What they found
+
+After undistortion, the EPI matched the brain's shape better, and normalization needed less nonlinear
+warping, especially along the phase-encoding axis. Undistortion before normalization increased the
+statistical power of group analyses, because activations of different participants overlapped more. The
+regions most affected were predictable from the field.
+
+#### Why it matters for this method
+
+Nonlinear normalization does not substitute for distortion correction: it cannot tell distortion from
+anatomy, and it does not know the direction of the displacement. Correcting distortion improves both
+localization and sensitivity, which is why it is part of every modern pipeline.
+
+</ClassicResult>
+
+<Choosing>
+- **Reverse phase-encoding pair** (spin-echo EPI, TOPUP): the default when acquired; robust and
+  handles compressed regions best <Cite id="andersson2003" />.
+- **Field map**: equally valid when acquired with the same shim; needs correct ΔTE and unwrapping
+  <Cite id="hutton2002" />.
+- **Fieldmap-less** (fMRIPrep `--use-syn-sdc`, Synth): when nothing else was acquired; check the
+  results carefully <Cite id="montez2023" />.
+- **No correction**: only for analyses insensitive to local geometry, and say so.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Method** | Whatever was acquired: pair (TOPUP) or field map, via fMRIPrep/SDCflows | Fieldmap-less only as a fallback. |
+| **Metadata** | `PhaseEncodingDirection`, `TotalReadoutTime` and `IntendedFor` or `B0FieldIdentifier` in the sidecars | Missing metadata means the field map is silently ignored. |
+| **Resampling** | Single interpolation combining all transforms | Separate steps add smoothing. |
+| **Check** | Report overlays of frontal and temporal regions for every participant | Takes a few minutes per participant. |
+| **Dropout regions** | Mask or report them; correction does not restore signal | Analyses of orbitofrontal cortex need acquisition fixes. |
+</Decisions>
+
+<Pitfalls>
+- **Wrong polarity or readout time.** Distortion is doubled or under-corrected. Compare corrected
+  and uncorrected images with the anatomy.
+- **Field maps not linked to the runs.** Without `IntendedFor` (or `B0FieldIdentifier`), fMRIPrep
+  skips correction without error.
+- **Re-shimming or repositioning between the field map and the runs.**
+- **Expecting normalization to fix distortion.** Nonlinear registration to a template does not
+  correct it <Cite id="cusack2003" />.
+- **Expecting dropout to be recovered.** Missing signal stays missing.
+- **Applying a field map acquired for one phase-encoding direction to runs with another** without
+  changing the sign.
+</Pitfalls>
+
+<Reporting>
+Report the distortion correction method (field map type and parameters, reverse phase-encoding pair
+with number of volumes, or fieldmap-less method), the software (for example SDCflows within fMRIPrep,
+TOPUP, FUGUE), the phase-encoding direction and total readout time of the functional runs, and how
+results were checked. If no correction was applied, say so and why.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import json
+from pathlib import Path
+
+# Check that every BOLD run has distortion-correction metadata and a linked field map (BIDS).
+bids = Path("bids")
+fmaps = {}
+for side in bids.glob("sub-01/fmap/*.json"):
+    meta = json.load(open(side))
+    for target in meta.get("IntendedFor", []):
+        fmaps.setdefault(Path(target).name, []).append(side.name)
+    if "B0FieldIdentifier" in meta:
+        fmaps.setdefault(meta["B0FieldIdentifier"], []).append(side.name)
+
+for side in sorted(bids.glob("sub-01/func/*_bold.json")):
+    meta = json.load(open(side))
+    run = side.name.replace(".json", ".nii.gz")
+    linked = fmaps.get(run, []) + fmaps.get(meta.get("B0FieldSource", ""), [])
+    print(run)
+    print("   PhaseEncodingDirection:", meta.get("PhaseEncodingDirection", "MISSING"),
+          "| TotalReadoutTime:", meta.get("TotalReadoutTime", "MISSING"))
+    print("   field maps:", linked or "NONE - fMRIPrep will skip SDC (or use --use-syn-sdc)")
+```
+
+```bash
+# fMRIPrep applies SDC automatically when field maps are linked;
+# without field maps, request the fieldmap-less estimate explicitly
+fmriprep bids/ derivatives/ participant --participant-label 01 --use-syn-sdc warn
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['cusack2003', 'jezzard1995', 'hutton2002', 'andersson2003', 'montez2023', 'esteban2019']}
+  notes={{
+    cusack2003: 'The classic result above: undistortion improves shape, normalization and group power.',
+    jezzard1995: 'Field-map-based correction of EPI distortion.',
+    hutton2002: 'Field maps for fMRI, including the interaction with head motion.',
+    andersson2003: 'Reverse phase-encoding pairs (TOPUP).',
+    montez2023: 'Fieldmap-less correction with synthetic images (Synth), compared with field maps.',
+    esteban2019: 'fMRIPrep, whose SDCflows module selects and applies the correction.',
+  }}
+/>
