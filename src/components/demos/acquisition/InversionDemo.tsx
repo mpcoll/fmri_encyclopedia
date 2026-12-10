@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { Checkbox, LinePlot, Segmented, Slider } from '../ui';
 import ImageView from '../ImageView';
-import { brainPhantom, renderPhantom, LABEL } from '../../../lib/fmri/image';
+import { brainPhantom, renderPhantom, LABEL, sliceFractions } from '../../../lib/fmri/image';
 
 const N = 96;
 const T1 = {
@@ -71,12 +71,15 @@ export default function InversionDemo() {
   const wmV = view === 'mprage' ? mpr('wm') : uni('wm');
   const gmV = view === 'mprage' ? mpr('gm') : uni('gm');
   const contrast = wmV - gmV;
+  // Nearly pure white-matter pixels only, so that the variation reflects the bias field, not partial volume.
+  const wmFrac = sliceFractions(N).wm;
   const wmVals: number[] = [];
   lab.forEach((l, i) => {
-    if (l === LABEL.wm) wmVals.push(img[i]);
+    if (l === LABEL.wm && wmFrac[i] > 0.9) wmVals.push(img[i]);
   });
   const mean = wmVals.reduce((a, v) => a + v, 0) / wmVals.length;
-  const cv = Math.sqrt(wmVals.reduce((a, v) => a + (v - mean) ** 2, 0) / wmVals.length) / Math.abs(mean);
+  // Spread of white matter relative to the grey–white difference: what makes segmentation hard.
+  const cv = Math.sqrt(wmVals.reduce((a, v) => a + (v - mean) ** 2, 0) / wmVals.length) / Math.max(1e-9, Math.abs(contrast));
 
   return (
     <div>
@@ -135,7 +138,7 @@ export default function InversionDemo() {
           white − grey signal difference <b>{contrast.toFixed(3)}</b>
         </span>
         <span>
-          white-matter intensity variation <b>{Math.round(100 * cv)} %</b>
+          white-matter spread / grey–white difference <b>{Math.round(100 * cv)} %</b>
         </span>
         <span>
           nulled at TI ≈ <b>{nullTi('wm')}</b> (WM), <b>{nullTi('gm')}</b> (GM), <b>{nullTi('csf') || '> 2000'}</b> (CSF) ms
@@ -145,7 +148,7 @@ export default function InversionDemo() {
         A simplified model: inversion every {TR_INV} ms, and the {TRAIN}-ms readout train treated as resetting the magnetization, after
         which it recovers until the next inversion. The MPRAGE image is the magnitude at TI; MP2RAGE combines two signed images so that
         proton density and receive bias cancel. Real sequences differ in their details. The
-        signal difference is in units of M0 for MPRAGE and on the [−0.5, 0.5] scale of the uniform image for MP2RAGE.
+        signal difference is in units of M0 for MPRAGE and on the [−0.5, 0.5] scale of the uniform image for MP2RAGE. The spread is the standard deviation across nearly pure white-matter pixels divided by the white − grey difference: the larger it is, the harder it is to separate the tissues.
       </p>
     </div>
   );

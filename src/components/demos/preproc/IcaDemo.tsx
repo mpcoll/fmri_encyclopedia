@@ -170,7 +170,7 @@ export default function IcaDemo() {
         </span>
       </div>
       <p className="demo-note">
-        A simulated 400-s block-design run on a 2D phantom, written as eight known components plus unstructured noise; real ICA estimates the
+        A simulated 400-s block-design run on a real 2D brain slice (MNI152 template), written as eight known components plus unstructured noise; real ICA estimates the
         components and does not separate them this cleanly. Motion r is the largest absolute correlation with the realignment parameters and
         their expansions; HFC is the frequency, as a fraction of the range from 0.01 Hz to Nyquist, below which half the power lies; edge and
         CSF are the fractions of the map at the brain edge and in deep CSF. Non-aggressive removal fits all components together and subtracts

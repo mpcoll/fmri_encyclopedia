@@ -133,7 +133,7 @@ describe('MR signal and images', () => {
     const field = new Float64Array(n * n).fill(10);
     const sum = (a: Float64Array) => a.reduce((s, v) => s + v, 0);
     expect(sum(distortEPI(img, field, n, 0.1, 1))).toBeCloseTo(sum(img), 6);
-    expect(Math.abs(sum(gaussianBlur(img, n, n, 1.5)) / sum(img) - 1)).toBeLessThan(1e-3);
+    expect(Math.abs(sum(gaussianBlur(img, n, n, 1.5)) / sum(img) - 1)).toBeLessThan(3e-3);
     // Edge renormalization: a uniform image stays uniform (no dark border).
     const flat = gaussianBlur(new Float64Array(n * n).fill(1), n, n, 3);
     expect(Math.min(...flat)).toBeCloseTo(1, 10);

@@ -1,43 +1,95 @@
 /**
- * Synthetic 2D images for the MR demos: an axial brain-like phantom with tissue labels,
+ * 2D images for the MR demos: a real axial brain slice (MNI152 template) with tissue labels and fractions,
  * a susceptibility field map, a simplified EPI distortion model, and blurring/sampling
  * helpers. Images are N × N, row-major, row 0 = anterior (top of the display).
  */
 import type { Tissue } from './mr';
+import { MNI_SLICE } from './data/mni-slice';
 
 export const LABEL = { background: 0, csf: 1, gm: 2, wm: 3 } as const;
 
-/** Axial slice phantom: CSF rim, folded cortex, white matter, ventricles and deep grey matter. */
-export function brainPhantom(n: number): Uint8Array {
-  const lab = new Uint8Array(n * n);
-  for (let iy = 0; iy < n; iy++) {
-    for (let ix = 0; ix < n; ix++) {
-      const x = ((ix + 0.5) / n) * 2 - 1;
-      const y = 1 - ((iy + 0.5) / n) * 2; // +1 = anterior
-      const rho = Math.hypot(x / 0.74, y / 0.92);
-      if (rho > 0.95) continue;
-      const th = Math.atan2(y, x);
-      let l: number = LABEL.wm;
-      const inner = 0.8 + 0.045 * Math.sin(9 * th) + 0.025 * Math.sin(17 * th + 1);
-      if (rho > 0.915) l = LABEL.csf;
-      else if (rho > inner) l = LABEL.gm;
-      // Interhemispheric fissure
-      if (Math.abs(x) < 0.018 && (y > 0.35 || y < -0.55)) l = LABEL.csf;
-      // Deep grey matter (thalamus/caudate)
-      for (const sx of [-1, 1]) {
-        if (Math.hypot((x - sx * 0.2) / 0.11, (y + 0.04) / 0.14) < 1) l = LABEL.gm;
-        // Lateral ventricles
-        if (Math.hypot((x - sx * 0.085) / 0.05, (y - 0.12) / 0.24) < 1) l = LABEL.csf;
+/** Tissue fractions of an n × n slice (each pixel's share of grey matter, white matter and CSF). */
+export interface Fractions {
+  gm: Float64Array;
+  wm: Float64Array;
+  csf: Float64Array;
+}
+
+const fractionCache = new Map<number, Fractions>();
+const labelFractions = new WeakMap<Uint8Array, Fractions>();
+
+function decode(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/**
+ * Tissue fractions of the real axial slice (MNI152 template, z = +12 mm, 210 mm field of view),
+ * area-averaged onto an n × n grid. Row 0 = anterior, column 0 = the participant's left.
+ */
+export function sliceFractions(n: number): Fractions {
+  const hit = fractionCache.get(n);
+  if (hit) return hit;
+  const N = MNI_SLICE.n;
+  const src = { gm: decode(MNI_SLICE.gm), wm: decode(MNI_SLICE.wm), csf: decode(MNI_SLICE.csf) };
+  const out: Fractions = { gm: new Float64Array(n * n), wm: new Float64Array(n * n), csf: new Float64Array(n * n) };
+  // Overlap of each source column/row [k, k+1) with each target pixel [i·N/n, (i+1)·N/n).
+  const weights = (): { j: number; k: number; w: number }[] => {
+    const list: { j: number; k: number; w: number }[] = [];
+    const step = N / n;
+    for (let j = 0; j < n; j++) {
+      const a = j * step;
+      const b = a + step;
+      for (let k = Math.floor(a); k < Math.min(N, Math.ceil(b)); k++) {
+        const w = Math.min(b, k + 1) - Math.max(a, k);
+        if (w > 0) list.push({ j, k, w: w / step });
       }
-      lab[iy * n + ix] = l;
     }
+    return list;
+  };
+  const W = weights();
+  for (const t of ['gm', 'wm', 'csf'] as const) {
+    const s = src[t];
+    const o = out[t];
+    for (const r of W) for (const c of W) o[r.j * n + c.j] += (r.w * c.w * s[r.k * N + c.k]) / 255;
   }
+  fractionCache.set(n, out);
+  return out;
+}
+
+/**
+ * Axial brain slice with tissue labels, from a real template (MNI152NLin2009cAsym; an average of
+ * 152 adult brains): each pixel takes its most abundant tissue, background where brain tissue covers
+ * less than half the pixel. The label map remembers its tissue fractions, so renderPhantom can draw
+ * partial-volume intensities.
+ */
+export function brainPhantom(n: number): Uint8Array {
+  const f = sliceFractions(n);
+  const lab = new Uint8Array(n * n);
+  for (let i = 0; i < n * n; i++) {
+    const g = f.gm[i];
+    const w = f.wm[i];
+    const c = f.csf[i];
+    if (g + w + c < 0.5) continue;
+    lab[i] = g >= w && g >= c ? LABEL.gm : w >= c ? LABEL.wm : LABEL.csf;
+  }
+  labelFractions.set(lab, f);
   return lab;
 }
 
-/** Image intensities from labels and a per-tissue signal value. */
+/**
+ * Image intensities from a per-tissue signal value. For a label map made by brainPhantom, each pixel
+ * mixes the tissue values by its tissue fractions (partial volume); otherwise each label takes its value.
+ */
 export function renderPhantom(lab: Uint8Array, values: { csf: number; gm: number; wm: number }): Float64Array {
   const out = new Float64Array(lab.length);
+  const f = labelFractions.get(lab);
+  if (f) {
+    for (let i = 0; i < lab.length; i++) out[i] = f.gm[i] * values.gm + f.wm[i] * values.wm + f.csf[i] * values.csf;
+    return out;
+  }
   for (let i = 0; i < lab.length; i++) {
     const l = lab[i];
     out[i] = l === LABEL.csf ? values.csf : l === LABEL.gm ? values.gm : l === LABEL.wm ? values.wm : 0;
@@ -78,15 +130,23 @@ export function fieldMap3T(n: number): Float64Array {
  */
 export function distortEPI(img: Float64Array, field: Float64Array, n: number, pxPerHz: number, direction: 1 | -1): Float64Array {
   const out = new Float64Array(n * n);
+  // Each source pixel spans [y − ½, y + ½]; its edges move by the displacement interpolated at the edge,
+  // and its signal is spread uniformly over the interval they land on (stretching dilutes, compression piles up).
+  const disp = (x: number, y: number) => direction * field[Math.min(n - 1, Math.max(0, y)) * n + x] * pxPerHz;
   for (let x = 0; x < n; x++) {
     for (let y = 0; y < n; y++) {
       const v = img[y * n + x];
       if (v === 0) continue;
-      const yy = y + direction * field[y * n + x] * pxPerHz;
-      const y0 = Math.floor(yy);
-      const a = yy - y0;
-      if (y0 >= 0 && y0 < n) out[y0 * n + x] += v * (1 - a);
-      if (y0 + 1 >= 0 && y0 + 1 < n) out[(y0 + 1) * n + x] += v * a;
+      const d = disp(x, y);
+      let a = y - 0.5 + 0.5 * (d + disp(x, y - 1));
+      let b = y + 0.5 + 0.5 * (d + disp(x, y + 1));
+      if (a > b) [a, b] = [b, a];
+      const len = Math.max(b - a, 1e-6);
+      // Target pixel k spans [k − ½, k + ½].
+      for (let k = Math.max(0, Math.floor(a + 0.5)); k <= Math.min(n - 1, Math.floor(b + 0.5)); k++) {
+        const w = Math.min(b, k + 0.5) - Math.max(a, k - 0.5);
+        if (w > 0) out[k * n + x] += (v * w) / len;
+      }
     }
   }
   return out;

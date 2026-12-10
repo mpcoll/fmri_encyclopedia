@@ -113,7 +113,7 @@ export default function QualityControlDemo() {
         </span>
       </div>
       <p className="demo-note">
-        A simulated 400-s run on a 2D phantom (in-plane translations only). Rows of the carpet are voxels, each z-scored, grouped by
+        A simulated 400-s run on a real 2D brain slice (MNI152 template) (in-plane translations only). Rows of the carpet are voxels, each z-scored, grouped by
         tissue; columns are volumes. Denoising here regresses out cosine drift, the translations with their derivatives and squares,
         and one regressor per volume with FD above {FD_THR} mm. Amplitudes are illustrative.
       </p>
