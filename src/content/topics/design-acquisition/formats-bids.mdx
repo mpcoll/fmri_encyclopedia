@@ -1,0 +1,147 @@
+---
+description: From scanner DICOMs to a BIDS dataset - what DICOM and NIfTI contain, converting with dcm2niix and HeuDiConv, naming files and writing sidecars, validating, defacing and sharing.
+status: draft
+updated: 2026-12-10
+---
+import BidsBuilderDemo from '../../../components/demos/acquisition/BidsBuilderDemo.tsx';
+
+<TLDR>
+Scanners export **DICOM**: one file per slice or volume, with hundreds of vendor-specific header fields.
+Analysis software expects **NIfTI**: one file per run, a simple header with the voxel-to-world
+transform, and the acquisition parameters in a separate JSON sidecar. **dcm2niix** does the conversion
+and writes the sidecars, extracting fields such as slice timing and phase-encoding direction that are
+easy to get wrong <Cite id="li2016" />. The **Brain Imaging Data Structure (BIDS)** fixes how the files
+are named and organized and which metadata they carry, so that pipelines such as fMRIPrep can run
+without configuration and datasets can be shared <Cite id="gorgolewski2016,esteban2019" />. Convert
+with a reproducible tool (HeuDiConv or dcm2bids), validate with the BIDS validator, and keep the
+original DICOMs.
+</TLDR>
+
+## From scanner to files
+
+### DICOM
+
+DICOM is the clinical imaging standard. A functional run arrives as hundreds or thousands of files,
+sometimes with all slices of a volume packed into one "mosaic" image (Siemens). The headers contain
+everything about the acquisition, but vendors store key information in different places, some of it in
+private fields: slice acquisition times, phase-encoding polarity, multiband factor, echo spacing.
+Getting these right matters for slice-timing and distortion correction <Cite id="li2016" />.
+
+### NIfTI
+
+NIfTI stores a 3D or 4D image in one file (`.nii`, usually compressed as `.nii.gz`) with a small header:
+dimensions, voxel sizes, data type and scaling, TR (in the fourth voxel size), and two affine transforms
+(**qform** and **sform**) that map voxel indices to millimetres in scanner (or template) space. Most of
+the acquisition detail is not in the header; dcm2niix writes it to a JSON sidecar with the same name.
+
+### BIDS
+
+BIDS is a set of conventions for a whole dataset <Cite id="gorgolewski2016" />:
+
+- **Folders**: `sub-<label>/[ses-<label>/]<datatype>/`, with datatypes such as `anat`, `func`, `fmap`,
+  `dwi`.
+- **File names**: key–value **entities** in a fixed order (`sub`, `ses`, `task`, `acq`, `dir`, `run`,
+  `echo`, …), then a **suffix** that says what the file is (`T1w`, `bold`, `events`, `epi`, …).
+- **Sidecars**: a JSON file next to each image with its metadata (for example `RepetitionTime`,
+  `SliceTiming`, `PhaseEncodingDirection`, `TotalReadoutTime`); metadata shared by many files can sit
+  higher in the hierarchy (the inheritance principle).
+- **Events**: one `_events.tsv` per functional run, with `onset` and `duration` in seconds from the
+  first volume, plus any other columns (`trial_type`, `response_time`).
+- **Dataset files**: `dataset_description.json`, `participants.tsv`, a README, and optionally
+  `derivatives/` for processed data.
+
+<Demo title="Build a BIDS filename" caption="Choose a data type and suffix and fill in the labels: the demo builds the path, the companion files and an example sidecar, and flags common mistakes. Try an underscore or a hyphen in a label, a functional file without a task, or a field map without a direction. Switch the field map to 'epi' to see how a reverse phase-encoding pair is linked to the runs it corrects.">
+  <BidsBuilderDemo client:visible />
+</Demo>
+
+## Converting and organizing
+
+1. **Export the DICOMs** from the scanner or the archive, and keep them; they are the raw data.
+2. **Convert with dcm2niix**, directly or through a tool that also organizes the output. HeuDiConv uses
+   a small Python heuristic that maps series descriptions to BIDS names; dcm2bids uses a JSON
+   configuration. Both make the conversion reproducible for every participant.
+3. **Add what the scanner does not know**: `TaskName` in functional sidecars, events files from the
+   stimulus logs, `IntendedFor` or `B0FieldIdentifier`/`B0FieldSource` linking field maps to runs (see
+   [field maps](../field-maps/)), physiological recordings (see
+   [physiological recordings](../physio-recording/)).
+4. **Validate** with the BIDS validator and fix every error; read the warnings.
+5. **Deface** anatomical images (for example with pydeface) before sharing, and remove identifying
+   information from sidecars and `participants.tsv`.
+6. **Run pipelines** (fMRIPrep and others) on the validated dataset; their outputs go to
+   `derivatives/` <Cite id="esteban2019" />.
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Converter** | dcm2niix (via HeuDiConv or dcm2bids) | Scanner-side NIfTI export often lacks sidecar fields. |
+| **Organization** | BIDS from the start, for pilots too | Converting a finished study is harder and error-prone. |
+| **Labels** | Short, alphanumeric (`sub-01`, `task-faces`) | Labels cannot contain `_`, `-` or spaces. |
+| **Runs** | `run-1`, `run-2` for repeated acquisitions with identical parameters | Different parameters belong in `acq-`. |
+| **Sessions** | Use `ses-` only when a participant was scanned more than once | Single-session datasets can omit it. |
+| **Raw DICOMs** | Archive them unchanged (in `sourcedata/` or elsewhere) | Needed to fix conversion errors later. |
+| **Sharing** | Deface, then share on OpenNeuro or a similar repository | Check consent forms and local rules first. |
+</Decisions>
+
+<Pitfalls>
+- **Wrong slice timing or phase-encoding direction** from old converters or scanner exports; check the
+  sidecars, and compare with the protocol printout <Cite id="li2016" />.
+- **Events in the wrong time base.** Onsets must be relative to the first volume that is kept; if dummy
+  scans were discarded after conversion, shift the onsets.
+- **Dropped or duplicated runs.** Aborted and repeated runs produce extra series; decide which to keep
+  and document it, rather than letting the heuristic pick.
+- **Inconsistent orientation or voxel sizes across runs** after a re-positioning; check headers before
+  preprocessing.
+- **Field maps not linked to runs**, so pipelines silently skip distortion correction.
+- **Identifying information** left in file names, sidecars (acquisition dates, operator names) or faces.
+</Pitfalls>
+
+<Reporting>
+Report the converter and its version (for example dcm2niix), the organizing tool and its version, the BIDS
+version, whether the dataset passed the validator, any manual changes to metadata, how data were
+defaced, and where the dataset is shared (with its accession number).
+</Reporting>
+
+## Code
+
+<CodeToggle label="Show shell and Python code">
+
+```bash
+# Convert one series directory with dcm2niix: compressed NIfTI + BIDS sidecar
+dcm2niix -z y -b y -f "sub-01_task-faces_run-1_bold" -o rawdata/sub-01/func dicom/series_005
+
+# Convert a whole session with HeuDiConv and a heuristic file mapping series to BIDS names
+heudiconv -d "dicom/{subject}/*/*.dcm" -s 01 -f heuristic.py -c dcm2niix -b -o rawdata
+
+# Validate the dataset
+bids-validator rawdata
+```
+
+```python
+import json
+from pathlib import Path
+import nibabel as nib
+
+root = Path("rawdata")  # a BIDS dataset
+for bold in sorted(root.glob("sub-*/**/func/*_bold.nii.gz")):
+    img = nib.load(bold)
+    meta = json.loads(bold.with_name(bold.name.replace(".nii.gz", ".json")).read_text())
+    zooms = img.header.get_zooms()
+    print(f"{bold.name}: {img.shape[-1]} volumes, voxels {tuple(round(float(z), 2) for z in zooms[:3])} mm, "
+          f"orientation {''.join(nib.aff2axcodes(img.affine))}, "
+          f"TR {meta['RepetitionTime']} s (header {float(zooms[3])}), PE {meta.get('PhaseEncodingDirection')}")
+    events = Path(str(bold).replace("_bold.nii.gz", "_events.tsv"))
+    print("   events file:", "found" if events.exists() else "MISSING")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['gorgolewski2016', 'li2016', 'esteban2019']}
+  notes={{
+    gorgolewski2016: 'The Brain Imaging Data Structure: conventions for organizing and describing neuroimaging datasets.',
+    li2016: 'DICOM to NIfTI conversion with dcm2niix, and the vendor-specific details that go wrong.',
+    esteban2019: 'fMRIPrep, which reads BIDS datasets and their metadata directly.',
+  }}
+/>

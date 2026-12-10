@@ -473,3 +473,21 @@ a.card:hover {
   margin: 0 0 0.2rem;
   font-size: 0.95rem;
 }
+
+/* BIDS builder output. */
+.bids-tree {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  margin: 0.6rem 0;
+  overflow-x: auto;
+  white-space: pre;
+}
+.bids-problems {
+  color: var(--c-pitfall);
+  font-size: 0.85rem;
+  margin: 0.4rem 0;
+}
