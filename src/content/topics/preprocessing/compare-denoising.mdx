@@ -1,0 +1,178 @@
+---
+description: Confound regression, aCompCor, ICA-AROMA, global signal regression and censoring compared on the same data - residual motion artifact, distance dependence, degrees of freedom and network structure - and how to choose a strategy.
+status: draft
+updated: 2026-12-10
+---
+import DenoisingArenaDemo from '../../../components/demos/preproc/DenoisingArenaDemo.tsx';
+import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+
+<TLDR>
+No denoising strategy wins on every criterion. **Motion parameters alone**, even 24 of them, leave
+strong motion artifacts in connectivity. Adding **white-matter and CSF signals** helps but is not enough;
+**aCompCor** works in low-motion data. **ICA-AROMA** removes much of the artifact at a small cost in degrees
+of freedom. **Global signal regression** reduces the relationship between motion and connectivity further,
+but leaves a distance-dependent artifact and changes the meaning of correlations. **Censoring** high-motion
+volumes reduces both, at the cost of degrees of freedom, discontinuous time series and excluded participants
+<Cite id="ciric2017,parkes2018,wang2024" />. Choose the strategy for the data and the question, decide on
+exclusion criteria in advance, and report benchmarks such as QC-FC for your own data.
+</TLDR>
+
+## What differs
+
+<div class="compare-table">
+
+| | 24P | 24P + WM/CSF | 24P + aCompCor | ICA-AROMA + WM/CSF | + GSR | + censoring |
+|---|---|---|---|---|---|---|
+| **Residual motion–connectivity relation** | large | moderate to large | moderate (good in low motion) | small to moderate | small | smallest |
+| **Distance dependence** | present | present | reduced | can remain | increased | smallest |
+| **Degrees of freedom lost** | 24 | 26 | 24 + components | number of components + 2 | + 1 to 4 | + censored volumes |
+| **Continuous time series** | yes | yes | yes | yes | yes | no |
+| **Changes the meaning of correlations** | no | no | no | no | yes: shifts them towards negative | no |
+| **Main risk** | residual artifact | residual artifact | fails in high motion | misclassified components | removes global neural signal | unequal data per participant |
+
+</div>
+
+## The arena
+
+<Demo title="Six strategies, one cohort" caption="With the higher-motion sample, 24 motion parameters leave nearly every connection correlated with mean FD; adding white-matter and CSF signals or aCompCor still leaves most of them. The idealized ICA-based strategy and GSR roughly halve the affected connections, but both make the distance dependence stronger, because they remove the global part of the artifact and leave the spatially patterned part. Censoring brings QC-FC close to the 5 % expected by chance and removes the distance dependence, at about twice the degrees of freedom of the regression strategies and with a few participants left with too little data. Switch to the low-motion sample: every strategy beyond 24P does much better, and the ICA-based strategy, GSR and censoring end up close together. Back in the higher-motion sample, exclude participants with mean FD above 0.25 mm: QC-FC falls for every strategy, and GSR alone now matches censoring, at the cost of 20 of 48 participants (a smaller sample also has less power to detect residual artifact). Lower the censoring threshold to 0.2 mm in the higher-motion sample and about half the participants are lost.">
+  <DenoisingArenaDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Two kinds of motion artifact.** A global signal change after movement is removed by anything that
+  captures it (the global signal, a good ICA classification); a spatially patterned artifact that differs
+  from movement to movement is not, and it inflates connectivity between nearby regions. Censoring removes
+  both, because it removes the affected volumes.
+- **The trade-off between artifact and data.** The strategies with the least residual artifact cost the
+  most degrees of freedom or participants.
+- **The sample matters more than the strategy.** In low-motion data the differences between reasonable
+  strategies are small; in high-motion data they are large.
+- **Exclusion does much of the work.** Removing high-motion participants lowers QC-FC for every strategy
+  <Cite id="parkes2018" />, but changes who is in the sample.
+
+## Beyond the model
+
+- **Real artifacts are messier.** Motion changes spin history, distortion and coil sensitivity in ways that
+  are neither global nor simply patterned. Motion increases many short-distance correlations and decreases
+  many long-distance ones <Cite id="power2012" />, and changes in breathing that accompany head motion cause
+  widespread signal changes through the BOLD mechanism itself, which even multi-echo methods cannot
+  separate from neural signal <Cite id="power2018" />.
+- **ICA is not ideal.** The ICA-based card removes exactly the right components; real classifications miss
+  some motion components and remove some signal <Cite id="pruim2015" />.
+- **The global signal is partly neural.** Removing it can remove real, widespread neural signal and
+  introduces negative correlations by construction (see [global signal regression](../global-signal/)).
+- **Benchmarks are not the goal.** QC-FC measures residual artifact, not whether the remaining signal is
+  neural; strategies that remove more can also remove signal of interest. Sensitivity to group differences
+  can depend strongly on the pipeline <Cite id="parkes2018" />.
+- **Step order matters.** Filtering and regression applied in separate steps can reintroduce artifacts;
+  apply them in one model <Cite id="lindquist2019" /> (see [order of operations](../pipeline-order/)).
+
+## What the literature says
+
+In 393 youths, Ciric and colleagues compared 14 confound regression methods on four benchmarks: the
+residual relationship between motion and connectivity, its distance dependence, network identifiability
+and degrees of freedom lost. Methods including global signal regression minimized the motion–connectivity
+relationship but left a distance-dependent artifact; censoring mitigated both at the cost of degrees of
+freedom; and less effective methods could not recover the modular network structure
+<Cite id="ciric2017" />. Parkes and colleagues evaluated 19 pipelines in four datasets on five benchmarks,
+adding test–retest reliability and the difference between high- and low-motion participants. Motion and
+white-matter/CSF regression alone was insufficient; aCompCor was viable only in low-motion data; censoring
+minimized motion artifact, but much of its benefit came from excluding high-motion participants; ICA-AROMA
+was less effective than censoring but performed well at a low cost in data; and adding GSR improved almost
+every pipeline on most benchmarks while worsening distance dependence. Differences between patients with
+schizophrenia and controls depended strongly on the pipeline <Cite id="parkes2018" />. A reproducible
+benchmark built on fMRIPrep and Nilearn confirmed that scrubbing with GSR was generally effective, and
+recommended motion parameters, mean compartment signals and GSR when continuous time series are needed;
+some strategies behaved differently across datasets or fMRIPrep versions <Cite id="wang2024" />.
+
+## Decision guide
+
+<Demo title="Which denoising strategy?" caption="A starting point for functional connectivity analyses of fMRIPrep outputs; Nilearn's load_confounds_strategy presets are named in brackets.">
+  <DecisionGuide
+    client:visible
+    start="q1"
+    nodes={{
+      q1: {
+        q: 'What is the analysis?',
+        options: [
+          { label: 'Resting-state or naturalistic functional connectivity', to: 'q2' },
+          { label: 'Task activation (GLM)', to: 'r_task' },
+          { label: 'Analysis that needs continuous time series (spectral, dynamic, autoregressive)', to: 'q3' },
+        ],
+      },
+      q2: {
+        q: 'How much do participants move?',
+        options: [
+          { label: 'Little (healthy adults, mean FD mostly below 0.2 mm)', to: 'q4' },
+          { label: 'A lot, or groups differ in motion (children, patients)', to: 'r_scrub' },
+        ],
+      },
+      q3: {
+        q: 'Is multi-echo data available?',
+        options: [
+          { label: 'Yes', to: 'r_tedana' },
+          { label: 'No', to: 'r_continuous' },
+        ],
+      },
+      q4: {
+        q: 'Is removing the global signal acceptable for the question?',
+        options: [
+          { label: 'Yes', to: 'r_gsr' },
+          { label: 'No (the global signal or anticorrelations are of interest)', to: 'r_nogsr' },
+        ],
+      },
+      r_scrub: {
+        result: '24P + WM/CSF (+ GSR) with censoring ("scrubbing")',
+        href: '../censoring/',
+        body: 'Censoring minimizes residual motion artifact and its distance dependence. Set a minimum amount of data per participant in advance.',
+        caveats: ['Unequal data per participant; report volumes kept.', 'Compare with a pipeline without censoring.'],
+        alternatives: [{ label: 'ICA-AROMA + WM/CSF', href: '../ica-denoising/', why: 'when continuous time series are needed.' }],
+      },
+      r_gsr: {
+        result: '24P + WM/CSF + GSR ("simple" with global_signal)',
+        href: '../global-signal/',
+        body: 'Strong reduction of the motion–connectivity relationship at a small cost in degrees of freedom.',
+        caveats: ['Distance-dependent artifact remains.', 'Negative correlations are not interpretable as such.'],
+      },
+      r_nogsr: {
+        result: 'ICA-AROMA + WM/CSF ("ica_aroma") or 24P + aCompCor ("compcor")',
+        href: '../ica-denoising/',
+        body: 'Good artifact removal without GSR in low-motion data.',
+        caveats: ['Check QC-FC; aCompCor degrades in high-motion data.'],
+      },
+      r_continuous: {
+        result: '24P + WM/CSF + GSR, or ICA-AROMA + WM/CSF, without censoring',
+        href: '../nuisance-regression/',
+        body: 'Keeps every volume. Exclude participants with high motion rather than censoring.',
+        caveats: ['Set exclusion criteria in advance.'],
+      },
+      r_tedana: {
+        result: 'Multi-echo ICA (tedana) plus motion and WM/CSF regressors',
+        href: '../ica-denoising/',
+        body: 'Separates BOLD from non-BOLD components with the echo-time dependence of the signal.',
+      },
+      r_task: {
+        result: 'Motion parameters (6–24) in the GLM, with spike regressors or censoring for large movements',
+        href: '../nuisance-regression/',
+        body: 'Task designs are less sensitive to motion than connectivity because the model targets task-locked variance; keep the regressors few.',
+        caveats: ['Check motion–task correlation before adding many regressors.'],
+      },
+    }}
+  />
+</Demo>
+
+## Key references
+
+<References
+  ids={['ciric2017', 'parkes2018', 'wang2024', 'pruim2015', 'power2012', 'power2018', 'lindquist2019']}
+  notes={{
+    ciric2017: 'Fourteen confound regression methods compared on four benchmarks in 393 youths.',
+    parkes2018: 'Nineteen pipelines, five benchmarks, four datasets, and clinical group differences.',
+    wang2024: 'A reproducible, continuously updated denoising benchmark for fMRIPrep outputs.',
+    pruim2015: 'ICA-AROMA.',
+    power2012: 'Motion inflates short-distance and weakens long-distance correlations.',
+    power2018: 'Breathing changes that accompany motion produce global BOLD signal changes.',
+    lindquist2019: 'Why denoising steps applied one after another can reintroduce artifacts.',
+  }}
+/>

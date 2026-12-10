@@ -1,0 +1,232 @@
+---
+description: Denoising fMRI with independent component analysis - how ICA splits a run into components, how ICA-AROMA, FIX and tedana classify them as signal or noise, and aggressive versus non-aggressive removal.
+status: draft
+updated: 2026-12-10
+---
+import IcaDemo from '../../../components/demos/preproc/IcaDemo.tsx';
+
+<TLDR>
+**Independent component analysis (ICA)** splits a single run into components, each a spatial map
+with a time course. Some components are neural networks; others are head motion, pulsation in CSF and
+large vessels, scanner artifacts or slow drifts. ICA denoising **classifies** the components and
+**removes the noise components** from the data. **ICA-AROMA** classifies motion components with four
+fixed features and needs no training <Cite id="pruim2015" />; **FIX** uses a classifier trained on
+hand-labelled data <Cite id="salimikhorshidi2014" />; **tedana** uses the echo-time dependence of
+multi-echo data to separate BOLD from non-BOLD components <Cite id="kundu2012,dupre2021" />. Removal can
+be **non-aggressive** (subtract only the part of the data that the noise components explain uniquely) or
+**aggressive** (regress their time courses out entirely). ICA denoising costs fewer degrees of freedom
+than censoring and keeps the time series continuous, but it depends on a good decomposition and a
+correct classification <Cite id="parkes2018" />.
+</TLDR>
+
+## Intuition
+
+### Why ICA separates noise from signal
+
+A run of fMRI is a matrix of voxels by time. ICA models it as a sum of components, each a fixed
+spatial map whose amplitude varies over time, and chooses the maps to be as statistically
+**independent** (in practice, as non-Gaussian) as possible. Spatially distinct sources then tend to end up
+in different components: a visual network in one, a ring of signal at the brain's edge that follows head
+motion in another, the ventricles pulsing in a third. Single-run ICA of resting-state data typically
+yields tens to over a hundred components, of which a large fraction are noise.
+
+Noise components have recognizable signatures <Cite id="griffanti2017" />:
+
+- **Motion**: maps concentrated at the brain's edge (a "ring" or a crescent on one side), time courses
+  that follow the realignment parameters or contain abrupt jumps.
+- **Physiological pulsation**: maps in the ventricles, the basal cisterns or along large vessels and
+  sinuses, with high-frequency, often aliased, time courses.
+- **Scanner and acquisition artifacts**: stripes in alternating slices, patterns aligned with the
+  phase-encoding direction, single-slice spikes.
+- **Signal**: maps in grey matter, often bilateral and matching known networks, with slow time courses
+  whose power lies mostly below 0.1 Hz.
+
+### Classifying components
+
+Hand classification is accurate but slow and needs training <Cite id="griffanti2017" />. Automated
+methods differ in what they target:
+
+- **ICA-AROMA** targets motion only. It computes four features for each component: the largest
+  correlation of its time course with the realignment parameters and their expansions, the fraction of
+  its map at the brain's edge, the fraction in CSF, and its high-frequency content. Components with much of
+  their map in CSF or dominated by high frequencies are noise; the rest are classified by a fixed linear
+  boundary on motion correlation and edge fraction. Because the rules are fixed, no retraining is needed
+  for new datasets <Cite id="pruim2015" />.
+- **FIX** computes a large set of spatial and temporal features and feeds them to a classifier trained on
+  hand-labelled data. It targets all structured noise, reaches about 95 % accuracy on conventional data
+  and over 99 % on Human Connectome Project data, but should be retrained when the data differ from the
+  training set <Cite id="salimikhorshidi2014" />.
+- **tedana** uses multi-echo data. A BOLD signal change scales with echo time (it is a change in
+  T2*), whereas many artifacts change the signal by the same proportion at every echo. Components are
+  scored on how well they fit each model, which separates BOLD-like from non-BOLD-like components without
+  a classifier <Cite id="kundu2012,kundu2017,dupre2021" /> (see [multi-echo fMRI](../../design-acquisition/multi-echo/)).
+
+<Demo title="Classify, then remove" caption="Eight components of a simulated block-design run. With the default amount of task-locked motion, AROMA's rules flag the two motion components (above the dashed line), the CSF component (CSF fraction) and the slice artifact (high frequencies), and keep the three networks and the scanner drift, which is left for the high-pass filter. Removing the noise roughly doubles the task t in the task region with non-aggressive removal; aggressive removal gains less, because the translation component's time course shares variance with the task and takes some task signal with it. Set the task-locked motion to zero and the two kinds of removal give nearly the same result. Raise it to the maximum and the task component itself now correlates with motion strongly enough to be classified as motion; removing it destroys the effect. Override any label to see the cost of a misclassification.">
+  <IcaDemo client:visible />
+</Demo>
+
+### Aggressive and non-aggressive removal
+
+ICA estimates all components together, and their time courses are not exactly uncorrelated. If a
+noise component's time course is regressed out of the data on its own (**aggressive** removal), any
+signal correlated with it goes too. **Non-aggressive** removal fits all component time courses together
+and subtracts only the noise components' share, so variance shared between a noise and a signal
+component stays in the data. ICA-AROMA's default, and fMRIPrep's `desc-smoothAROMAnonaggr` output, is
+non-aggressive <Cite id="pruim2015" />. The difference matters most when motion is correlated with the
+task.
+
+<TheMath>
+**The model.** Spatial ICA writes the $T \times V$ data matrix (time by voxels) as
+
+$$
+\mathbf{Y} = \mathbf{A}\,\mathbf{S} + \mathbf{E},
+$$
+
+with $\mathbf{S}$ ($K \times V$) the spatial maps, chosen to be maximally independent across voxels,
+and $\mathbf{A}$ ($T \times K$) the mixing matrix whose columns are the component time courses. The
+data are usually reduced by PCA to $K$ dimensions first.
+
+**Non-aggressive removal.** With $N$ the indices of the noise components, fit all time courses jointly,
+$\hat{\boldsymbol\beta} = (\mathbf{A}^\top\mathbf{A})^{-1}\mathbf{A}^\top\mathbf{Y}$, and subtract the noise part:
+
+$$
+\mathbf{Y}_\text{clean} = \mathbf{Y} - \mathbf{A}_N\,\hat{\boldsymbol\beta}_N .
+$$
+
+**Aggressive removal.** Regress the noise time courses alone:
+$\mathbf{Y}_\text{clean} = \big(\mathbf{I} - \mathbf{A}_N(\mathbf{A}_N^\top\mathbf{A}_N)^{-1}\mathbf{A}_N^\top\big)\,\mathbf{Y}$.
+The two agree when the noise time courses are orthogonal to the signal time courses.
+
+**High-frequency content** (AROMA). With $P(f)$ the power spectrum of a component's time course
+between 0.01 Hz and the Nyquist frequency $f_N$, HFC is the normalized frequency $(f_{50} - 0.01)/(f_N - 0.01)$
+at which the cumulative power reaches half of the total <Cite id="pruim2015" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="pruim2015" title="ICA-AROMA: motion removal without retraining">
+
+#### The study
+
+Pruim and colleagues designed ICA-AROMA to identify motion components with a small set of
+theoretically motivated temporal and spatial features, so that the method would generalize across
+datasets without retraining a classifier. They tested classification accuracy and robustness with
+leave-N-out cross-validation, and then evaluated denoising in resting-state data from 100 participants
+and task data from 118 participants.
+
+#### What they found
+
+The four features identified motion components with high accuracy and robustness. In both datasets,
+ICA-AROMA removed motion-related spurious noise to a larger extent than regression of 24 motion
+parameters or spike regression, and it increased sensitivity to group-level activation, while largely
+preserving the temporal degrees of freedom and the autocorrelation structure of the data.
+
+#### Why it matters for this method
+
+The paper made ICA denoising practical without hand classification or training data, and its
+non-aggressive output became a standard option in fMRIPrep and in denoising benchmarks, where it is a
+middle ground between plain regression and censoring <Cite id="parkes2018" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Resting-state or naturalistic data with moderate motion**: ICA-AROMA plus white-matter and CSF
+  regression is a good option that keeps the time series continuous <Cite id="parkes2018" />.
+- **Data close to a FIX training set** (for example HCP-style acquisitions): FIX, which also removes
+  non-motion structured noise <Cite id="salimikhorshidi2014" />.
+- **Multi-echo data**: tedana, which uses echo-time dependence rather than spatial heuristics
+  <Cite id="dupre2021" />.
+- **Task data with task-correlated motion**: check how many components correlate with the task, and use
+  non-aggressive removal.
+- **High-motion samples**: combine with censoring or exclusion, or prefer censoring; ICA cannot separate
+  artifacts that change pattern with every movement <Cite id="parkes2018" />.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Method** | ICA-AROMA for single-echo data; tedana for multi-echo | FIX needs training data similar to yours. |
+| **Removal** | Non-aggressive | Aggressive removes more noise and more signal shared with it. |
+| **Additional regressors** | Mean white-matter and CSF signals after AROMA | AROMA targets motion only, not physiological noise. |
+| **Space and smoothing** | AROMA as fMRIPrep ran it: smoothed data in MNI152NLin6Asym space | The output is already smoothed: do not smooth again. |
+| **Checking** | Inspect the classification for a few participants | Automated labels fail on unusual data. |
+</Decisions>
+
+<Pitfalls>
+- **Trusting labels blindly.** Inspect component maps, time courses and spectra for some participants,
+  especially in unusual populations or acquisitions <Cite id="griffanti2017" />.
+- **Removing the task.** If motion is locked to the task, task components can be classified as motion; check
+  the correlation of removed components with the design.
+- **Double smoothing.** fMRIPrep's AROMA output is already smoothed.
+- **Chaining regressions.** Removing components, then regressing other confounds in a separate step, can
+  reintroduce noise removed by the first step; combine the steps into one model, or orthogonalize the
+  later regressors with respect to the earlier ones <Cite id="lindquist2019" />.
+- **Assuming ICA handles drift.** Slow drifts often look signal-like to the classifier; keep a high-pass filter.
+</Pitfalls>
+
+<Reporting>
+Report the ICA software and version, the dimensionality (number of components or how it was chosen),
+the classification method (AROMA, FIX with which training set, tedana with which decision tree), whether
+removal was aggressive or non-aggressive, the number of components removed per participant (mean and
+range), any manual checks, and the other confounds regressed.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import make_first_level_design_matrix
+
+# fMRIPrep (with ICA-AROMA) lists the time courses of the motion components it classified as noise
+conf = pd.read_csv("sub-01_task-faces_run-1_desc-confounds_timeseries.tsv", sep="\t")
+aroma = conf.filter(like="aroma_motion_")
+print(f"{aroma.shape[1]} motion components classified as noise")
+
+# Do any of them correlate with the task? Large values warn that removal will take task signal.
+events = pd.read_csv("sub-01_task-faces_run-1_events.tsv", sep="\t")
+tr = 2.0
+frame_times = np.arange(len(conf)) * tr
+X = make_first_level_design_matrix(frame_times, events, hrf_model="glover", drift_model=None)
+for cond in events["trial_type"].unique():
+    r = aroma.apply(lambda c: np.corrcoef(c, X[cond])[0, 1])
+    print(f"{cond}: max |r| with removed components = {r.abs().max():.2f} ({r.abs().idxmax()})")
+
+# Non-aggressive vs aggressive removal, given all component time courses (mixing matrix)
+# and the indices of noise components, e.g. from MELODIC's melodic_mix and AROMA's classification.
+def remove_components(Y, mixing, noise_idx, aggressive=False):
+    """Y: time x voxels; mixing: time x components; noise_idx: indices of noise components."""
+    A = mixing - mixing.mean(0)
+    if aggressive:
+        N = A[:, noise_idx]
+        return Y - N @ np.linalg.lstsq(N, Y, rcond=None)[0]
+    beta = np.linalg.lstsq(A, Y, rcond=None)[0]       # fit all components jointly
+    return Y - A[:, noise_idx] @ beta[noise_idx]       # subtract only the noise share
+
+rng = np.random.default_rng(0)
+mixing = rng.standard_normal((len(conf), 10))
+Y = mixing @ rng.standard_normal((10, 500)) + rng.standard_normal((len(conf), 500))
+for aggressive in (False, True):
+    Yc = remove_components(Y, mixing, [0, 3], aggressive)
+    print("aggressive" if aggressive else "non-aggressive", f"variance kept: {Yc.var() / Y.var():.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['pruim2015', 'salimikhorshidi2014', 'griffanti2017', 'kundu2012', 'kundu2017', 'dupre2021', 'parkes2018', 'lindquist2019']}
+  notes={{
+    pruim2015: 'The classic result above: ICA-AROMA, motion classification with four fixed features.',
+    salimikhorshidi2014: 'FIX: a trained classifier for ICA noise components, used in the HCP pipelines.',
+    griffanti2017: 'A practical guide to recognizing signal and noise components by eye.',
+    kundu2012: 'Separating BOLD from non-BOLD components with the echo-time dependence of multi-echo data.',
+    kundu2017: 'Review of multi-echo denoising.',
+    dupre2021: 'tedana, the software for multi-echo ICA denoising.',
+    parkes2018: 'Benchmarks in which ICA-AROMA performed well at a low cost in degrees of freedom.',
+    lindquist2019: 'Why denoising steps applied one after another can reintroduce artifacts.',
+  }}
+/>

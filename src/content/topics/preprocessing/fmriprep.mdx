@@ -1,0 +1,225 @@
+---
+description: What fMRIPrep does and does not do, how to run it, what its outputs and reports contain, and how to choose confounds from its confounds file for the analysis that follows.
+status: draft
+updated: 2026-12-10
+---
+import FmriprepConfoundsDemo from '../../../components/demos/preproc/FmriprepConfoundsDemo.tsx';
+
+<TLDR>
+**fMRIPrep** is a standardized preprocessing pipeline for BIDS datasets. It assembles established tools
+(ANTs, FreeSurfer, FSL, AFNI) into one workflow that adapts to the data it finds: it corrects and
+segments the anatomical image, estimates head motion, corrects slice timing and susceptibility distortion,
+registers the functional data to the anatomy and to templates, and resamples everything in a single step
+<Cite id="esteban2019" />. It is deliberately **analysis-agnostic**: it does **not** smooth, filter or
+regress confounds. Instead it writes a **confounds file** with motion parameters, framewise displacement,
+DVARS, tissue signals, CompCor components and cosine regressors, and an **HTML report** for visual quality
+control. The analysis that follows chooses the confounds; the choice is one of the most consequential in
+the pipeline <Cite id="ciric2017,wang2024" />.
+</TLDR>
+
+## What fMRIPrep does
+
+### Anatomical workflow
+
+1. **Intensity non-uniformity correction** of the T1w image (ANTs N4).
+2. **Brain extraction** and **tissue segmentation** into grey matter, white matter and CSF.
+3. **Surface reconstruction** with FreeSurfer, unless disabled.
+4. **Spatial normalization** to one or more templates by nonlinear registration (ANTs), by default
+   `MNI152NLin2009cAsym` (see [spatial normalization](../normalization/)).
+
+### Functional workflow, for each run
+
+1. A **reference volume** for registration, and detection of non-steady-state volumes at the start of
+   the run.
+2. **Head-motion estimation** against the reference (FSL MCFLIRT; see [motion correction](../motion-correction/)).
+3. **Slice-timing correction** when the metadata contain `SliceTiming` (AFNI 3dTshift; see
+   [slice timing](../slice-timing/)).
+4. **Susceptibility distortion correction** with whatever field map is available, or fieldmap-less if
+   requested (see [distortion correction](../distortion-correction/)).
+5. **Registration to the T1w image** with boundary-based registration (see [coregistration](../coregistration/)).
+6. **Resampling in one step**: motion correction, distortion correction and the registrations are
+   concatenated and applied with a single interpolation, to each requested output space, volume or surface.
+7. **Confounds**: realignment parameters and their expansions, framewise displacement, DVARS, global,
+   white-matter and CSF signals, anatomical and temporal CompCor components, cosine regressors for a 128-s
+   high-pass filter, and outlier indicators for volumes exceeding FD and DVARS thresholds.
+
+### What it does not do
+
+fMRIPrep leaves to the analysis every step whose settings depend on the question
+<Cite id="esteban2019" />:
+
+- **No spatial smoothing** (see [smoothing](../smoothing/)).
+- **No temporal filtering** (see [temporal filtering](../temporal-filtering/)).
+- **No confound regression or censoring** (see [nuisance regression](../nuisance-regression/) and
+  [censoring](../censoring/)).
+- **No statistics**: no GLM, no connectivity.
+
+Post-processing pipelines that take fMRIPrep outputs and do these steps exist (for example XCP-D for
+connectivity), and Nilearn reads fMRIPrep's confounds directly.
+
+## Running it
+
+fMRIPrep runs as a container (Docker or Apptainer/Singularity) on a BIDS dataset that passes the
+validator (see [DICOM, NIfTI and BIDS](../../design-acquisition/formats-bids/)). It needs a FreeSurfer
+license file, tens of gigabytes of working space, and several hours per participant with surface
+reconstruction. The main choices are made with command-line options:
+
+- `--output-spaces`: where to write the data, for example `MNI152NLin2009cAsym:res-2 T1w fsaverage5`
+  (see [compare spaces](../compare-spaces/)).
+- `--cifti-output 91k`: grayordinate (CIFTI) outputs for HCP-style surface analyses.
+- `--fs-no-reconall`: skip surface reconstruction (faster, but coregistration falls back to FSL's BBR and
+  no surface outputs are produced).
+- `--use-syn-sdc`: fieldmap-less distortion correction when no field map was acquired.
+- `--dummy-scans`, `--ignore slicetiming`, `--ignore fieldmaps`: override what fMRIPrep would infer.
+
+Pin the version (the container tag) for a whole study and keep the command line with the outputs.
+
+## Reading the outputs
+
+Outputs follow the BIDS derivatives conventions: the preprocessed run
+(`*_space-<template>_desc-preproc_bold.nii.gz`), its brain mask and reference image, the transforms, the
+confounds file (`*_desc-confounds_timeseries.tsv`, with a JSON sidecar describing the CompCor
+components), surface files when requested, and one HTML report per participant. The report shows, for
+every step, a figure to check: brain extraction and segmentation contours, normalization, the field map
+and the unwarped reference, the BOLD-to-T1w registration, a carpet plot with FD and DVARS, and the
+CompCor masks. Read every participant's report before analysis (see [quality control](../quality-control/)).
+fMRIPrep also writes a methods description, with citations, to paste into the paper.
+
+## Choosing confounds
+
+The confounds file holds many more columns than any model should use: a typical file has well over a
+hundred. A strategy picks a coherent subset. Nilearn's `load_confounds` selects columns by group, and
+`load_confounds_strategy` offers presets (`simple`, `scrubbing`, `compcor`, `ica_aroma`) close to the
+benchmarked pipelines <Cite id="wang2024" />.
+
+<Demo title="From the confounds file to code" caption="Pick confound groups as Nilearn names them. The default is the 'simple' preset: 24 motion parameters, the mean white-matter and CSF signals and the cosine terms, 35 regressors for 300 volumes at TR 2 s. Turn on scrubbing and set white matter and CSF to 'full' to reach the 'scrubbing' preset; add the global signal to any preset with one argument. Choose aCompCor without the high-pass filter to see why the cosine terms are required. Double the run's duration, by doubling the volumes or the TR, and the number of cosine terms roughly doubles, because a 128-s filter needs more terms for a longer run.">
+  <FmriprepConfoundsDemo client:visible />
+</Demo>
+
+Some rules follow from how the confounds were computed:
+
+- **CompCor needs the cosine regressors**: fMRIPrep computes CompCor on high-pass filtered data, so the
+  model must include the same filter.
+- **Censoring and the sample mask go together**: pass the `sample_mask` returned with the confounds to
+  the masker or the GLM, so that regression and censoring are applied in one model
+  <Cite id="lindquist2019" />.
+- **Outlier columns are indicators**: `motion_outlierXX` columns are one-hot spike regressors for volumes
+  above fMRIPrep's thresholds; including them is equivalent to censoring those volumes.
+- **AROMA outputs are already denoised and smoothed**: recent fMRIPrep versions no longer run ICA-AROMA
+  themselves (it moved to the separate fMRIPost-AROMA workflow); with older outputs, use the `desc-smoothAROMAnonaggr` image with WM and CSF regressors only
+  (see [ICA-based denoising](../ica-denoising/)).
+
+## A classic result
+
+<ClassicResult cite="esteban2019" title="One robust pipeline for virtually any dataset">
+
+#### The study
+
+Esteban and colleagues set out to replace the ad hoc preprocessing workflows that researchers build for
+each dataset with a single tool that adapts a best-in-breed workflow to the idiosyncrasies of the input.
+They tested fMRIPrep on a diverse collection of fMRI datasets, inserting visual assessment checkpoints into
+an iterative software-testing framework, and compared the smoothness of its outputs with that of commonly
+used preprocessing tools.
+
+#### What they found
+
+fMRIPrep robustly produced high-quality results across the diverse collection without manual
+intervention, and it introduced less uncontrolled spatial smoothness than the commonly used tools it was
+compared with.
+
+#### Why it matters for this method
+
+The paper established a standardized, transparent and analysis-agnostic preprocessing step that has since
+become a default for BIDS datasets, and its confounds file became the common starting point for comparing
+denoising strategies <Cite id="wang2024" />.
+
+</ClassicResult>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Version** | One pinned container version for the whole study | Versions differ in outputs and confounds. |
+| **Output spaces** | `MNI152NLin2009cAsym:res-2` plus `T1w` or a surface space if needed | Each space adds disk space and time. |
+| **Surface reconstruction** | On, unless time is critical | Off disables surface outputs and FreeSurfer's BBR. |
+| **Distortion correction** | Field maps or reverse phase-encoding pairs in the BIDS dataset | Fieldmap-less correction is approximate. |
+| **Confounds** | Choose and document a strategy before seeing results | Strategies trade residual artifact against data loss. |
+| **Quality control** | Read every report; also run MRIQC <Cite id="esteban2017" /> | Takes time, but catches failures fMRIPrep cannot detect. |
+</Decisions>
+
+<Pitfalls>
+- **Assuming the data are denoised.** The `desc-preproc_bold` files still contain motion, physiological
+  noise and drift.
+- **Using every confound column.** Dozens of correlated regressors waste degrees of freedom and can remove
+  signal; pick a strategy.
+- **Smoothing or filtering twice.** Know which steps your analysis software applies by default.
+- **Skipping the reports.** A failed brain extraction or registration propagates silently into every result.
+- **Wrong metadata.** Missing `SliceTiming`, wrong phase-encoding directions or unlinked field maps
+  change what fMRIPrep does; check the report's description of the workflow.
+- **Mixing versions** within a study, or reprocessing part of a sample with a newer version.
+</Pitfalls>
+
+<Reporting>
+Report the fMRIPrep version and the container, the command-line options (output spaces, surface
+reconstruction, distortion correction method, dummy scans), include fMRIPrep's generated methods text
+with its citations, and describe every post-processing step separately: smoothing, filtering, the
+confound strategy (with the exact columns or Nilearn preset), censoring thresholds and exclusion criteria.
+</Reporting>
+
+## Code
+
+<CodeToggle label="Show shell and Python code">
+
+```bash
+# Run fMRIPrep with Docker on one participant (fmriprep-docker wraps the docker command)
+fmriprep-docker /data/bids /data/derivatives/fmriprep participant \
+    --participant-label 01 \
+    --output-spaces MNI152NLin2009cAsym:res-2 T1w fsaverage5 \
+    --fs-license-file /opt/freesurfer/license.txt \
+    -w /scratch/fmriprep_work
+```
+
+```python
+import pandas as pd
+from nilearn.interfaces.fmriprep import load_confounds, load_confounds_strategy
+from nilearn.maskers import NiftiMasker
+
+img = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+
+# Nilearn presets that select columns from fMRIPrep's confounds file
+for preset in ["simple", "scrubbing", "compcor"]:
+    conf, sample_mask = load_confounds_strategy(img, denoise_strategy=preset)
+    kept = "all" if sample_mask is None else len(sample_mask)
+    print(f"{preset:10s} {conf.shape[1]:3d} regressors, volumes kept: {kept}")
+
+# A custom strategy: 24 motion parameters, WM/CSF means, global signal, censoring at FD 0.5 mm
+conf, sample_mask = load_confounds(
+    img,
+    strategy=("high_pass", "motion", "wm_csf", "global_signal", "scrub"),
+    motion="full", wm_csf="basic", global_signal="basic",
+    scrub=5, fd_threshold=0.5, std_dvars_threshold=1.5,
+)
+masker = NiftiMasker(mask_img=mask, standardize="zscore_sample")
+clean = masker.fit_transform(img, confounds=conf, sample_mask=sample_mask)   # regression + censoring
+print("cleaned data (volumes x voxels):", clean.shape)
+
+# Motion summary for exclusion criteria, from the same file
+fd = pd.read_csv(img.replace("space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz",
+                             "desc-confounds_timeseries.tsv"), sep="\t")["framewise_displacement"]
+print(f"mean FD {fd.mean():.2f} mm, volumes with FD > 0.5 mm: {(fd > 0.5).sum()}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['esteban2019', 'esteban2017', 'ciric2017', 'wang2024', 'lindquist2019']}
+  notes={{
+    esteban2019: 'The classic result above: fMRIPrep, a robust and analysis-agnostic preprocessing pipeline.',
+    esteban2017: 'MRIQC, the companion tool for image quality metrics.',
+    ciric2017: 'Why the choice of confounds matters: fourteen strategies benchmarked.',
+    wang2024: 'A denoising benchmark built on fMRIPrep outputs and Nilearn presets.',
+    lindquist2019: 'Why regression and censoring should be applied in one model.',
+  }}
+/>
