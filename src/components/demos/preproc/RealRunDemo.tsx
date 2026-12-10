@@ -8,63 +8,12 @@ import { Checkbox, Segmented, fmt } from '../ui';
 import ImageView from '../ImageView';
 import CarpetPlot from './CarpetPlot';
 import { dvars, makeResidualizer, mean } from '../../../lib/fmri/preproc';
+import { RUN_IDS, loadRun, runColumn, type Run, type RunId } from '../../../lib/fmri/realruns';
 
-interface RunFile {
-  id: string;
-  participant: string;
-  label: string;
-  tr: number;
-  nVol: number;
-  nx: number;
-  ny: number;
-  voxels: number[];
-  tissue: number[]; // 1 grey matter, 2 white matter, 3 CSF
-  mean: number[];
-  scale: number[];
-  series: string;
-  confounds: Record<string, (number | null)[]>;
-}
-
-interface Run extends RunFile {
-  data: Float64Array[];
-}
-
-const RUNS = [
-  { value: 'adult-low', label: 'Adult, little motion' },
-  { value: 'child-moderate', label: 'Child, moderate' },
-  { value: 'child-high', label: 'Child, a lot' },
-] as const;
-type RunId = (typeof RUNS)[number]['value'];
+const RUNS = RUN_IDS.map(({ value, label }) => ({ value, label }));
 const FD_THR = 0.5;
 const MAX_ROWS = 360;
-
-function dataUrl(id: string) {
-  const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
-  return `${base}demo-data/real-runs/${id}.json`;
-}
-
-function decode(f: RunFile): Run {
-  const bin = atob(f.series);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const q = new Int16Array(bytes.buffer);
-  const data = f.voxels.map((_, v) => {
-    const out = new Float64Array(f.nVol);
-    for (let t = 0; t < f.nVol; t++) out[t] = f.mean[v] + q[v * f.nVol + t] * f.scale[v];
-    return out;
-  });
-  return { ...f, data };
-}
-
-const cache = new Map<string, Promise<Run>>();
-function loadRun(id: string): Promise<Run> {
-  if (!cache.has(id)) cache.set(id, fetch(dataUrl(id)).then((r) => r.json()).then(decode));
-  return cache.get(id)!;
-}
-
-function column(run: Run, name: string): Float64Array {
-  return Float64Array.from(run.confounds[name] ?? [], (v) => (v == null || !Number.isFinite(v) ? 0 : v));
-}
+const column = runColumn;
 
 export default function RealRunDemo() {
   const [id, setId] = useState<RunId>('child-moderate');
