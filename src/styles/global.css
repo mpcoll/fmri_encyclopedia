@@ -319,6 +319,18 @@ a.card:hover {
 }
 .demo-panel-title { font-size: 0.9rem; font-weight: 700; margin: 0 0 0.2rem; }
 .demo-note { font-size: 0.8rem; color: var(--text-muted); margin: 0.2rem 0 0; }
+.spin-story {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 6px 6px 0;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  min-height: 6.2em;
+  margin-bottom: 0.6rem;
+}
+.spin-story b { color: var(--accent); }
+.spin-buttons { display: flex; gap: 0.5rem; align-items: center; }
 .demo-controls {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

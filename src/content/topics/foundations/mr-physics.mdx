@@ -3,6 +3,7 @@ description: How MRI produces a signal from hydrogen nuclei, what T1, T2 and T2*
 status: draft
 updated: 2026-12-10
 ---
+import SpinDemo from '../../../components/demos/foundations/SpinDemo.tsx';
 import RelaxationDemo from '../../../components/demos/foundations/RelaxationDemo.tsx';
 
 <TLDR>
@@ -44,6 +45,30 @@ After the pulse, two things happen at once, at different speeds:
 
 T2\* is the property fMRI relies on: deoxygenated blood disturbs the local magnetic field, so the
 amount of deoxyhemoglobin in a voxel changes its T2\* (see [the BOLD signal](../bold-signal/)).
+
+### Watching it happen
+
+The demo below plays one excitation after another, slowly enough to see each step. The side view
+shows the magnetization as a single arrow: the 90° pulse tips it over, and T1 brings it back up.
+The top view shows the transverse plane, where the signal lives: each thin arrow is a group of
+spins, and the thick arrow, their sum, is the signal. Watch the spins fan out (T2\*), and switch to
+a spin echo to see the 180° pulse bring them back together, leaving only the T2 loss.
+
+<Demo title="Spins, relaxation, TR and TE" caption="Press Play, or drag the time slider. Playback is slowed down around the pulses and the readout, and sped up while the magnetization regrows. The left plot shows the signal after the latest pulse for all three tissues, with the value recorded at TE (dots); the right plot shows the regrowth along B0 across three TRs. Try a short TR to see CSF fail to recover, a long TE to see the signal fade, and compare the first excitation with the later ones.">
+  <SpinDemo client:visible />
+</Demo>
+
+The five terms come in two kinds. **T1, T2 and T2\*** are properties of the tissue: you measure
+them, you do not choose them. **TR and TE** are settings of the sequence: you choose them, and
+your choice decides which tissue property dominates the image.
+
+| Term | What it is | Kind | Grey matter at 3 T |
+| --- | --- | --- | --- |
+| T1 | Time constant of regrowth along B0: after one T1, 63% has recovered | tissue property | ~1.4 s |
+| T2 | Time constant of signal loss from interactions between spins: after one T2, 37% is left | tissue property | ~100 ms |
+| T2\* | Like T2, plus the loss from field differences within the voxel (including those caused by deoxyhemoglobin) | tissue property (and field uniformity) | ~50 ms |
+| TR | Time between two excitations | sequence setting | fMRI: 0.5–2 s |
+| TE | Time from excitation to readout | sequence setting | fMRI: ~30 ms |
 
 ### How TR and TE set contrast
 
