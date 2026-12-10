@@ -1,0 +1,256 @@
+---
+description: Group independent component analysis of resting-state and naturalistic fMRI - spatial ICA, model order, temporal concatenation, dual regression back to individuals, telling networks from artifacts, and why components change from one run to the next.
+status: draft
+updated: 2026-12-10
+---
+import IcaNetworksDemo from '../../../components/demos/connectivity/IcaNetworksDemo.tsx';
+
+<TLDR>
+**Spatial independent component analysis (ICA)** splits fMRI data into spatial maps whose voxels share a
+time course, choosing the maps to be as statistically independent as possible. It needs no seed and no
+model of the timing, and in resting data it finds the same set of large-scale networks (visual,
+somatomotor, auditory, default-mode, executive and others) consistently across people
+<Cite id="beckmann2005,damoiseaux2006" />, closely matching the networks seen in task activations
+<Cite id="smith2009" />. It also finds **artifacts** (motion, CSF, white matter, vessels, the edge of the
+brain), which must be recognized and set aside or removed <Cite id="griffanti2017" />. For groups, the data
+are concatenated and decomposed once <Cite id="calhoun2001" />, and **dual regression** estimates each
+person's version of every group map <Cite id="filippini2009,nickerson2017" />. The number of components
+(the **model order**) sets how finely networks are split, and FastICA from a different random start gives a
+somewhat different set of components: check stability before interpreting any one of them.
+</TLDR>
+
+## Intuition
+
+### Unmixing signals that overlap in space
+
+At every voxel, the BOLD signal is a mixture: some network fluctuations, some motion, some physiological
+noise, some scanner drift. If each source has its own spatial footprint and those footprints are
+independent, the data matrix (time × voxels) can be written as a few time courses times a few maps. PCA
+also finds such a factorization, but its components are only uncorrelated and are ordered by variance, so
+each one usually mixes several sources. ICA rotates the PCA solution until the maps are as
+**non-Gaussian**, that is as sparse and spatially distinct, as possible. Because a sum of independent
+sources is closer to Gaussian than any one of them, the most non-Gaussian maps are the best guess at the
+separate sources <Cite id="hyvarinen1999" />.
+
+In fMRI, ICA is almost always **spatial**: the maps are independent and the time courses are free. There are
+tens of thousands of voxels and only a few hundred volumes, so independence in space is estimated far
+better than independence in time. The time courses can correlate, which is why networks found with ICA
+can still be correlated with each other afterwards.
+
+### From one person to a group
+
+A single-subject ICA gives components in an arbitrary order and sign, which must then be matched across
+people. **Group ICA** avoids that: each person's data are reduced with PCA, concatenated in time, reduced
+again and decomposed once, so every person shares the same maps <Cite id="calhoun2001,beckmann2004" />.
+To get individual versions, **dual regression** uses the group maps as spatial regressors to estimate each
+person's time course for every component, then uses those time courses as temporal regressors to estimate
+that person's maps <Cite id="filippini2009" />. Those individual maps (or the time courses) go into the
+group statistics <Cite id="nickerson2017" />.
+
+<Demo title="Group ICA on three real runs" caption="Spatial ICA of one slice from three runs of ds000228, concatenated in time (504 volumes; the participants watched a short film, so shared responses to it are part of every component). With the default settings (24 motion parameters plus white-matter and CSF signals regressed, 6 mm smoothing, 10 components), PCA keeps 32 % of the variance and no component follows framewise displacement (|r| ≤ 0.12): the maps are bilateral and network-like, including occipital (visual), posterior midline and medial frontal components. Dual regression recovers each person's maps with a median r of 0.75 (adult), 0.81 (child, moderate motion) and 0.79 (child, high motion) to the group maps. Switch the cleaning to drift terms only and three of the ten components follow FD (r 0.38 to 0.47); without smoothing, six do (up to 0.75). Raise the model order to 20 and networks split into smaller pieces, and PCA keeps 45 % of the variance. Press Run again: FastICA from a new random start gives a median |r| of 0.85 to the previous components, but the least stable component matches at only 0.63. The tissue labels are rough: at 4 mm with 6 mm smoothing most components straddle grey and white matter, and a central component that is probably the thalamus is labelled white matter.">
+  <IcaNetworksDemo client:visible />
+</Demo>
+
+### Signal or artifact?
+
+Some components are obviously noise: a ring at the edge of the brain (motion), a component confined to the
+ventricles (CSF), a time course dominated by high frequencies, or one that tracks framewise displacement.
+Experts classify components from their map, time course and spectrum together; manual labelling is
+laborious but remains the reference for training automatic classifiers such as FIX
+<Cite id="griffanti2017,salimikhorshidi2014" />, and ICA-AROMA uses a few robust features to flag motion
+components <Cite id="pruim2015" /> (see [ICA-based denoising](../../preprocessing/ica-denoising/)). The
+demo's labels use the same kinds of features, computed on the strongest 10 % of each map's voxels:
+correlation with FD, high-frequency content, fraction at the brain edge, in CSF, grey matter or white matter.
+Components that pass none of these tests are labelled "mixed", which is the honest label for most components
+on a single 4 mm slice.
+
+### How many components?
+
+There is no true number. A low model order (10 to 20) gives large, familiar networks; a high order (70 to
+100 or more) splits them into subnetworks and is closer to a functional parcellation
+<Cite id="smith2009" />. Higher orders explain more variance but each component is estimated from less of
+it and is less reproducible. Choose the order for the question, and for comparisons between studies, use the
+same order or map components onto a common template.
+
+<TheMath>
+**Model.** With data $Y$ (time × voxels, each voxel centred), spatial ICA writes
+
+$$
+Y \approx A\,S, \qquad A \in \mathbb{R}^{T \times k},\; S \in \mathbb{R}^{k \times V},
+$$
+
+where the rows of $S$ (the maps) are mutually independent and the columns of $A$ are their time courses.
+
+**Reduction.** PCA keeps the $k$ leading components: $Y \approx U_k \Lambda_k^{1/2} W_k^{\top}$; the
+whitened spatial data $Z = W_k^{\top}$ (k × V, unit variance, uncorrelated rows) are what ICA rotates. For
+groups, the participants' reduced data are concatenated in time before the final reduction
+<Cite id="calhoun2001" />.
+
+**FastICA.** Find an orthogonal $R$ so that the rows of $S = R Z$ maximize non-Gaussianity, measured by the
+negentropy approximation $J(s) \propto \big(\mathbb{E}[G(s)] - \mathbb{E}[G(\nu)]\big)^2$ with
+$G(u) = \log\cosh u$ and $\nu$ standard normal. The fixed-point update for each row $\mathbf{r}$ is
+
+$$
+\mathbf{r} \leftarrow \mathbb{E}\big[Z\,g(\mathbf{r}^{\top}Z)\big] - \mathbb{E}\big[g'(\mathbf{r}^{\top}Z)\big]\,\mathbf{r},
+\qquad g = \tanh,
+$$
+
+followed by symmetric orthogonalization $R \leftarrow (R R^{\top})^{-1/2} R$ <Cite id="hyvarinen1999" />. The
+objective has several local optima, so different random starts can converge to different solutions.
+
+**Dual regression.** For person $p$ with data $Y_p$ and group maps $S$:
+
+$$
+A_p = Y_p S^{\top}(S S^{\top})^{-1} \quad\text{(spatial regression)}, \qquad
+S_p = (A_p^{\top}A_p)^{-1}A_p^{\top}\,Y_p \quad\text{(temporal regression)}.
+$$
+
+Normalizing the columns of $A_p$ before stage 2 makes $S_p$ reflect both the shape and the amplitude of the
+network; without normalization, only shape <Cite id="nickerson2017" />. Each row of $S_p$ is then compared
+across people voxel by voxel.
+
+**Matching runs.** Two decompositions are compared by the absolute spatial correlation $|r|$ between their
+maps, matched one to one (the sign of a component is arbitrary).
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="damoiseaux2006" title="Consistent resting-state networks across healthy subjects">
+
+#### The study
+
+Earlier resting-state studies had reported apparently similar patterns, but their spatial consistency had
+not been evaluated. Damoiseaux and colleagues applied tensor probabilistic ICA, which decomposes data from
+several subjects and sessions at once, to resting-state fMRI, used bootstrapping to quantify how consistent
+the components were across subjects and sessions, and estimated the BOLD amplitude and the voxel-wise
+variation between subjects.
+
+#### What they found
+
+The analysis found 10 patterns with potential functional relevance, made of regions known to be involved in
+motor function, visual processing, executive functioning, auditory processing, memory and the default-mode
+network, each with BOLD signal changes of up to 3 %. Areas with a high mean percentage signal change were
+consistent and varied least around the mean.
+
+#### Why it matters for this method
+
+The study established that group ICA of resting data finds a reproducible set of networks without seeds or a
+task, with amplitudes comparable to task responses. That set, extended by later work
+<Cite id="smith2009" />, is still the vocabulary used to label components.
+
+</ClassicResult>
+
+<Choosing>
+- **You want the main networks without choosing seeds, or a decomposition into networks and artifacts**:
+  group ICA with dual regression.
+- **You have a hypothesis about one region**: [seed-based correlation](../seed-based/) is simpler to
+  interpret.
+- **You want a fixed set of regions for matrices, graph measures or prediction**: a
+  [parcellation](../parcellations/); a high-order ICA can serve as one, but its components overlap.
+- **You want to remove artifacts rather than study networks**: single-subject ICA with a classifier
+  ([ICA-based denoising](../../preprocessing/ica-denoising/)).
+- **You want continuous axes rather than discrete networks**: [connectivity gradients](../gradients/).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Cleaning before ICA** | Motion parameters and WM/CSF regressed, or ICA-based denoising first | Without it, several components follow motion (see the demo). |
+| **Smoothing** | 5 to 6 mm FWHM for group ICA | More smoothing improves overlap across people but blurs small networks. |
+| **Model order** | 20 to 30 for large networks; 70 or more for subnetworks | Higher orders are less reproducible; automatic estimates depend on the data's smoothness. |
+| **Group method** | Temporal concatenation (MELODIC, GIFT, CanICA) | Assumes shared maps; tensor ICA also assumes shared time courses, which only holds for tasks or films. |
+| **Stability** | Repeat with several starts (ICASSO, or MELODIC's repeated runs) and report the reproducibility of the components used | One run can hide unstable components. |
+| **Back-projection** | Dual regression, with normalized time courses for stage 2 | Normalization removes amplitude; report which version was used. |
+| **Labelling** | Spatial correlation with a template, plus inspection | Templates from other model orders or populations match imperfectly. |
+</Decisions>
+
+<Pitfalls>
+- **Interpreting one run of FastICA**: components can split, merge or change from one random start to the
+  next. In the demo, the least stable component matches at 0.35 to 0.63 across starts.
+- **Treating artifact components as networks**: a symmetric pair of edge components looks bilateral but
+  follows motion; check time courses and FD.
+- **Comparing groups that differ in motion**: dual-regression maps inherit residual motion, so include motion
+  as a covariate and check it.
+- **Selecting components by their group difference**: the selection must be blind to the comparison (see
+  [circular analysis](../../statistics/circularity/)).
+- **Different model orders across studies**: "the default-mode component" at order 10 is several components at
+  order 70.
+- **Film or task data treated as rest**: components that follow a shared stimulus look like networks; with
+  temporal concatenation they are still estimated, but they partly reflect the stimulus.
+</Pitfalls>
+
+<Reporting>
+Report the preprocessing and denoising before ICA (including smoothing), the software and group approach
+(temporal concatenation or tensor), the PCA reduction at each level, the model order and how it was chosen,
+the number of random starts and the reproducibility of the components, how components were labelled or
+excluded (templates, criteria, rater), the dual-regression variant, and the group model with its covariates
+and correction for multiple comparisons. Show the maps of every component analysed.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import warnings
+import numpy as np
+from sklearn.exceptions import ConvergenceWarning
+from nilearn.decomposition import CanICA
+
+warnings.filterwarnings("ignore", category=ConvergenceWarning)  # FastICA often stops early; check stability below
+
+runs = [f"connB_sub-0{i}_task-rest_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz" for i in range(1, 5)]
+mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"  # brain mask on the same grid
+
+# Group spatial ICA: PCA per run, then a group PCA, then ICA (CanICA; MELODIC and GIFT work similarly)
+def group_ica(seed):
+    ica = CanICA(n_components=10, smoothing_fwhm=6, mask=mask, standardize="zscore_sample",
+                 random_state=seed, n_jobs=1)
+    ica.fit(runs)
+    return ica
+
+ica = group_ica(0)
+masker = ica.masker_
+maps = masker.transform(ica.components_img_)  # components x voxels
+
+# Dual regression. Stage 1: each run's time courses from the group maps (spatial regression);
+# stage 2: each run's own maps from those time courses (temporal regression).
+for run in runs:
+    Y = masker.transform(run)                                # time x voxels (z-scored)
+    Y = Y - Y.mean(1, keepdims=True)                         # centre each volume across voxels
+    tc = np.linalg.lstsq(maps.T, Y.T, rcond=None)[0].T       # time x components
+    tc = (tc - tc.mean(0)) / tc.std(0)
+    subj_maps = np.linalg.lstsq(tc, Y - Y.mean(0), rcond=None)[0]  # components x voxels
+    r = [np.corrcoef(maps[c], subj_maps[c])[0, 1] for c in range(len(maps))]
+    print(f"{run[6:12]}: dual-regression map vs group map, median r = {np.median(r):.2f}")
+
+# ICA is not deterministic: rerun with another seed and match components by |spatial r|
+maps2 = masker.transform(group_ica(1).components_img_)
+R = np.abs(np.corrcoef(maps, maps2)[:10, 10:])
+print("best match after a new random start, per component:", np.round(R.max(1), 2))
+```
+
+</CodeToggle>
+
+The example runs on four small synthetic runs; with real data, use each run's confounds (for example with
+`load_confounds`) and check the component maps by eye.
+
+## Key references
+
+<References
+  ids={['damoiseaux2006', 'beckmann2005', 'smith2009', 'calhoun2001', 'beckmann2004', 'hyvarinen1999', 'filippini2009', 'nickerson2017', 'griffanti2017', 'salimikhorshidi2014', 'pruim2015', 'richardson2018']}
+  notes={{
+    damoiseaux2006: 'The classic result above: ten consistent resting-state networks.',
+    beckmann2005: 'Probabilistic ICA of resting data: consistent visual and sensorimotor networks at several resolutions.',
+    smith2009: 'Resting-state ICA networks match networks of co-activation across thousands of task studies.',
+    calhoun2001: 'Group ICA by temporal concatenation.',
+    beckmann2004: 'Probabilistic ICA, the model behind MELODIC.',
+    hyvarinen1999: 'FastICA.',
+    filippini2009: 'The first use of dual regression.',
+    nickerson2017: 'How dual regression works, its variants and how to use it.',
+    griffanti2017: 'A practical guide to labelling ICA components as signal or noise.',
+    salimikhorshidi2014: 'FIX: automatic classification of ICA components.',
+    pruim2015: 'ICA-AROMA: motion components identified from a few robust features.',
+    richardson2018: 'The ds000228 dataset used in the demo (children and adults watching a short film).',
+  }}
+/>

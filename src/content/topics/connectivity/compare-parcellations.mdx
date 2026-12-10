@@ -1,0 +1,261 @@
+---
+description: Anatomical, functional, multimodal, coordinate-based, data-driven and individual parcellations compared - homogeneity, reproducibility, how the atlas changes connectivity matrices and network measures, and what it does to predictions - with a guide to choosing one.
+status: draft
+updated: 2026-12-10
+---
+import ParcellationArenaDemo from '../../../components/demos/connectivity/ParcellationArenaDemo.tsx';
+import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+
+<TLDR>
+The atlas is not a neutral container: it decides which signals are averaged together, and so it changes
+every connection, every network measure and every prediction built on them. Functional parcellations are
+more homogeneous than anatomical atlases, but much of the difference between parcellations comes from parcel
+**size**, so compare them at the same resolution and against a size-matched null
+<Cite id="craddock2012,gordon2016" />. Parcels fitted to a person's own data fit that person best but do not
+transfer to others; group atlases are comparable across people but fit no one exactly. Network measures such
+as clustering and small-worldness change with the number of nodes and with the atlas
+<Cite id="zalesky2010,wang2009" />, and predictions from connectomes are best with regions defined from
+functional data <Cite id="dadi2019" />. No parcellation is best on every criterion <Cite id="arslan2018" />: pick
+one for the question, and check that conclusions survive a second atlas.
+</TLDR>
+
+## What differs
+
+<div class="compare-table">
+
+| | Anatomical atlas (AAL, Harvard–Oxford) | Group functional atlas (Schaefer, Gordon) | Multimodal atlas (HCP-MMP1) | Coordinate spheres (Power, Seitzman) | Data-driven on your own group | Individual parcels |
+|---|---|---|---|---|---|---|
+| **Homogeneity of parcels** | low | moderate to high | high (on the surface) | high near the centres; gaps between spheres | high in the fitting data | highest in that person |
+| **Comparable across studies** | yes | yes | yes | yes | no | no |
+| **Comparable across people** | yes | yes | yes | yes | yes | no (nodes differ) |
+| **Whole-brain coverage** | yes | cortex; add subcortex | cortex; add subcortex | partial | yes | yes |
+| **Data needed** | none | none | none (surface data preferable) | none | an independent sample | a lot per person |
+| **Main risk** | mixed signals in large regions | misfit in individuals and atypical brains | volume resampling blurs areas | ignores most of the brain | circularity if fitted on the test data | not comparable, unreliable with little data |
+
+</div>
+
+## The arena
+
+<Demo title="Four parcellations, scored on held-out data" caption="Four parcellations of one grey-matter slice (594 voxels) from three runs of ds000228 (a short film, not rest), each scored on the second half of each person's run, which none of the individual parcellations saw, and averaged over the three people. At 40 parcels, the parcels fitted on the same person's first half are the most homogeneous: individual k-means 0.265 and individual Ward 0.263, both about 0.05 above geometric parcels with other random starts (0.212). The group Ward atlas, fitted on the other two people, gains nothing over that null (0.212), no more than the geometric atlas (0.209). The parcels also change the network: those that follow the person's own signal leave less correlation between parcels (mean r 0.15 and 0.17, against 0.24 for the geometric and group parcels). k-means parcels are scattered (39 mm from their centres) and the least reproducible (adjusted Rand 0.18, against 0.61 between the two halves for individual Ward and 0.64 between the group atlases). Switch to 20 parcels: the clustering coefficient of the network at 20 % density is 0.38 with k-means and 0.48 with the group atlas, from the same data. At 80 parcels, individual Ward pulls ahead (0.334, a gain of +0.082) of k-means (0.295).">
+  <ParcellationArenaDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Size first.** Every card becomes more homogeneous with more parcels, and so does the null. A
+  parcellation is only better than another at the same resolution, and only by what it gains over the null.
+- **Fit or transfer.** Individual parcels capture the person's own signal, which a group atlas fitted on two
+  other people does not. With three people and 84 volumes per half, the group atlas is no better than compact
+  random parcels; published group atlases built from hundreds of people do better, but they still fit
+  individuals imperfectly <Cite id="laumann2015,gordon2016" />.
+- **Reproducibility is a separate axis.** k-means is as homogeneous as Ward at 40 parcels but scattered and
+  unstable; Ward's contiguous parcels are reproducible, as Thirion and colleagues found
+  <Cite id="thirion2014" />.
+- **The network is not invariant.** The same data give different between-parcel correlations and different
+  clustering with different parcels, so a graph measure is a property of the data and the atlas together.
+
+## Beyond the model
+
+- **One slice and three people.** The arena parcellates a 2D slice; real parcellations work in 3D or on the
+  cortical surface, where the constraint of contiguity and the number of neighbours differ. The ranking of
+  methods can change with resolution and data quantity <Cite id="arslan2018" />.
+- **Film, not rest.** Shared responses to the film make the people more similar than at rest; parcels that
+  follow the stimulus may not be the ones that rest data would give.
+- **Homogeneity is not the goal.** A parcellation can be homogeneous and still cut across areas defined by
+  architecture or task responses; multimodal atlases trade some homogeneity for agreement with those
+  <Cite id="glasser2016" />.
+- **Predictions.** The arena does not predict anything. In six cohorts and 2000 individuals, regions defined from
+  functional data gave the best predictions of clinical status and fluid intelligence, ahead of anatomical atlases
+  <Cite id="dadi2019" />. Prediction accuracy is a different criterion from homogeneity: an atlas that predicts well
+  need not be the one with the most homogeneous parcels.
+
+## What the literature says
+
+Craddock and colleagues compared spatially constrained spectral clustering with random and anatomical
+parcellations: anatomical atlases had poor homogeneity, functional and random parcellations performed
+equivalently on most metrics, and the size of the regions mattered most <Cite id="craddock2012" />. Gordon and
+colleagues made the size-matched null model the standard, finding that their boundary-map parcels were much more
+homogeneous than it in two datasets, and that no other parcellation tested was as homogeneous or differed as much
+from its null <Cite id="gordon2016" />. Schaefer and colleagues' local–global parcellations were more homogeneous
+than four previously published parcellations <Cite id="schaefer2018" />. Thirion and colleagues compared clustering
+methods on accuracy and reproducibility: the two criteria diverged, and spatially constrained Ward gave the best
+compromise <Cite id="thirion2014" />. Arslan and colleagues evaluated 10 subject-level and 24 group parcellations on
+Human Connectome Project data, for reproducibility, fidelity to the connectivity data, agreement with task
+activation, myelin and cytoarchitecture, and network analysis, and concluded that no method addresses all the
+challenges at once <Cite id="arslan2018" />.
+
+For network measures, Wang and colleagues built resting-state networks from two anatomical atlases of 90 and 70
+regions: both were small-world, but small-worldness and degree distribution differed significantly between them
+<Cite id="wang2009" />. In structural networks, Zalesky and colleagues found that qualitative conclusions (whether
+a network is small-world) held across scales, and that parameters were consistent across parcellations with the
+same number of nodes, but that their values varied considerably with the number of nodes: small-worldness was 1.9
+with the AAL atlas (about 100 nodes) and 53.6 with 4000 random nodes <Cite id="zalesky2010" />. Comparisons of
+network measures between studies must be made at the same scale. For predictions, Dadi and colleagues benchmarked
+more than 240 pipelines, including 8 ways of defining regions, and found that regions defined from functional data
+worked best <Cite id="dadi2019" />.
+
+## Decision guide
+
+<Demo title="Which parcellation?" caption="A starting point for region-based connectivity analyses. Whatever the choice, check the main result with a second atlas or resolution.">
+  <DecisionGuide
+    client:visible
+    start="q1"
+    nodes={{
+      q1: {
+        q: 'What will the regions be used for?',
+        options: [
+          { label: 'Group comparisons or associations of connections', to: 'q2' },
+          { label: 'Graph measures', to: 'r_graph' },
+          { label: 'Predicting a trait or diagnosis from connectomes', to: 'r_predict' },
+          { label: 'Mapping one person in detail (many sessions)', to: 'r_individual' },
+        ],
+      },
+      q2: {
+        q: 'Are the data on the cortical surface (CIFTI or fsaverage)?',
+        options: [
+          { label: 'Yes', to: 'r_surface' },
+          { label: 'No, volumetric (MNI)', to: 'q3' },
+        ],
+      },
+      q3: {
+        q: 'Is interpretation in terms of anatomical structures essential?',
+        options: [
+          { label: 'Yes (for example a hypothesis about the hippocampus or amygdala)', to: 'r_anat' },
+          { label: 'No', to: 'r_schaefer' },
+        ],
+      },
+      r_schaefer: {
+        result: 'A functional group atlas, for example Schaefer 200 to 400 parcels, plus subcortical and cerebellar regions',
+        href: '../parcellations/',
+        body: 'Homogeneous parcels, widely used, at several resolutions, with network labels for interpretation.',
+        caveats: ['Check coverage: drop or flag parcels with signal dropout.', 'Report the resolution; repeat the main result at another one.'],
+        alternatives: [{ label: 'Gordon 333 or Seitzman 300', href: '../parcellations/', why: 'when matching earlier studies that used them.' }],
+      },
+      r_surface: {
+        result: 'A surface atlas in the data’s space: HCP-MMP1 (360 areas) or Schaefer',
+        href: '../parcellations/',
+        body: 'Keeps boundaries sharp; multimodal areas are interpretable across studies.',
+        caveats: ['Add subcortical structures from a volumetric atlas.'],
+      },
+      r_anat: {
+        result: 'Anatomical regions for the hypothesis, a functional atlas for the rest',
+        href: '../seed-based/',
+        body: 'Anatomical structures are the right unit for an anatomical hypothesis; for the whole brain, anatomical atlases are heterogeneous.',
+        caveats: ['Large anatomical regions mix signals; consider subdividing them.'],
+      },
+      r_graph: {
+        result: 'A functional group atlas, with the number of nodes fixed and reported, and a second resolution as a check',
+        href: '../graph-theory/',
+        body: 'Graph measures depend on the number of nodes and on the atlas; compare only at the same scale.',
+        caveats: ['Use the same atlas for every participant and group.', 'Compare with null networks.'],
+      },
+      r_predict: {
+        result: 'Regions defined from functional data, chosen inside cross-validation if several are tried',
+        href: '../predictive-modelling/',
+        body: 'Functional regions predicted best in a benchmark of more than 240 pipelines.',
+        caveats: ['Fit any data-driven parcellation on training folds only.', 'Report every atlas that was tried.'],
+      },
+      r_individual: {
+        result: 'Individual parcellation or individual networks, compared with a group atlas',
+        href: '../parcellations/',
+        body: 'With enough data per person, individual parcels capture boundaries that a group atlas misplaces.',
+        caveats: ['Needs a lot of low-motion data; check reliability across sessions.'],
+      },
+    }}
+  />
+</Demo>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from nilearn.maskers import NiftiMasker
+from nilearn.regions import Parcellations
+from sklearn.cluster import KMeans
+from sklearn.metrics import adjusted_rand_score
+
+runs = [f"connB_sub-0{i}_task-rest_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz" for i in range(1, 5)]
+mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+truth_img = "connB_space-MNI152NLin2009cAsym_desc-truth40_dseg.nii.gz"  # the parcels the data were simulated from
+masker = NiftiMasker(mask_img=mask, standardize="zscore_sample").fit()
+label_masker = NiftiMasker(mask_img=mask, standardize=None).fit()
+labels_of = lambda img: np.rint(label_masker.transform(img).ravel()).astype(int)
+Y = masker.transform(runs[3])                                     # score everything on a held-out person
+xyz = np.argwhere(masker.mask_img_.get_fdata() > 0)
+k = len(np.unique(labels_of(truth_img)))
+
+atlases = {"truth": labels_of(truth_img),
+           "geometric": KMeans(k, n_init=1, random_state=0).fit_predict(xyz)}  # compact blobs, signal ignored
+for method in ("ward", "kmeans"):                                  # group atlases fitted on three other people
+    parc = Parcellations(method=method, n_parcels=k, mask=mask, standardize="zscore_sample",
+                         random_state=0, verbose=0).fit(runs[:3])
+    atlases[method] = labels_of(parc.labels_img_)
+
+def homogeneity(Y, lab):
+    tot, n = 0.0, 0
+    for p in np.unique(lab):
+        Z = Y[:, lab == p]
+        m = Z.shape[1]
+        if m > 1:
+            s = Z.sum(1)
+            tot += ((s @ s) / (len(Y) - 1) - m) / (m - 1)
+            n += m
+    return tot / n
+
+def clustering(C, density=0.2):
+    """Mean clustering coefficient of the binary graph keeping the strongest 20 % of edges."""
+    iu = np.triu_indices_from(C, 1)
+    A = np.zeros_like(C, dtype=bool)
+    keep = C[iu] >= np.quantile(C[iu], 1 - density)
+    A[iu[0][keep], iu[1][keep]] = True
+    A = (A | A.T).astype(float)
+    deg = A.sum(1)
+    tri = np.diag(A @ A @ A) / 2
+    return np.mean(np.where(deg > 1, tri / np.maximum(deg * (deg - 1) / 2, 1), 0))
+
+rng = np.random.default_rng(0)
+pairs = rng.integers(0, Y.shape[1], (20000, 2))                   # random voxel pairs, to compare matrices
+implied = {}
+print(f"{'atlas':10s} homog   ARI vs truth   mean edge r   clustering")
+for name, lab in atlases.items():
+    ids, lab = np.unique(lab, return_inverse=True)
+    ts = np.stack([Y[:, lab == p].mean(1) for p in range(len(ids))], 1)   # parcel time series
+    C = np.corrcoef(ts.T)
+    implied[name] = C[lab[pairs[:, 0]], lab[pairs[:, 1]]]          # each voxel pair gets its parcels' edge
+    off = C[np.triu_indices_from(C, 1)]
+    print(f"{name:10s} {homogeneity(Y, lab):.3f}   {adjusted_rand_score(atlases['truth'], lab):.2f}"
+          f"           {off.mean():.3f}         {clustering(C):.2f}")
+
+print("\nSame voxel pairs, different atlases: correlation of the implied connectivity")
+names = list(implied)
+print(np.round(np.corrcoef([implied[n] for n in names]), 2), names)
+```
+
+</CodeToggle>
+
+Matrices from different atlases cannot be compared entry by entry, because their nodes differ. The example
+compares them through voxel pairs: each pair of voxels inherits the connection between the parcels that contain
+them. On these synthetic data, simulated from 40 true parcels, Ward recovers the truth almost exactly and the
+geometric atlas's implied connectivity correlates only about 0.4 with the truth's; on real data no atlas is the
+truth, but the same comparison shows how much the choice matters.
+
+## Key references
+
+<References
+  ids={['arslan2018', 'craddock2012', 'gordon2016', 'schaefer2018', 'thirion2014', 'glasser2016', 'zalesky2010', 'wang2009', 'dadi2019', 'laumann2015', 'richardson2018']}
+  notes={{
+    arslan2018: 'Thirty-four parcellations compared on four kinds of criteria: no single best method.',
+    craddock2012: 'Functional, random and anatomical parcellations compared; region size matters most.',
+    gordon2016: 'The size-matched null model for evaluating parcellations.',
+    schaefer2018: 'Local–global functional parcellations, more homogeneous than four earlier ones.',
+    thirion2014: 'Accuracy and reproducibility of clustering methods; spatially constrained Ward recommended.',
+    glasser2016: 'The multimodal 360-area parcellation.',
+    zalesky2010: 'Network measures vary with the number of nodes (structural networks).',
+    wang2009: 'Two anatomical atlases give different functional network topology.',
+    dadi2019: 'More than 240 prediction pipelines benchmarked; functional regions predict best.',
+    laumann2015: 'Individual network boundaries in a densely sampled person.',
+    richardson2018: 'The ds000228 dataset used in the arena.',
+  }}
+/>

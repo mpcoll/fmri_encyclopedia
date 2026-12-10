@@ -1,0 +1,269 @@
+---
+description: Brain parcellations for connectivity - anatomical, functional and multimodal atlases, clustering methods (Ward, k-means, spectral, boundary mapping), the number of parcels, and how to evaluate a parcellation against a null model and on held-out data.
+status: draft
+updated: 2026-12-10
+---
+import ParcellationDemo from '../../../components/demos/connectivity/ParcellationDemo.tsx';
+
+<TLDR>
+A **parcellation** divides the brain into regions whose average time series become the nodes of a
+connectivity analysis. A good parcel contains voxels with one shared signal, so averaging them loses little;
+parcel boundaries that cut across functional areas mix signals and blur every connection that involves them
+<Cite id="smith2011" />. Parcellations come from anatomy, from clustering connectivity data (Ward, k-means,
+spectral clustering, boundary mapping), or from several modalities at once
+<Cite id="craddock2012,gordon2016,schaefer2018,glasser2016" />. Evaluate them on **held-out data** and against a
+**null model** of compact random parcels of the same number and size: homogeneity rises with the number of
+parcels for any parcellation, and much of what makes one parcellation look better than another is parcel
+size <Cite id="craddock2012,gordon2016" />. No method is best on every criterion
+<Cite id="arslan2018" />. See [compare parcellations](../compare-parcellations/) for how the choice changes the
+results.
+</TLDR>
+
+## Intuition
+
+### What a parcellation is for
+
+A brain has around 100,000 voxels at 2 mm; a connectivity matrix between them has billions of entries, mostly
+redundant and noisy. Averaging voxels into a few hundred parcels improves the signal-to-noise ratio, makes
+matrices comparable between people, and gives graph analyses and predictive models a manageable set of nodes.
+The price is that everything inside a parcel is assumed to share one signal. If a parcel straddles two areas
+with different connections, its average is a mixture, and its connections are a blend of both areas'.
+Simulations showed that inaccurate node definitions damage network estimates more than most choices of
+connectivity estimator <Cite id="smith2011" />.
+
+### Where parcels come from
+
+- **Anatomical atlases** (AAL, Harvard–Oxford, Desikan–Killiany) follow sulci, gyri or cytoarchitecture. They
+  are easy to interpret but their regions are large and functionally heterogeneous, and functional parcellations
+  of the same size are more homogeneous <Cite id="craddock2012" />.
+- **Clustering of connectivity data**: voxels are grouped by the similarity of their time series or connectivity
+  profiles. **Ward's** hierarchical clustering with a spatial constraint merges neighbouring voxels step by step
+  <Cite id="thirion2014" />; **k-means** groups voxels by their time series alone, so its clusters need not be
+  contiguous; **spectral clustering** with a spatial constraint cuts a graph of neighbouring voxels
+  <Cite id="craddock2012" />.
+- **Boundary mapping** finds abrupt transitions in connectivity patterns across the cortical surface and draws
+  parcels between them <Cite id="gordon2016" />; the Schaefer atlases combine local gradients with global
+  similarity in a Markov random field, at several resolutions <Cite id="schaefer2018" />.
+- **Multimodal atlases** combine connectivity with myelin, cortical thickness and task maps, as in the 360-area
+  HCP-MMP1 <Cite id="glasser2016" />.
+- **Coordinate-based sets** place spheres at locations from task meta-analyses or connectivity, such as the
+  264 regions of Power and colleagues <Cite id="power2011" /> or their extension by Seitzman and colleagues
+  <Cite id="seitzman2020" />.
+- **Networks rather than regions**: a 7- or 17-network atlas groups distant regions that share a signal
+  <Cite id="yeo2011" />; it is often used to label the parcels of a finer atlas.
+
+### Group or individual?
+
+Group atlases are fitted once and applied to everyone, which makes nodes comparable across people and studies.
+But individual brains differ: parcels drawn on one person's data match that person better than a group atlas
+does, and densely sampled individuals show network boundaries that a group atlas misplaces
+<Cite id="laumann2015" />. Individual parcels need much more data to be reliable, and they make the nodes differ
+between people. The demo shows both sides: a parcellation fitted on one person generalizes to that person's
+held-out data, not to anyone else's.
+
+<Demo title="Parcellating real scans" caption="One slice of grey matter (594 voxels) from three runs of ds000228 (a short film, not rest), cleaned with 24 motion parameters and white-matter and CSF signals, parcellated on the first half of each run and scored on the second half. With Ward at 40 parcels in the adult, homogeneity is 0.24 on the fitting data and 0.224 on held-out data, against 0.180 ± 0.004 for compact geometric parcels of the same number: a gain of +0.044. Refitting on the second half gives an adjusted Rand index of 0.60, and parcels are about 9 mm across. The curve below averages the three people: every method, including the null, becomes more homogeneous with more parcels (the null rises from 0.141 at 10 parcels to 0.252 at 80). At 10 parcels, k-means is the most homogeneous on held-out data (0.204, against 0.161 for Ward); the two meet at 40 (0.265 and 0.263) and Ward is ahead at 80 (0.334 against 0.295). k-means parcels are scattered across the slice (30 to 48 mm from their centres) and reproduce poorly (adjusted Rand 0.14 to 0.23). Switch Test on to the other two people: k-means falls below the null at every size (0.139 against 0.224 at 40 parcels), and Ward and geometric parcels end up close to it (0.218 and 0.220): parcels fitted on one person's film-watching data capture that person, not the group. The two halves of one run are not independent (they share the person's state and some noise), so the within-person scores are optimistic.">
+  <ParcellationDemo client:visible />
+</Demo>
+
+### Judging a parcellation
+
+- **Homogeneity**: the mean correlation between voxels of the same parcel, weighted by parcel size. It must be
+  measured on data not used to draw the parcels, and compared with a **null model** of random parcels with the
+  same number and sizes: smaller parcels are more homogeneous simply because nearby voxels correlate
+  <Cite id="craddock2012,gordon2016" />.
+- **Reproducibility**: parcels drawn from independent data (another session, another group) should agree, measured
+  with the adjusted Rand index or the Dice coefficient. Accuracy and reproducibility can conflict
+  <Cite id="thirion2014" />.
+- **Separation**: parcels should differ from their neighbours, so the correlation between parcels is lower than
+  within them, and boundaries should coincide with known areas or task maps <Cite id="gordon2016,schaefer2018" />.
+- **Usefulness downstream**: network measures and predictions should be reliable and accurate
+  <Cite id="arslan2018" />.
+
+<TheMath>
+**Homogeneity.** With z-scored series $\mathbf{y}_v$ (T points) and parcel $P$ of $n_P$ voxels,
+
+$$
+H_P = \frac{1}{n_P(n_P-1)} \sum_{u \ne v \in P} r_{uv},
+\qquad
+H = \frac{\sum_P n_P H_P}{\sum_P n_P}.
+$$
+
+It is cheap to compute: with $\mathbf{s}_P = \sum_{v\in P}\mathbf{y}_v$,
+$\sum_{u\ne v} r_{uv} = \mathbf{s}_P^{\top}\mathbf{s}_P/(T-1) - n_P$.
+
+**Null model.** Compact parcels of the same number, drawn without the signal (here k-means on voxel coordinates
+from random starts; on the surface, random rotations of the parcellation). The gain is
+$H - \mathbb{E}[H_{\text{null}}]$ on held-out data <Cite id="gordon2016" />.
+
+**Ward's criterion.** Start with every voxel as a cluster; at each step merge the two neighbouring clusters
+$A$, $B$ that least increase the within-cluster sum of squares,
+
+$$
+\Delta(A,B) = \frac{n_A n_B}{n_A + n_B}\,\lVert \bar{\mathbf{y}}_A - \bar{\mathbf{y}}_B \rVert^2 ,
+$$
+
+until $k$ clusters remain. The spatial constraint allows merges only between touching clusters.
+
+**k-means.** Minimize $\sum_P \sum_{v \in P} \lVert \mathbf{y}_v - \bar{\mathbf{y}}_P \rVert^2$ by alternating
+assignment and update; nothing forces parcels to be contiguous.
+
+**Adjusted Rand index.** With $n_{ij}$ voxels in parcel $i$ of one parcellation and $j$ of the other, row and
+column sums $a_i$, $b_j$ and $N$ voxels,
+
+$$
+\text{ARI} = \frac{\sum_{ij}\binom{n_{ij}}{2} - \big[\sum_i\binom{a_i}{2}\sum_j\binom{b_j}{2}\big]/\binom{N}{2}}
+{\tfrac12\big[\sum_i\binom{a_i}{2}+\sum_j\binom{b_j}{2}\big] - \big[\sum_i\binom{a_i}{2}\sum_j\binom{b_j}{2}\big]/\binom{N}{2}},
+$$
+
+1 for identical parcellations and about 0 for unrelated ones.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="gordon2016" title="Parcels from boundaries in resting-state connectivity">
+
+#### The study
+
+Abrupt transitions in resting-state functional connectivity (RSFC) patterns across the cortex can identify
+putative borders between cortical areas. Gordon and colleagues used such RSFC-boundary maps to define parcels
+representing putative cortical areas, and evaluated them by their homogeneity against a null model matched for
+parcel size, in two separate datasets, alongside several alternative parcellation schemes.
+
+#### What they found
+
+The parcels had highly homogeneous connectivity patterns, much more homogeneous than the size-matched null
+model in both datasets; no other parcellation tested was as homogeneous, or differed as much from its null
+model. Some parcels overlapped with architectonic areas 17, 2, 3 and 4, the parcels' network structure resembled
+the known network structure of the brain, and their connectivity patterns were reliable across individual
+subjects.
+
+#### Why it matters for this method
+
+The study made the size-matched null model the standard for judging parcellations: because homogeneity depends
+on parcel size, a parcellation is only good if it is more homogeneous than random parcels of the same sizes.
+The demo applies the same test.
+
+</ClassicResult>
+
+<Choosing>
+- **Comparing results with other studies, or a typical group analysis**: a published functional atlas at a
+  moderate resolution (for example Schaefer 200 to 400 with subcortical regions added).
+- **Interpretation in terms of areas**: a multimodal or boundary-based cortical atlas
+  <Cite id="glasser2016,gordon2016" />.
+- **Prediction from connectomes**: try more than one atlas and resolution, chosen inside cross-validation (see
+  [predictive modelling](../predictive-modelling/)).
+- **Densely sampled individuals**: individual parcels or networks <Cite id="laumann2015" />.
+- **A data-driven parcellation of your own data**: fit it on independent data (another sample or session), or
+  inside cross-validation, never on the data you then test.
+- **Networks without a fixed set of regions**: [group ICA](../ica-networks/) or [gradients](../gradients/).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Atlas type** | A functional atlas from connectivity data | Anatomical atlases are interpretable but heterogeneous <Cite id="craddock2012" />. |
+| **Resolution** | 200 to 400 cortical parcels, plus subcortex and cerebellum | Finer parcels are more homogeneous but noisier and harder to align across people. |
+| **Space** | The space the atlas was made in (surface atlases on surface data) | Resampling to a volume blurs boundaries. |
+| **Group or individual** | Group atlas, unless each person has a lot of data | Individual parcels fit better but differ between people <Cite id="laumann2015" />. |
+| **Data-driven method** | Spatially constrained Ward for reproducibility <Cite id="thirion2014" /> | k-means fits a person's data closely but is not contiguous and reproduces poorly. |
+| **Evaluation** | Held-out homogeneity against a size-matched null, plus reproducibility | Fit-data homogeneity overstates quality. |
+| **Signal extraction** | Mean of cleaned voxel series, restricted to grey matter | Principal components or weighted means for heterogeneous parcels; report the choice. |
+</Decisions>
+
+<Pitfalls>
+- **Judging a parcellation on the data used to draw it**: in the demo, k-means at 10 parcels scores 0.29 on its
+  fitting data and 0.20 on held-out data.
+- **Comparing homogeneity across resolutions without a null model**: more parcels are always more homogeneous.
+- **Assuming a group atlas fits everyone**: individual boundaries differ, especially in association cortex and in
+  children or patients whose brains differ from the atlas population.
+- **Mixing tissues**: parcels that extend into white matter or CSF dilute the signal; resample atlases carefully
+  to the data's resolution.
+- **Choosing the atlas after seeing results**: try several only if all are reported, or choose inside
+  cross-validation.
+- **Small parcels near the edge of the field of view**: signal dropout leaves some parcels with few voxels or
+  none; check coverage before computing matrices.
+</Pitfalls>
+
+<Reporting>
+Report the atlas (name, version, resolution, space), how it was resampled to the data, any regions dropped for
+coverage, how parcel signals were extracted, and, for data-driven parcellations, the data, method, number of
+parcels, and how quality was evaluated (held-out homogeneity, null model, reproducibility). Show the parcellation
+on the brain.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from nilearn.maskers import NiftiMasker
+from nilearn.regions import Parcellations
+from sklearn.cluster import KMeans
+from sklearn.metrics import adjusted_rand_score
+
+runs = [f"connB_sub-0{i}_task-rest_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz" for i in range(1, 5)]
+mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"  # brain mask on the same grid
+train, test = runs[:3], runs[3]
+masker = NiftiMasker(mask_img=mask, standardize="zscore_sample", smoothing_fwhm=None).fit()
+Y_test = masker.transform(test)                                  # held-out participant, time x voxels
+xyz = np.argwhere(masker.mask_img_.get_fdata() > 0)             # voxel positions (same order as masker columns)
+
+def homogeneity(Y, labels):
+    """Size-weighted mean correlation between voxels of the same parcel (Y z-scored, time x voxels)."""
+    total, n = 0.0, 0
+    for p in np.unique(labels):
+        Z = Y[:, labels == p]
+        k = Z.shape[1]
+        if k < 2:
+            continue
+        s = Z.sum(1)
+        total += ((s @ s) / (len(Y) - 1) - k) / (k - 1)          # sum of off-diagonal r / (k − 1) = k × mean r
+        n += k
+    return total / n
+
+label_masker = NiftiMasker(mask_img=mask, standardize=None).fit()  # no standardizing: values are labels
+def labels_of(img):
+    return np.rint(label_masker.transform(img).ravel()).astype(int)  # parcel label of each voxel
+
+for k in (20, 50):
+    # Null: compact parcels of the same number that ignore the signal (k-means on voxel positions)
+    null = [homogeneity(Y_test, KMeans(k, n_init=1, random_state=s).fit_predict(xyz)) for s in range(10)]
+    print(f"k = {k}: geometric null {np.mean(null):.3f} ± {np.std(null):.3f}")
+    for method in ("ward", "kmeans"):
+        fits = []
+        for half in (train[:1], train[1:]):                          # fit twice, on different people
+            parc = Parcellations(method=method, n_parcels=k, mask=masker.mask_img_, standardize="zscore_sample",
+                                 random_state=0, verbose=0).fit(half)
+            fits.append(labels_of(parc.labels_img_))
+        h = homogeneity(Y_test, fits[0])
+        ari = adjusted_rand_score(fits[0], fits[1])
+        print(f"   {method:6s} held-out homogeneity {h:.3f} (gain {h - np.mean(null):+.3f}), ARI between fits {ari:.2f}")
+```
+
+</CodeToggle>
+
+The example uses four small synthetic runs simulated from 40 true parcels, so Ward recovers them well at 50
+parcels; on real data the gains are much smaller, as in the demo. To use a published atlas instead, load it
+with `nilearn.datasets` (for example `fetch_atlas_schaefer_2018`) and extract parcel series with
+`NiftiLabelsMasker`.
+
+## Key references
+
+<References
+  ids={['gordon2016', 'craddock2012', 'schaefer2018', 'glasser2016', 'thirion2014', 'arslan2018', 'smith2011', 'laumann2015', 'power2011', 'yeo2011', 'seitzman2020', 'richardson2018']}
+  notes={{
+    gordon2016: 'The classic result above: boundary-map parcels evaluated against a size-matched null.',
+    craddock2012: 'Spatially constrained spectral clustering; functional, random and anatomical atlases compared.',
+    schaefer2018: 'Local–global parcellations at several resolutions, from 1489 participants.',
+    glasser2016: 'The multimodal 360-area parcellation of the Human Connectome Project.',
+    thirion2014: 'Clustering methods compared on accuracy and reproducibility; spatially constrained Ward recommended.',
+    arslan2018: 'Thirty-four parcellations compared on HCP data: no single best method.',
+    smith2011: 'Simulations: wrong node definitions damage network estimates.',
+    laumann2015: 'Individual network boundaries in a densely sampled person.',
+    power2011: 'The 264-region set and its networks.',
+    yeo2011: 'The 7- and 17-network atlases from 1000 participants.',
+    seitzman2020: 'The extended region set from which the demo regions of other pages were taken.',
+    richardson2018: 'The ds000228 dataset used in the demo.',
+  }}
+/>

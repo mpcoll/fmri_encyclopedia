@@ -1,0 +1,262 @@
+---
+description: Connectivity gradients - embedding a connectivity matrix into a few continuous axes with diffusion maps, Laplacian eigenmaps or PCA, the principal gradient from sensory cortex to the default network, sparsity and kernel choices, aligning gradients between groups, and how they change with development.
+status: draft
+updated: 2026-12-10
+---
+import GradientsDemo from '../../../components/demos/connectivity/GradientsDemo.tsx';
+
+<TLDR>
+Parcellations and ICA divide the brain into discrete regions or networks; **gradients** describe it with a
+few continuous axes along which connectivity profiles change gradually. Regions with similar connectivity
+profiles get similar positions on each axis. In adults the **principal gradient** runs from primary sensory
+and motor cortex at one end to the default-mode network at the other, with the other networks in between
+<Cite id="margulies2016" />. Gradients are computed by keeping each region's strongest connections, measuring
+how similar the regions' connectivity profiles are, and embedding that similarity matrix with a **diffusion
+map**, Laplacian eigenmaps or PCA <Cite id="coifman2005,vosdewael2020" />. Their order and sign are arbitrary,
+so comparing groups requires **alignment**, which can also hide real differences: in children the first two
+gradients appear in the reverse order <Cite id="dong2021" />.
+</TLDR>
+
+## Intuition
+
+### From a matrix to a map
+
+A connectivity matrix gives each region a profile: its correlation with every other region. Two regions with
+similar profiles play similar roles, even if they are far apart and not strongly connected to each other. A
+gradient analysis places the regions on a few axes so that regions with similar profiles are close, the way a
+map places cities by their travel times. The first axis captures the largest systematic change in connectivity
+profiles across the brain, the second the largest change left after that, and so on. Each region's position on
+an axis is a number, which can be shown on the brain as a smooth map, related to anatomy, or compared between
+people.
+
+### Three steps
+
+1. **Sparsify.** Each region keeps only its strongest connections (typically the top 10 %); weak and negative
+   correlations, which are noisy and depend on preprocessing, are set to zero.
+2. **Affinity.** The similarity of every pair of sparsified profiles, usually with the cosine or a normalized
+   angle. This is a second-order measure: it compares whole profiles, not the correlation between two regions.
+3. **Embed.** The affinity matrix is decomposed. A **diffusion map** treats it as a graph and finds the axes
+   along which a random walk spreads most slowly; Laplacian eigenmaps are a closely related special case; PCA
+   simply takes its principal components <Cite id="coifman2005" />. The eigenvalues say how much of the
+   structure each gradient captures.
+
+### The principal gradient
+
+Margulies and colleagues found that the first gradient of resting-state connectivity extends from primary
+sensory and motor regions to transmodal regions of the default-mode network, with attention and control
+networks in between <Cite id="margulies2016" />. The second separates visual from somatomotor cortex. This
+ordering, from areas tied to immediate input to areas that integrate across modalities, has become a frame of
+reference for relating connectivity to anatomy, gene expression, cognition and development.
+
+<Demo title="Gradients in adults and children" caption="Gradients of the 40-region connectivity matrix of ds000228, averaged within a group (155 participants watching a short film, not resting; 24 motion parameters and white-matter and CSF signals regressed). In the 33 adults, gradient 1 takes 60 % of the first three eigenvalues and runs from somatomotor (−0.70), visual (−0.68) and dorsal attention (−0.60) regions to frontoparietal (+0.65) and default (+1.34) regions: the principal gradient. Gradient 2 separates somatomotor (−1.5) from visual (+0.54) regions. Switch to children aged 3 to 5 (65 participants): their gradient 1 runs from somatomotor (−1.2) to visual (+0.94) regions and best matches the adults' gradient 2 (|r| = 0.79), while their gradient 2 best matches the adults' gradient 1 (0.93). The same swap appears at 6 to 8 years (0.84 and 0.73), but children aged 9 to 12 are adult-like (0.75 and 0.93). The children moved about twice as much (mean FD 0.41 mm at 3 to 5, against 0.19 in adults); keep only participants with mean FD below 0.25 mm and the 3- to 5-year-olds still show it (their gradient 2 matches the adults' gradient 1 at 0.88). The swap also holds with Laplacian eigenmaps and at sparsity 0 to 0.7. Now tick Align to the adults: the Procrustes rotation turns the children's gradients onto the adults' order (0.95 and 0.84 in the 3- to 5-year-olds) and the difference disappears. Raise the sparsity to 0.9 in the adults: the graph falls into two disconnected pieces and the first eigenvalue takes 100 %.">
+  <GradientsDemo client:visible />
+</Demo>
+
+### Comparing gradients
+
+Gradients from different people or groups are computed separately, so their signs are arbitrary, their order
+can change when two eigenvalues are close, and they can rotate into each other. Before comparing values,
+gradients are aligned, usually with a Procrustes rotation to a template or to a group mean
+<Cite id="vosdewael2020" />. Alignment is what makes individual gradient values comparable, but it is also a
+strong assumption: it finds the rotation that best matches the template whatever the data, so a reordering, as in
+the young children of the demo, becomes a small difference in the aligned values. Look at the unaligned
+gradients, their eigenvalues and their correlation with the template before aligning.
+
+### Gradients in development
+
+In 378 scans from 190 individuals aged 6 to 17, Dong and colleagues found that in children the principal gradient
+lay between somatosensory/motor and visual cortex, as the adults' second gradient does; during adolescence, the
+default-mode network moved to one end and the gradient took its adult form, with an inflection around 13 to 14
+years <Cite id="dong2021" />. The demo shows the same reordering in younger children, on a film rather than rest,
+with only 40 regions and a different age range: here the 9- to 12-year-olds already look adult-like, which may
+reflect the task, the regions, the smaller sample or the lower motion of the older children.
+
+<TheMath>
+**Sparsity and affinity.** For the connectivity matrix $C$ ($n \times n$), keep in each row the entries at or
+above that row's quantile $q$ (sparsity), set the rest to 0, and compute the cosine affinity between rows:
+
+$$
+\tilde{C}_{ij} = C_{ij}\,\mathbb{1}\big[C_{ij} \ge Q_q(C_{i\cdot})\big], \qquad
+A_{ij} = \frac{\tilde{C}_{i\cdot}\cdot\tilde{C}_{j\cdot}}{\lVert\tilde{C}_{i\cdot}\rVert\,\lVert\tilde{C}_{j\cdot}\rVert}.
+$$
+
+**Diffusion map.** With degrees $d_i = \sum_j A_{ij}$, normalize by $\alpha$,
+$A^{(\alpha)}_{ij} = A_{ij}/(d_i d_j)^{\alpha}$, and form the Markov matrix
+$P = D_\alpha^{-1} A^{(\alpha)}$, where $D_\alpha$ is diagonal with the row sums of $A^{(\alpha)}$. Its right
+eigenvectors $\boldsymbol{\psi}_0 = \mathbf{1}, \boldsymbol{\psi}_1, \boldsymbol{\psi}_2, \dots$ with eigenvalues
+$1 = \lambda_0 > \lambda_1 \ge \lambda_2 \ge \dots$ give the gradients
+
+$$
+\mathbf{g}_k = \frac{\lambda_k}{1-\lambda_k}\,\boldsymbol{\psi}_k ,
+$$
+
+the scaling summing the diffusion over all time scales <Cite id="coifman2005" />. $\alpha$ sets how much the
+density of the sampled regions shapes the embedding ($\alpha = 0.5$ is the usual choice); $\alpha = 0$ gives the normalized graph Laplacian
+(Laplacian eigenmaps). The eigenvectors are computed from the symmetric matrix
+$D_\alpha^{-1/2} A^{(\alpha)} D_\alpha^{-1/2}$, which has the same eigenvalues.
+
+**Connectedness.** If the graph of $A$ falls into several disconnected pieces, $\lambda_1 = 1$ and the first
+gradient only labels the pieces. High sparsity with few regions makes this likely.
+
+**Procrustes alignment.** For gradients $G$ (regions × k) and a template $T$, find the orthogonal $R$ that
+minimizes $\lVert G R - T \rVert_F$: with $G^{\top}T = U \Sigma V^{\top}$, $R = U V^{\top}$. Because $R$ can
+permute and flip axes as well as rotate them, the aligned gradients match the template as closely as possible
+whatever their original order.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="margulies2016" title="The principal gradient of cortical organization">
+
+#### The study
+
+Previous work had described local functional gradients extending from perceptual and motor regions to areas
+representing more abstract functions, but there was no overarching framework relating cortical topography to
+function. Margulies and colleagues decomposed resting-state connectivity data in humans and macaque monkeys into
+gradients and related the principal gradient to cortical geometry and to a meta-analysis of task activations.
+
+#### What they found
+
+The principal gradient was anchored at one end by regions serving primary sensory and motor functions and at the
+other by transmodal regions that in humans form the default-mode network. These regions were at the greatest
+geodesic distance along the cortical surface from primary sensory and motor landmarks, and precisely equidistant
+from them. The gradient provided a spatial framework for several large-scale networks, and characterized a
+spectrum from unimodal to heteromodal activity in the meta-analysis.
+
+#### Why it matters for this method
+
+The study turned connectivity embedding into a way of describing large-scale cortical organization with one or two
+continuous axes, and suggested that the default-mode network's role in cognition might arise from its position at
+the far end of this hierarchy, where information is least tied to immediate sensory input.
+
+</ClassicResult>
+
+<Choosing>
+- **You want to describe large-scale organization, or relate connectivity to anatomy, genes or microstructure**:
+  gradients.
+- **You want discrete networks and their individual expressions**: [group ICA](../ica-networks/).
+- **You want specific connections or regions for group comparisons**: a [parcellation](../parcellations/) and
+  edge-wise statistics or [graph measures](../graph-theory/).
+- **You want features for prediction**: gradients are compact features, but connectivity matrices usually carry
+  more information (see [predictive modelling](../predictive-modelling/)).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Resolution** | Vertices or a fine parcellation (400 to 1000 parcels) | Few regions give coarse gradients and easily disconnected graphs (see the demo at sparsity 0.9). |
+| **Input matrix** | Fisher-z averaged correlations, after denoising | GSR and denoising change which connections are strongest. |
+| **Sparsity** | Keep the top 10 % of each row | Less sparsity keeps noisy weak connections; more can disconnect the graph. |
+| **Kernel** | Cosine or normalized angle | Report it, and check that the main gradients survive another kernel. |
+| **Embedding** | Diffusion map, α = 0.5 | In the demo, Laplacian eigenmaps give the same order of gradients; check robust features across methods. |
+| **Alignment** | Procrustes to a group template, after inspecting unaligned gradients | Alignment can hide reordering or merging of gradients. |
+| **Number of gradients** | As many as the eigenvalues clearly separate (often 2 or 3) | Later gradients are less reliable. |
+</Decisions>
+
+<Pitfalls>
+- **Comparing unaligned gradients**: signs and order are arbitrary, so individual gradient 1 may correspond to
+  another person's gradient 2.
+- **Trusting aligned gradients blindly**: alignment forces a match to the template; check correlations with the
+  template before alignment, as in the demo.
+- **Disconnected affinity graphs**: the first gradient then separates the pieces and says nothing about
+  organization.
+- **Groups that differ in motion**: motion changes the strongest connections and so the gradients; check that
+  differences survive in low-motion subsamples.
+- **Over-interpreting small differences in gradient values**: they depend on the parcellation, the sparsity and the
+  template; test them against reasonable alternatives.
+- **Film or task data treated as rest**: shared responses to a stimulus change the strongest connections, and so
+  the gradients.
+</Pitfalls>
+
+<Reporting>
+Report the input data and denoising, the parcellation or surface resolution, how matrices were averaged, the
+sparsity, kernel and embedding (with α for diffusion maps), the number of gradients and their eigenvalues, the
+alignment method and template, and how gradients were compared between people or groups (including motion as a
+covariate). Show the gradients on the brain, unaligned and aligned when groups are compared.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.connectome import ConnectivityMeasure
+from scipy.linalg import orthogonal_procrustes
+from scipy.sparse.csgraph import connected_components
+
+regions = pd.read_csv("connB_atlas-toy40_regions.tsv", sep="\t")
+people = pd.read_csv("connB_participants.tsv", sep="\t")
+series = {p: pd.read_csv(f"connB_{p}_task-rest_atlas-toy40_timeseries.tsv", sep="\t").to_numpy()
+          for p in people.participant_id}
+
+def group_matrix(ids):
+    """Mean Fisher-z connectivity of a group, back-transformed to r."""
+    fc = ConnectivityMeasure(kind="correlation", standardize="zscore_sample").fit_transform([series[p] for p in ids])
+    z = np.arctanh(np.clip(fc, -0.999999, 0.999999)).mean(0)
+    np.fill_diagonal(z, 0)
+    return np.tanh(z)
+
+def diffusion_gradients(M, n=2, sparsity=0.7, alpha=0.5):
+    """Margulies-style gradients: keep each row's strongest connections, cosine affinity, diffusion map."""
+    M = M.copy()
+    for i in range(len(M)):
+        M[i, M[i] < np.quantile(M[i], sparsity)] = 0           # row-wise threshold (top 30 % kept)
+    M[M < 0] = 0
+    U = M / np.linalg.norm(M, axis=1, keepdims=True)
+    A = U @ U.T                                                 # cosine similarity of connectivity profiles
+    n_pieces = connected_components(A > 1e-12)[0]
+    assert n_pieces == 1, f"affinity graph falls into {n_pieces} pieces: lower the sparsity"
+    d = A.sum(1)
+    A = A / np.outer(d, d) ** alpha                             # alpha = 0.5: anisotropic diffusion
+    d = A.sum(1)
+    S = A / np.sqrt(np.outer(d, d))                             # symmetric version of the Markov matrix
+    vals, vecs = np.linalg.eigh(S)
+    vals, vecs = vals[::-1], vecs[:, ::-1]
+    psi = vecs / vecs[:, [0]]                                   # right eigenvectors; the first is constant
+    lam = vals[1:n + 1]
+    return psi[:, 1:n + 1] * (lam / (1 - lam)), lam / lam.sum()  # scaled gradients, relative eigenvalues
+
+net = regions.network.to_numpy()
+G = {}
+for group in ("adult", "child"):
+    ids = people.participant_id[people.group == group]
+    G[group], share = diffusion_gradients(group_matrix(ids))
+    G[group] /= G[group].std(0)
+    for j in range(2):                                          # sign is arbitrary: fix it for reading
+        anchor = "Default" if j == 0 else "Visual"
+        if G[group][net == anchor, j].mean() < 0:
+            G[group][:, j] *= -1
+    means = pd.DataFrame(G[group], columns=["G1", "G2"]).groupby(net).mean().round(2)
+    print(f"{group} group (n = {len(ids)}), eigenvalue shares {np.round(share, 2)}\n{means.T}\n")
+
+R = np.abs(np.corrcoef(G["child"].T, G["adult"].T)[:2, 2:])
+print("|r| child gradient (rows) vs adult gradient (columns):\n", R.round(2))
+Q, _ = orthogonal_procrustes(G["child"], G["adult"])            # rotate children onto the adults' axes
+aligned = G["child"] @ Q
+print("after Procrustes alignment, r with adult G1, G2:",
+      [round(float(np.corrcoef(aligned[:, j], G["adult"][:, j])[0, 1]), 2) for j in range(2)])
+print("alignment forces the match: check the unaligned table first, or you will miss a reordering")
+```
+
+</CodeToggle>
+
+The example uses synthetic region series for 15 "adults" and 15 "children", simulated so that the children's
+strongest axis runs from visual to somatomotor regions. With real data, BrainSpace implements the same steps
+(`GradientMaps(approach="dm", kernel="cosine", alignment="procrustes")`) and plots gradients on the cortical
+surface <Cite id="vosdewael2020" />.
+
+## Key references
+
+<References
+  ids={['margulies2016', 'coifman2005', 'vosdewael2020', 'dong2021', 'richardson2018', 'seitzman2020']}
+  notes={{
+    margulies2016: 'The classic result above: the principal gradient from sensory and motor cortex to the default network.',
+    coifman2005: 'Diffusion maps, the embedding used by most gradient analyses.',
+    vosdewael2020: 'BrainSpace: a toolbox for computing, aligning and visualizing gradients.',
+    dong2021: 'The principal gradient changes from a visual–somatomotor axis in children to the adult form in adolescence.',
+    richardson2018: 'The ds000228 dataset used in the demo (children and adults watching a short film).',
+    seitzman2020: 'The atlas from which the demo regions were taken.',
+  }}
+/>
