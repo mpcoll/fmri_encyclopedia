@@ -4,6 +4,7 @@ status: draft
 updated: 2026-12-10
 ---
 import NuisanceDemo from '../../../components/demos/preproc/NuisanceDemo.tsx';
+import RealNuisanceDemo from '../../../components/demos/preproc/RealNuisanceDemo.tsx';
 
 <TLDR>
 Nuisance regression removes from each voxel's time series the part that can be predicted by
@@ -56,6 +57,17 @@ fMRIPrep computes both kinds and reports their variance explained.
 <Demo title="Confound models in a simulated resting-state group" caption="Each confound model is applied to every participant, and for each connection the strength across participants is correlated with their mean framewise displacement (QC-FC). Without denoising, motion inflates connectivity in the participants who move most: almost all edges show QC-FC, most strongly the short ones. Six motion parameters remove the artifact that follows head position, 24 parameters also its non-linear part, but neither removes the signal drops after abrupt movements or the dips after deep breaths, so a third or more of the edges still show QC-FC. Adding the mean WM and CSF signals changes little; aCompCor does better. 36P, which includes the global signal, brings QC-FC down to chance, but what remains still depends on distance. The network structure (within- minus between-network correlation) becomes clearer as artifact is removed, and every model costs degrees of freedom.">
   <NuisanceDemo client:visible />
 </Demo>
+
+<Demo title="Confound models on 155 real runs" caption="The same kind of models applied to 155 real fMRIPrep runs: 122 children aged 3 to 12 and 33 adults watching a short film. In the adults, the published pattern appears: 42 % of connections show QC-FC with drift terms only and 45 % with 6P, 29 % with 24P, 16 % with 24P + WM/CSF, and 8 to 9 % with aCompCor or 36P. In the children, and so in the whole group, every model leaves 29 to 35 % of connections related to motion, most strongly the short ones (QC-FC vs distance about −0.4 to −0.5). The models still change the connectivity itself: across the whole group, the mean correlation falls from 0.34 with drift terms only to 0.10 with 36P, the networks separate more clearly (within − between from 0.09 to 0.14), and with 36P a fifth of the connections become negative.">
+  <RealNuisanceDemo client:visible />
+</Demo>
+
+Why the children differ cannot be settled from these data. Their movements are larger and more frequent,
+and the abrupt ones change the signal in ways that are not linear in the realignment parameters (spin history,
+signal drops). Mean FD may also track other differences between children that age and sex do not capture,
+such as how they attend to the film. The practical lesson is the one the benchmarks were designed for: a
+model's performance depends on the sample, so measure it in your own data <Cite id="ciric2017,parkes2018" />.
+The data and the extraction scripts are described in [how to use this site](../../about/how-to-use/).
 
 ### Benchmarking a denoising strategy
 
@@ -226,8 +238,10 @@ for name, (conf, sample_mask) in [("none", (None, None))] + list(models.items())
 ## Key references
 
 <References
-  ids={['behzadi2007', 'friston1996m', 'satterthwaite2013', 'power2014', 'ciric2017', 'parkes2018', 'wang2024', 'hallquist2013']}
+  ids={['behzadi2007', 'friston1996m', 'satterthwaite2013', 'power2014', 'ciric2017', 'parkes2018', 'wang2024', 'hallquist2013', 'richardson2018', 'seitzman2020']}
   notes={{
+    richardson2018: 'The open dataset (OpenNeuro ds000228) used in the real-data demo: 122 children and 33 adults watching a short film.',
+    seitzman2020: 'The atlas from which the 40 regions of the real-data demo were taken.',
     behzadi2007: 'The classic result above: CompCor, principal components of noise regions as regressors.',
     friston1996m: 'Motion effects that survive realignment, and the expanded motion model.',
     satterthwaite2013: 'Confound models up to 36 parameters, evaluated on a large adolescent sample.',

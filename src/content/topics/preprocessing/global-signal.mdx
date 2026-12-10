@@ -4,6 +4,7 @@ status: draft
 updated: 2026-12-10
 ---
 import GlobalSignalDemo from '../../../components/demos/preproc/GlobalSignalDemo.tsx';
+import RealGlobalSignalDemo from '../../../components/demos/preproc/RealGlobalSignalDemo.tsx';
 
 <TLDR>
 The **global signal** is the average time series over all brain voxels. It contains widespread
@@ -51,6 +52,15 @@ the pattern of correlations and move group differences to regions that did not h
 <Demo title="Global signal regression" caption="Connectivity in a simulated group before and after adding the global signal to a 24-parameter + WM/CSF model. Before GSR, almost all correlations are positive. After GSR, the distribution shifts below zero and the default and dorsal attention networks become negatively correlated, although they are independent in the simulation. Turn on true anticorrelation: before GSR the shared fluctuations hide it, and after GSR the two networks are negatively correlated in both cases, so the sign after GSR cannot tell real from induced anticorrelation. With artifacts on, GSR removes most of the motion–connectivity relationship (QC-FC), but what remains becomes more dependent on distance. Turn the artifacts off and make the shared neural fluctuation strong: GSR now removes mostly neural signal, yet the matrix after GSR looks the same.">
   <GlobalSignalDemo client:visible />
 </Demo>
+
+<Demo title="Global signal regression on 155 real runs" caption="Adding fMRIPrep's global signal to a 24P + WM/CSF model in 155 real runs. Before GSR almost every connection is positive (mean r 0.25); after it the mean is 0.11 and 17 % of connections are negative. Default–dorsal attention connectivity falls from 0.19 to 0.03, close to zero rather than clearly negative. Network separation improves slightly (within − between from 0.11 to 0.13). Unlike in the simulation, GSR does not reduce QC-FC in the whole group (32 % to 33 %, distance dependence unchanged); switch to the adults and it lowers QC-FC from 16 % to 9 %. The global signal of the high-motion child follows FD only weakly (r = 0.20).">
+  <RealGlobalSignalDemo client:visible />
+</Demo>
+
+In these data the global signal is not mainly a motion signal, and part of it is neural by design: the
+participants watched the same film, which drives activity in many regions at once. Removing it lowers every
+correlation and pushes some below zero, as the simulation predicts, without reducing the motion artifact that
+remains in the children's data.
 
 ### Anticorrelated networks
 
@@ -204,8 +214,10 @@ for gsr in (False, True):
 ## Key references
 
 <References
-  ids={['murphy2009', 'fox2009', 'saad2012', 'murphy2017', 'liu2017', 'wong2013', 'power2017', 'power2018', 'ciric2017', 'parkes2018']}
+  ids={['murphy2009', 'fox2009', 'saad2012', 'murphy2017', 'liu2017', 'wong2013', 'power2017', 'power2018', 'ciric2017', 'parkes2018', 'richardson2018', 'seitzman2020']}
   notes={{
+    richardson2018: 'The open dataset (OpenNeuro ds000228) used in the real-data demo: 122 children and 33 adults watching a short film.',
+    seitzman2020: 'The atlas from which the 40 regions of the real-data demo were taken.',
     murphy2009: 'The classic result above: GSR forces correlations with any seed to sum to a negative value.',
     fox2009: 'Properties of the global signal and the case that GSR improves the specificity of correlations.',
     saad2012: 'How GSR alters correlation patterns and spreads group differences.',

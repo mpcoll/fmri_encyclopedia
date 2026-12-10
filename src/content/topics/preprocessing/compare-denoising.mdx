@@ -5,6 +5,7 @@ updated: 2026-12-10
 ---
 import DenoisingArenaDemo from '../../../components/demos/preproc/DenoisingArenaDemo.tsx';
 import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+import RealArenaDemo from '../../../components/demos/preproc/RealArenaDemo.tsx';
 
 <TLDR>
 No denoising strategy wins on every criterion. **Motion parameters alone**, even 24 of them, leave
@@ -50,6 +51,22 @@ exclusion criteria in advance, and report benchmarks such as QC-FC for your own 
   strategies are small; in high-motion data they are large.
 - **Exclusion does much of the work.** Removing high-motion participants lowers QC-FC for every strategy
   <Cite id="parkes2018" />, but changes who is in the sample.
+
+### The same strategies on real data
+
+The simulation knows the true connectivity; real data do not, but they show whether its lessons hold. Here the
+strategies run on 155 fMRIPrep-preprocessed runs from OpenNeuro <Cite id="richardson2018" />, scored on QC-FC,
+its distance dependence, network separation and data lost (the benchmarks of the cards above, without the
+match to true networks).
+
+<Demo title="Six strategies, 155 real runs" caption="The six strategies applied to 155 real runs. With everyone included, the five regression strategies leave 32 to 35 % of connections related to motion; only censoring brings QC-FC down, to 1 %, by analysing 89 of 155 participants. Switch to the adults: aCompCor (8 %), GSR (9 %), censoring (8 %) and ICA-AROMA (6 %, with almost no distance dependence) all work. Switch to the children: only censoring helps (2 %), and it keeps 58 of 122. With everyone included again, exclude participants with mean FD above 0.25 mm (77 of 155): every strategy improves (3 to 11 %). Part of that is the narrower range of motion, which also leaves less power to detect residual artifact.">
+  <RealArenaDemo client:visible />
+</Demo>
+
+The adults reproduce the published comparisons: motion and tissue regressors alone are not enough, while
+aCompCor, GSR, ICA-AROMA and censoring all bring QC-FC close to chance <Cite id="ciric2017,parkes2018" />. The children
+do not: in a sample of young children, much of what censoring achieves comes from excluding participants, as Parkes
+and colleagues found. No ranking of strategies transfers automatically from one sample to another.
 
 ## Beyond the model
 
@@ -165,8 +182,10 @@ some strategies behaved differently across datasets or fMRIPrep versions <Cite i
 ## Key references
 
 <References
-  ids={['ciric2017', 'parkes2018', 'wang2024', 'pruim2015', 'power2012', 'power2018', 'lindquist2019']}
+  ids={['ciric2017', 'parkes2018', 'wang2024', 'pruim2015', 'power2012', 'power2018', 'lindquist2019', 'richardson2018', 'seitzman2020']}
   notes={{
+    richardson2018: 'The open dataset (OpenNeuro ds000228) used in the real-data demo: 122 children and 33 adults watching a short film.',
+    seitzman2020: 'The atlas from which the 40 regions of the real-data demo were taken.',
     ciric2017: 'Fourteen confound regression methods compared on four benchmarks in 393 youths.',
     parkes2018: 'Nineteen pipelines, five benchmarks, four datasets, and clinical group differences.',
     wang2024: 'A reproducible, continuously updated denoising benchmark for fMRIPrep outputs.',

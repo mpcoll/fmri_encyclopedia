@@ -83,7 +83,7 @@ export function LinePlot(props: {
   /** Vertical reference lines. */
   vlines?: { x: number; label?: string; color?: string }[];
   /** Highlighted points. */
-  dots?: { x: number; y: number; color?: string }[];
+  dots?: { x: number; y: number; color?: string; r?: number }[];
   title?: string;
   /** Width of the drawing coordinate system; use ~400 for plots shown side by side. */
   width?: number;
@@ -139,7 +139,7 @@ export function LinePlot(props: {
         </g>
       ))}
       {dots?.map((d, i) => (
-        <circle key={`d${i}`} cx={sx(d.x)} cy={sy(d.y)} r={4} fill={d.color ?? 'var(--c-pitfall)'} stroke="var(--bg-elev)" strokeWidth={1.5} />
+        <circle key={`d${i}`} cx={sx(d.x)} cy={sy(d.y)} r={d.r ?? 4} fill={d.color ?? 'var(--c-pitfall)'} stroke="var(--bg-elev)" strokeWidth={d.r && d.r < 3 ? 0.5 : 1.5} />
       ))}
       {xLabel && <text x={(m.left + W - m.right) / 2} y={H - 6} className="label" textAnchor="middle">{xLabel}</text>}
       {yLabel && (

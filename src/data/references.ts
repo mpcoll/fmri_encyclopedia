@@ -1992,6 +1992,16 @@ export const references: Record<string, Reference> = {
     pages: '1088–1096',
     doi: '10.1016/j.neuroimage.2005.12.062',
   },
+  seitzman2020: {
+    authors: 'Seitzman, B. A., Gratton, C., Marek, S., Raut, R. V., Dosenbach, N. U. F., Schlaggar, B. L., Petersen, S. E., & Greene, D. J.',
+    short: 'Seitzman et al.',
+    year: 2020,
+    title: 'A set of functionally-defined brain regions with improved representation of the subcortex and cerebellum',
+    source: 'NeuroImage',
+    volume: '206',
+    pages: '116290',
+    doi: '10.1016/j.neuroimage.2019.116290',
+  },
   setsompop2012: {
     authors: 'Setsompop, K., Gagoski, B. A., Polimeni, J. R., Witzel, T., Wedeen, V. J., & Wald, L. L.',
     short: 'Setsompop et al.',

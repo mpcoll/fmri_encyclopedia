@@ -78,7 +78,14 @@ the following notice:
 > all copies. The authors and McGill University make no representations about the suitability of this
 > software for any purpose. It is provided "as is" without express or implied warranty.
 
-The real fMRI runs on the [quality control](../../preprocessing/quality-control/) page come from OpenNeuro
-dataset ds000228 <Cite id="richardson2018" />, preprocessed with fMRIPrep 21.0.2 by the OpenNeuro
+The real fMRI runs on the [quality control](../../preprocessing/quality-control/) page and in the denoising
+demos ([nuisance regression](../../preprocessing/nuisance-regression/), [censoring](../../preprocessing/censoring/),
+[global signal regression](../../preprocessing/global-signal/), [comparing strategies](../../preprocessing/compare-denoising/))
+come from OpenNeuro dataset ds000228 <Cite id="richardson2018" />, preprocessed with fMRIPrep 21.0.2 by the OpenNeuro
 preprocessing team; the data and the preprocessed derivatives are released under the Open Data Commons
-Public Domain Dedication and License (PDDL). The scripts that extract the demo data are in `scripts/`.
+Public Domain Dedication and License (PDDL). The quality control page shows one axial slice of three runs
+(`scripts/make_real_runs.py`). The denoising demos use all 155 participants: for each, the mean signal of the
+fsaverage5 surface vertices within 8 mm of 40 regions of the Seitzman et al. atlas <Cite id="seitzman2020" />
+(8 in each of five networks), the same series after non-aggressive ICA-AROMA, and fMRIPrep's confounds
+(`scripts/extract_group_rois.py`, then `scripts/make_real_group.py`). Connectivity, censoring and the
+benchmarks are computed in your browser.

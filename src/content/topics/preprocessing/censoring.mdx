@@ -4,6 +4,7 @@ status: draft
 updated: 2026-12-10
 ---
 import CensoringDemo from '../../../components/demos/preproc/CensoringDemo.tsx';
+import RealCensoringDemo from '../../../components/demos/preproc/RealCensoringDemo.tsx';
 
 <TLDR>
 **Censoring** (or **scrubbing**) removes volumes contaminated by head motion from the analysis instead
@@ -45,6 +46,16 @@ such as segments of fewer than five volumes <Cite id="power2014" />.
 <Demo title="Censoring thresholds and their costs" caption="One participant's data after regressing out 24 motion parameters and white-matter and CSF signals, with censored volumes shaded. For the group, censoring at FD 0.5 mm with neighbouring volumes lowers the fraction of connections whose strength depends on motion (QC-FC) from about 40 % to under 30 %; at 0.3 mm it falls to about 10 %, but seven participants have less than 5 minutes left and are excluded. At 0.2 mm more than a third of the group is excluded and QC-FC does not improve further. Without the neighbouring volumes, residual QC-FC is somewhat larger. What censoring cannot remove here are the slow signal dips after deep breaths, which are not confined to high-FD volumes. Every setting costs data: compare the degrees of freedom lost with regression alone.">
   <CensoringDemo client:visible />
 </Demo>
+
+<Demo title="Censoring 155 real runs" caption="Regression and censoring on the same 155 real runs. At FD 0.5 mm, with the neighbouring volumes and short segments removed, the share of connections with QC-FC falls from 32 % to 1 % and its distance dependence disappears (r from −0.47 to −0.01). But 66 participants are left with less than 4 minutes and are dropped. The third card shows how much of the improvement comes from dropping people: regression alone in the 89 who remain already gives 4 %, with a distance dependence of −0.15 that censoring then removes. Lower the threshold to 0.3 mm and only 42 participants remain; at 0.2 mm, 19. Untick both the neighbouring volumes and the short-segment rule: 136 participants remain, with 16 % QC-FC against 23 % for regression alone in the same participants. At 0.5 mm the high-motion child loses 140 of 168 volumes. Turn on DVARS censoring at the common threshold of 1.5: a typical volume in these data is near that value, and one participant keeps 4 minutes.">
+  <RealCensoringDemo client:visible />
+</Demo>
+
+Censoring helps in two ways that are easy to confuse: it removes the volumes most affected by motion and,
+through the minimum-data rule, it removes the participants who move most. In a developmental sample the second
+can dominate, and the participants removed are not a random subset: here 64 of the 66 are children, and the
+children removed are younger than those kept (median age 5.6 against 7.0 years). Report how many participants each
+step removed, and check whether they differ from the rest on the variables you analyse <Cite id="parkes2018" />.
 
 ### Deleting, regressing or interpolating
 
@@ -221,8 +232,10 @@ print(spikes.shape)
 ## Key references
 
 <References
-  ids={['power2012', 'power2014', 'satterthwaite2013', 'siegel2014', 'afyouni2018', 'ciric2017', 'parkes2018', 'satterthwaite2012']}
+  ids={['power2012', 'power2014', 'satterthwaite2013', 'siegel2014', 'afyouni2018', 'ciric2017', 'parkes2018', 'satterthwaite2012', 'richardson2018', 'seitzman2020']}
   notes={{
+    richardson2018: 'The open dataset (OpenNeuro ds000228) used in the real-data demo: 122 children and 33 adults watching a short film.',
+    seitzman2020: 'The atlas from which the 40 regions of the real-data demo were taken.',
     power2012: 'The classic result above: spurious motion-related correlations, FD, DVARS and scrubbing.',
     power2014: 'Stricter thresholds, interpolation before filtering, and a detailed characterization of motion artifacts.',
     satterthwaite2013: 'Spike regression within an expanded confound model.',
