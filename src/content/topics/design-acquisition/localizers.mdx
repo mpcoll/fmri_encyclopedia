@@ -1,0 +1,189 @@
+---
+description: Defining regions of interest functionally in each participant from independent data, why independence matters, and the debate over when localizers help.
+status: draft
+updated: 2026-12-10
+---
+import LocalizerDemo from '../../../components/demos/design/LocalizerDemo.tsx';
+
+<TLDR>
+A **functional localizer** is a short, separate scan (or set of runs) used to find a region in each
+participant, such as the fusiform face area or language-responsive cortex, before testing hypotheses
+about that region in independent data <Cite id="kanwisher1997,saxe2006" />. This respects the
+anatomical variability between people and reduces the multiple-comparisons problem to a few regions.
+The non-negotiable rule is **independence**: voxels selected with the same data used to test them give
+inflated, sometimes entirely spurious effects <Cite id="kriegeskorte2009,vul2009" />. Localizers
+constrain what can be found, which is their strength and, according to critics, their limit
+<Cite id="friston2006" />.
+</TLDR>
+
+## Intuition
+
+### Why localize
+
+Functionally defined regions, such as V1, MT or the fusiform face area, lie in roughly the same place
+across people, but not in exactly the same place: after normalization to a template, the same
+coordinates fall on different functional territory in different brains. Averaging over participants
+at the voxel level therefore blurs and weakens region-specific effects. A localizer finds the region
+in each participant's own data, so that responses can be compared across participants **by function
+rather than by coordinates** <Cite id="saxe2006,fedorenko2010" />.
+
+Testing a hypothesis in a handful of predefined regions also replaces tens of thousands of voxelwise
+tests by a few, which greatly increases statistical power.
+
+### Independence
+
+The localizer and the test must use **independent data**. If voxels are selected because they show an
+effect, the noise in those voxels is, on average, in the direction of the effect; testing the same data
+in the selected voxels then measures that noise as well as the effect. The result is inflated estimates
+and false positives, a problem called **circular analysis** or "double dipping"
+<Cite id="kriegeskorte2009" />. In correlational studies of individual differences, selecting voxels
+by their correlation with behaviour and then reporting the correlation in those voxels produced many
+implausibly high values <Cite id="vul2009" />.
+
+Independence can be achieved with separate localizer runs, by splitting the main experiment (define
+on odd runs, test on even runs, then swap and average), or with a selection contrast whose noise is
+independent of the test contrast. Selecting on "X vs baseline" and testing "X − Y" in the same data is
+**not** independent: both share the noise of X.
+
+<Demo title="Independent vs circular selection" caption="Simulated voxels, 100 of which form a region that responds to the localizer category and to both conditions X and Y. The test is X − Y. With a true X − Y effect of zero, the two independent methods measure zero, while selecting on X − Y itself produces a large effect from noise alone, and selecting on X vs baseline in the same data produces a smaller but still spurious one. Increase the true effect: the independent methods track it, the circular ones overestimate it. Select fewer voxels to make the circular bias larger.">
+  <LocalizerDemo client:visible />
+</Demo>
+
+### The debate
+
+Friston and colleagues argued that localizers can be unnecessary and restrictive: a localizer
+contrast can be seen as one cell of a larger factorial design whose other cells were not collected, and
+restricting analyses to localized regions can bias the characterization of functional anatomy
+<Cite id="friston2006" />. Saxe, Brett and Kanwisher replied that functional regions of interest are
+more consistent across people than stereotaxic locations, that the gain in power is large, and that
+localizers complement rather than replace whole-brain analyses <Cite id="saxe2006" />. In practice,
+many studies report both.
+
+<TheMath>
+Let a voxel's estimate be $\hat\theta = \theta + \varepsilon$ with $\varepsilon \sim \mathcal{N}(0,
+\sigma^2)$. Selecting voxels for which $\hat\theta > u$ and then averaging $\hat\theta$ over them gives
+
+$$
+\mathbb{E}[\hat\theta \mid \hat\theta > u] = \theta + \sigma\, \frac{\phi(\alpha)}{1 - \Phi(\alpha)},
+\qquad \alpha = \frac{u - \theta}{\sigma},
+$$
+
+the mean of a truncated normal distribution: the second term is the selection bias, which is positive
+even when $\theta = 0$. If the selection uses an independent estimate $\hat\theta' = \theta +
+\varepsilon'$, with $\varepsilon'$ independent of $\varepsilon$, then $\mathbb{E}[\hat\theta \mid
+\hat\theta' > u] = \mathbb{E}[\theta \mid \hat\theta' > u]$: there is no noise-driven bias, only the
+true effect of the selected voxels. A selection contrast whose noise is correlated with the test's (such
+as X vs baseline for a test of X − Y) gives a bias proportional to that correlation.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="kanwisher1997" title="The fusiform face area">
+
+#### The study
+
+Kanwisher, McDermott and Chun scanned participants viewing faces and common objects, and defined, in
+each participant individually, the region of the fusiform gyrus that responded more to faces than to
+objects. They then ran new tests within this predefined region, comparing intact and scrambled faces,
+faces and houses, and faces and hands.
+
+#### What they found
+
+A face-selective region was found in the fusiform gyrus in 12 of the 15 participants. Within it,
+responses were higher for faces than for each of the control categories in the new tests, ruling out
+accounts based on attention, subordinate-level classification or the processing of any animate form.
+
+#### Why it matters for this method
+
+The study established the logic of the functional region of interest: define a region in each
+participant with one contrast, then test new hypotheses in independent data. The authors noted that
+this approach solves two problems at once: the need to correct for many comparisons, and the ambiguity
+of interpreting a single contrast.
+
+</ClassicResult>
+
+<Choosing>
+- **Use a localizer** when a well-established functional region is the object of study, when its
+  location varies across participants, and when the hypotheses concern that region specifically.
+- **Use whole-brain analyses** (as well, or instead) when the relevant regions are not known in
+  advance, when effects may lie outside localizable regions, or when the localizer contrast would
+  constrain the question too much.
+- **Use split-half or cross-validated selection** when there is no separate localizer: define on part of
+  the data, test on the rest, and average across folds.
+- **Use anatomical or atlas ROIs** when no functional definition is available or desirable; they are
+  independent of the data by construction (see [parcellations](../../connectivity/parcellations/)).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Localizer data** | Separate runs, 2 or more, with a standard, published contrast | Shared localizers make results comparable across studies. |
+| **Selection rule** | Top N voxels or top % within an anatomical search space | A fixed threshold gives regions of different size across participants; top-N gives equal size but includes weaker voxels when the region is small. |
+| **Search space** | Group-constrained parcels from independent data <Cite id="fedorenko2010" /> | Avoids picking voxels in the wrong region. |
+| **Missing regions** | Report how many participants had an identifiable region | Excluding participants without a region selects for strong responders. |
+</Decisions>
+
+<Pitfalls>
+- **Selecting and testing with the same data**, even partly (for example, selecting on X vs baseline,
+  then testing X − Y). Check that the selection and test contrasts are statistically independent
+  <Cite id="kriegeskorte2009" />.
+- **Reporting correlations from voxels selected by that correlation**, a common source of inflated
+  brain–behaviour correlations <Cite id="vul2009" />.
+- **Localizer and task in different states.** Differences in attention, fatigue or scanning session
+  between localizer and task runs can change responses.
+- **Assuming a localized region does only one thing.** A region defined by one contrast can respond to
+  other things, which only whole-brain or factorial analyses would reveal <Cite id="friston2006" />.
+- **Interpreting null results in small fROIs.** Few voxels and few runs make a localized region's
+  estimate noisy.
+</Pitfalls>
+
+<Reporting>
+Report the localizer task and contrast, the number and length of localizer runs, the threshold or
+selection rule (top N voxels, percentage, p-value), the anatomical search space, the resulting region
+sizes, the number of participants in whom each region was found, and how independence between selection
+and test was ensured.
+</Reporting>
+
+## Nilearn code
+
+<CodeToggle>
+
+```python
+import numpy as np
+from nilearn.glm.first_level import FirstLevelModel
+from nilearn.maskers import NiftiMasker
+
+# loc_imgs/loc_events: localizer runs; task_imgs/task_events: main experiment (independent runs)
+loc_model = FirstLevelModel(t_r=2.0, hrf_model="glover", smoothing_fwhm=4)
+loc_model.fit(loc_imgs, events=loc_events)
+loc_t = loc_model.compute_contrast("faces - objects", stat_type="t", output_type="stat")
+
+# Top 100 voxels within an anatomical search space (a binary mask image)
+masker = NiftiMasker(mask_img=search_space_img).fit()
+t_vals = masker.transform(loc_t).ravel()
+roi = np.zeros_like(t_vals)
+roi[np.argsort(t_vals)[-100:]] = 1
+roi_img = masker.inverse_transform(roi)
+
+# Test the hypothesis in the independent runs, within the localized region
+task_model = FirstLevelModel(t_r=2.0, hrf_model="glover", mask_img=roi_img)
+task_model.fit(task_imgs, events=task_events)
+effect = task_model.compute_contrast("X - Y", output_type="effect_size")
+print(NiftiMasker(mask_img=roi_img).fit_transform(effect).mean())
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['kanwisher1997', 'saxe2006', 'friston2006', 'fedorenko2010', 'kriegeskorte2009', 'vul2009']}
+  notes={{
+    kanwisher1997: 'The classic result above: the fusiform face area, defined and tested with independent data.',
+    saxe2006: 'The case for functional regions of interest.',
+    friston2006: 'The case against relying on localizers.',
+    fedorenko2010: 'Functionally defined language regions in individual participants, with group-constrained search spaces.',
+    kriegeskorte2009: 'Circular analysis ("double dipping") and how to avoid it.',
+    vul2009: 'Inflated brain–behaviour correlations from non-independent voxel selection.',
+  }}
+/>

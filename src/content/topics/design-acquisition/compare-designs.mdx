@@ -1,0 +1,151 @@
+---
+description: Block, slow and rapid event-related designs of the same length on the same simulated voxel - detection power, recovery of the response shape, robustness to a mismatched HRF, and psychological confounds.
+status: draft
+updated: 2026-12-10
+---
+import DesignArenaDemo from '../../../components/demos/design/DesignArenaDemo.tsx';
+import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+
+<TLDR>
+For the same scan time, a **block design** gives the largest t-values when the goal is to detect a
+response, but it cannot recover the shape of that response. A **rapid, randomized event-related design**
+detects less well but estimates the response shape and is robust to an HRF that differs from the
+canonical one. A **slow event-related design** is the least efficient on both counts; its advantages are
+psychological and interpretive, not statistical. Psychological factors (predictability, fatigue,
+strategy) often decide between designs as much as efficiency does.
+</TLDR>
+
+## What differs
+
+<div class="compare-table">
+
+| | Block | Slow event-related | Rapid event-related |
+|---|---|---|---|
+| **Detection power** | highest | lowest | intermediate |
+| **Estimating the response shape** | poor (not possible with strictly periodic blocks) | possible, few trials | best |
+| **Sensitivity to the assumed HRF** | low: sustained responses are similar whatever the HRF | high | moderate; can be relaxed with flexible HRF models |
+| **Trial order** | predictable | can be random | random |
+| **Sorting trials after the fact** | no | yes | yes |
+| **Relies on linear summation** | yes, within blocks | little | yes |
+| **Typical use** | localizers, clinical mapping, small effects | HRF studies, long responses, special populations | most cognitive experiments, decoding, RSA |
+
+</div>
+
+## The arena
+
+The three designs below last 8 minutes and use the same 1-s trials. The simulated voxel responds to
+each trial with an HRF that you choose; each design is analysed in two ways: a GLM with the canonical
+HRF (detection) and an FIR model that makes no assumption about the response shape (estimation).
+
+<Demo title="Three designs, same voxel" caption="Each panel shows the response shape recovered by an FIR model (mean ± SD over 300 simulated runs) against the true response to one trial, and the detection power of a canonical-HRF GLM. Make the true HRF peak later or wider: detection drops most for the event-related designs, which depend on the response shape, while the FIR estimates follow the truth. Increase the noise to see how many more trials the slow design would need.">
+  <DesignArenaDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **The block design wins detection.** With default settings, its t-values are about twice those of
+  the slow design, because its trials are packed and their responses add up.
+- **The block design cannot recover the shape.** With blocks that alternate perfectly regularly, the
+  FIR delays cannot be separated (a half-period shift of a square wave is its complement). Blocks of
+  variable length or order would make the shape partly estimable, but poorly.
+- **The rapid design estimates the shape best.** Randomly placed trials make every delay of the FIR
+  model distinct; its estimates are the most precise despite the overlap between responses.
+- **A mismatched HRF costs event-related designs most.** Choose "Peaks 2 s later": the block design
+  loses about a quarter of its t-value, because a sustained response looks similar whatever the HRF's
+  timing, while both event-related designs lose about half of theirs with a canonical model.
+- **The slow design is statistically the weakest**: few trials, each estimated well. Its strengths are
+  elsewhere: no overlap, no reliance on linear summation, and simple, transparent analysis.
+
+## Beyond efficiency
+
+The arena simulates a linear system with noise. Real participants are not:
+
+- **Predictability.** In blocks, participants know what comes next; they may prepare, anticipate or
+  disengage. This can change the very process being measured <Cite id="liu2001" />.
+- **State differences.** Arousal, attention and eye movements can differ between blocks, confounding
+  the condition with a state (see [baselines and confounds](../baselines-confounds/)).
+- **Habituation and fatigue.** Repeating the same condition for a long block can reduce responses
+  (repetition suppression), which may be a confound or the effect of interest
+  (see [fMRI adaptation](../../analysis/adaptation/)).
+- **Nonlinearity.** At very short intervals, responses add up less than predicted (see
+  [linearity](../../foundations/linearity/)), which affects block and rapid designs and not slow ones.
+- **Task-correlated motion.** Movements tied to the task (speaking, button presses) produce artifacts
+  that a block design cannot separate from activation in time; in event-related designs, the artifact
+  occurs at the movement while the BOLD response arrives seconds later <Cite id="birn1999" />.
+
+## What the literature says
+
+<Cite id="friston1999" narrative /> showed analytically that, for a given number of trials, block
+designs maximize the efficiency of detecting a response, and that null events are necessary to
+estimate responses relative to baseline in rapid designs. <Cite id="liu2001" narrative /> formalized
+the trade-off between detection power and estimation efficiency and showed that semi-random designs can
+approach the detection power of blocks while keeping much of the estimation efficiency of random
+designs. <Cite id="dale1999" narrative /> showed that rapid designs are efficient only with jittered
+intervals. Design optimization methods search directly for sequences that balance these criteria with
+counterbalancing and predictability <Cite id="wager2003,kao2009" />.
+
+## Decision guide
+
+<Demo title="Which design?" caption="A starting point, not a rule.">
+  <DecisionGuide
+    client:visible
+    start="goal"
+    nodes={{
+      goal: {
+        q: 'What is the main goal?',
+        options: [
+          { label: 'Detect whether a region responds (localizer, clinical, very small effect)', to: 'r_block' },
+          { label: 'Compare trial types that must be unpredictable, or sort trials by behaviour', to: 'shape' },
+          { label: 'Characterize the shape or timing of the response', to: 'r_rapid' },
+          { label: 'Separate task-level from trial-level processes', to: 'r_mixed' },
+        ],
+      },
+      shape: {
+        q: 'Can the responses to successive trials overlap?',
+        options: [
+          { label: 'Yes: intervals of a few seconds are acceptable', to: 'r_rapid' },
+          { label: 'No: long responses, uncertain HRF, or a population where linear summation is doubtful', to: 'r_slow' },
+        ],
+      },
+      r_block: {
+        result: 'Block design',
+        href: '../design-types/',
+        body: 'Blocks of 10–20 s of one condition alternating with another condition or rest, several cycles per run.',
+        caveats: ['Check that conditions do not differ in state (arousal, eye movements, strategy).', 'Keep the block period well below the high-pass cutoff.'],
+        alternatives: [{ label: 'Semi-random design', why: 'if predictability is a concern but detection matters most.' }],
+      },
+      r_rapid: {
+        result: 'Rapid event-related design with jitter',
+        href: '../design-efficiency/',
+        body: 'Randomized trial order, mean interval of 2–6 s with jitter or 25–50% null events; check efficiency for the main contrast before scanning.',
+        caveats: ['Model all trial types, including errors and cues.', 'Expect lower detection power than a block design of the same length.'],
+        alternatives: [{ label: 'Optimized sequence (genetic algorithm)', why: 'with several conditions or order constraints.' }],
+      },
+      r_slow: {
+        result: 'Slow event-related design',
+        body: 'Trials 12 s or more apart, with some variation in the interval so that the response shape stays estimable.',
+        caveats: ['Few trials per run: plan more scan time.', 'Long, regular gaps can reduce engagement.'],
+      },
+      r_mixed: {
+        result: 'Mixed block/event-related design',
+        href: '../design-types/',
+        body: 'Jittered trials within task blocks of 20–40 s, separated by rest; model both sustained (block) and transient (trial) regressors.',
+        caveats: ['Check the correlation between sustained and transient regressors.', 'Needs more scan time than either design alone.'],
+      },
+    }}
+  />
+</Demo>
+
+## Key references
+
+<References
+  ids={['friston1999', 'liu2001', 'dale1999', 'wager2003', 'kao2009', 'birn1999']}
+  notes={{
+    friston1999: 'Blocked vs stochastic designs, and the role of null events.',
+    liu2001: 'Detection power vs estimation efficiency, semi-random designs and predictability.',
+    dale1999: 'Efficiency of rapid designs depends on jittered intervals.',
+    wager2003: 'Optimizing designs for several criteria with a genetic algorithm.',
+    kao2009: 'Multi-objective optimal designs for event-related fMRI.',
+    birn1999: 'Event-related designs separate task-correlated motion artifacts from BOLD responses.',
+  }}
+/>

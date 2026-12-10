@@ -1,0 +1,217 @@
+---
+description: Block, slow and rapid event-related, and mixed designs, what each can estimate, and how to choose between them.
+status: draft
+updated: 2026-12-10
+---
+import DesignGalleryDemo from '../../../components/demos/design/DesignGalleryDemo.tsx';
+import MixedDesignDemo from '../../../components/demos/design/MixedDesignDemo.tsx';
+
+<TLDR>
+**Block designs** group trials of one condition into blocks of 10–30 s and give the most power to
+detect a difference. **Event-related designs** present trials individually: slowly, so that each
+response can be seen on its own, or rapidly with randomized timing, which estimates the shape of the
+response and lets trials be sorted after the fact (by response, accuracy or memory). **Mixed designs**
+place event-related trials inside blocks to separate sustained, task-level activity from transient,
+trial-level activity. The right choice depends on the question, not on habit.
+</TLDR>
+
+## Intuition
+
+The BOLD signal is slow (see [the hemodynamic response function](../../foundations/hrf/)), so the
+timing of trials shapes the signal that can be measured. Three families of designs follow from this.
+
+### Block designs
+
+Trials of the same condition are grouped into blocks, typically 10–30 s long, alternating with blocks
+of another condition or of rest. Within a block, responses to successive trials add up into a large,
+sustained signal. This is the most efficient way to detect a difference between conditions
+<Cite id="friston1999" />, which is why block designs remain the standard for functional localizers
+and clinical mapping.
+
+The cost is that trials within a block cannot be separated, the order is predictable, and states such
+as attention or arousal can differ between blocks along with the condition of interest.
+
+### Event-related designs
+
+Each trial is modelled on its own. In a **slow** event-related design, trials are spaced 12 s or more
+apart, so that each response returns towards baseline before the next. This is simple but wasteful:
+few trials fit in a run.
+
+In a **rapid** event-related design, trials come every few seconds and their responses overlap. Because
+overlapping responses add up approximately linearly (see [linearity](../../foundations/linearity/)),
+the GLM can still separate them, provided the timing varies from trial to trial: randomized order,
+jittered intervals or empty "null" trials <Cite id="dale1997,dale1999,buckner1996" />. Rapid designs
+estimate the shape of the response well, keep trial order unpredictable, and allow trials to be
+sorted after the fact, for example into remembered and forgotten items. They are less powerful than
+blocks for simple detection.
+
+### Mixed designs
+
+A mixed design presents event-related trials within task blocks, separated by rest. The model then
+contains two kinds of regressors: a **sustained** one for each block, and a **transient** one for each
+trial. This separates processes that persist across a task (such as maintaining a task set) from
+those tied to individual trials <Cite id="visscher2003,petersen2012" />.
+
+<Demo title="Four design families" caption="Each design over the first two minutes: trials (shaded) and the predicted BOLD response for one condition compared with rest. The readout compares the detection power and response-shape estimation of the four designs over an 8-minute run with the same trial duration. Blocks detect best and estimate the shape worst; randomized rapid designs do the opposite; slow designs do neither well.">
+  <DesignGalleryDemo client:visible />
+</Demo>
+
+### Separating sustained from transient activity
+
+The two regressors of a mixed design overlap: a block filled with trials looks, after hemodynamic
+smoothing, much like a sustained response. If trials come at a fixed, short interval, the transient
+regressor becomes almost a copy of the sustained one and the two effects can no longer be
+distinguished. Jittering the intervals between trials, and leaving enough rest between blocks, reduces
+the overlap <Cite id="visscher2003" />.
+
+<Demo title="Can sustained and transient responses be separated?" caption="A simulated voxel with both a sustained (block) and a transient (trial) response, analysed with both regressors. With trials every 2 s, the regressors are almost identical (correlation near 1) and the estimates vary wildly between simulated runs, even though they remain correct on average. Jittered timing lowers the correlation and makes both effects estimable. Set one true amplitude to zero to see whether the model wrongly attributes activity to it.">
+  <MixedDesignDemo client:visible />
+</Demo>
+
+<TheMath>
+Each design is a different set of columns in the GLM design matrix $X$
+(see [the general linear model](../../analysis/glm-intro/)). For a condition with onsets $t_k$ and
+durations $d_k$, the regressor is the convolution of the stimulus function with the HRF:
+
+$$
+x(t) = \sum_k \int_{t_k}^{t_k + d_k} h(t - u)\, du .
+$$
+
+A block is one long event; a rapid design is many short ones. In a mixed design, the model contains a
+block regressor $x_{\text{sus}}$ and a trial regressor $x_{\text{trans}}$, and the variance of each
+estimate grows with their correlation $r$:
+
+$$
+\operatorname{Var}(\hat\beta_{\text{sus}}) \propto \frac{1}{1 - r^2}
+$$
+
+(for two regressors, ignoring nuisance terms). This **variance inflation factor** is what the
+demo reports. How much a design can tell you about a contrast is formalized as its
+[efficiency](../design-efficiency/).
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="buckner1996" title="Responses to single trials can be detected">
+
+#### The study
+
+Buckner and colleagues asked whether fMRI could detect the response to individual trials of a
+cognitive task (word-stem completion), rather than to long blocks of trials. They presented isolated
+trials and averaged the responses time-locked to each trial.
+
+#### What they found
+
+Averaged single-trial responses were reliably detected in prefrontal cortex within individual
+participants, and activation maps from the single-trial data were comparable to those from blocked
+runs. With faster sampling of a limited set of slices, they could also measure differences in response
+timing between regions.
+
+#### Why it matters for this method
+
+This opened the way to event-related fMRI: designs in which trial types can be randomly intermixed and
+sorted after the fact. Rapid designs with overlapping responses followed soon after, once it was shown
+that the overlap adds up approximately linearly <Cite id="dale1997" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Block design** when the goal is to detect whether a region responds (localizers, clinical mapping,
+  short scans, small effects), when the conditions cannot be switched quickly, or when sustained states
+  are the object of study.
+- **Rapid event-related design** when trial types must be unpredictable, when trials will be sorted by
+  behaviour, when the shape or timing of the response matters, or when single-trial estimates are
+  needed (for [decoding](../../analysis/decoding/) or
+  [representational similarity analysis](../../analysis/rsa/)).
+- **Slow event-related design** when overlap must be avoided (for example in populations or regions
+  whose HRF is uncertain, or when the response is long), and the number of trials is not limiting.
+- **Mixed design** when the question is about how task-level and trial-level processes differ.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Block length** | 10–20 s per block (period 20–40 s) | Shorter blocks lose the build-up of the response; longer blocks put the signal at frequencies removed by the high-pass filter. See [design efficiency](../design-efficiency/). |
+| **Trial spacing (rapid designs)** | Mean SOA 2–6 s with randomized order, jitter or null trials | Fixed short intervals make "condition vs baseline" nearly unestimable. |
+| **Rest / baseline** | Include explicit rest or null trials if responses vs baseline matter | Without them, only differences between conditions are well estimated. See [baselines](../baselines-confounds/). |
+| **Mixed designs** | Jittered trials within blocks of 20–40 s, with rest of similar length | Short or fixed-interval trials make sustained and transient effects collinear. |
+| **Runs** | Several runs of 5–10 minutes | Long runs tire participants and accumulate drift; each run adds a few volumes of overhead. |
+</Decisions>
+
+<Pitfalls>
+- **Confounds that come with blocking.** Attention, arousal, eye movements and strategy can differ
+  between blocks along with the condition. Randomizing trial order removes many of these.
+- **Fixed intervals in rapid designs.** A trial every 2 s with no jitter makes the regressor nearly
+  constant: the response to the condition relative to baseline cannot be estimated.
+- **Assuming linear summation at very short intervals.** At intervals of 1–2 s responses are smaller
+  than the linear model predicts (see [linearity](../../foundations/linearity/)).
+- **Interpreting sustained effects without jitter.** In a mixed design with regularly spaced trials, a
+  "sustained" effect may simply be the summed trial responses.
+- **Designing for the wrong contrast.** A design that is efficient for A − B may be poor for A vs
+  baseline, and vice versa <Cite id="friston1999" />.
+</Pitfalls>
+
+<Reporting>
+Report the design type; the number of runs, their duration and the number of volumes; the number of
+trials per condition; trial durations; the distribution of intervals (mean, range, jitter
+distribution) and the proportion of null trials; block lengths and rest periods; how trial order was
+determined (randomized, counterbalanced, optimized); and the task timing relative to the start of the
+run, including any discarded initial volumes <Cite id="poldrack2008" />.
+
+> *"Each of the four 6-min runs contained 48 trials (24 per condition) presented in a randomized order
+> with stimulus-onset asynchronies jittered between 2 and 8 s (exponential distribution, mean 4 s);
+> 25% of the slots were null events."*
+</Reporting>
+
+## Nilearn code
+
+<CodeToggle>
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import make_first_level_design_matrix
+from nilearn.plotting import plot_design_matrix
+
+tr, n_scans = 2.0, 240
+frame_times = np.arange(n_scans) * tr
+
+# Block design: 16-s blocks of condition A alternating with rest
+block = pd.DataFrame({"onset": np.arange(8, 480, 32.0), "duration": 16.0, "trial_type": "A"})
+
+# Mixed design: 30-s task blocks (sustained) with jittered 1-s trials inside (transient)
+rng = np.random.default_rng(0)
+rows = []
+for start in np.arange(10, 440, 50.0):
+    rows.append({"onset": start, "duration": 30.0, "trial_type": "task_block"})
+    t = start
+    while t < start + 29:
+        rows.append({"onset": t, "duration": 1.0, "trial_type": "trial"})
+        t += 2 + rng.exponential(2)
+mixed = pd.DataFrame(rows)
+
+for events in (block, mixed):
+    X = make_first_level_design_matrix(frame_times, events, hrf_model="glover",
+                                       drift_model="cosine", high_pass=1 / 128)
+    plot_design_matrix(X)
+
+# Overlap between sustained and transient regressors in the mixed design
+print(np.corrcoef(X["task_block"], X["trial"])[0, 1])
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['friston1999', 'dale1999', 'dale1997', 'buckner1996', 'liu2001', 'visscher2003', 'petersen2012']}
+  notes={{
+    friston1999: 'Efficiency of stochastic and blocked designs; blocks are most efficient for detection, null events matter for responses vs baseline.',
+    dale1999: 'Jittered intervals make rapid designs efficient; fixed short intervals do not.',
+    dale1997: 'Overlapping responses to rapidly presented trials add up approximately linearly.',
+    buckner1996: 'The classic result above: responses to single trials can be detected.',
+    liu2001: 'The trade-off between detection power and estimation efficiency across design families.',
+    visscher2003: 'Mixed designs can separate sustained and transient activity, with simulations and data.',
+    petersen2012: 'Review of the mixed block/event-related design and what it requires.',
+  }}
+/>

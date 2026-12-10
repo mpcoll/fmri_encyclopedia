@@ -1,0 +1,146 @@
+---
+description: How many trials per condition, how many runs and minutes per participant, and how many participants - and how these trade off against each other.
+status: draft
+updated: 2026-12-10
+---
+import ScanTimeDemo from '../../../components/demos/design/ScanTimeDemo.tsx';
+
+<TLDR>
+Precision comes from two sources: **trials within a participant** and **participants within a group**.
+More trials reduce the noise in each participant's estimate, but cannot reduce true differences
+between participants, so their benefit levels off; more participants always help, at a higher cost
+each. When trial-to-trial variability is large, as it usually is, trials and participants matter
+almost equally <Cite id="chen2022" />. As rough starting points: several tens of trials per condition
+for event-related contrasts, 20–30 minutes of task data per participant, and a sample size justified
+by a power analysis rather than by convention <Cite id="mumford2012" />.
+</TLDR>
+
+## Three levels of "how much"
+
+### Trials per condition
+
+Each trial adds a noisy measurement; averaging more trials reduces the noise of a participant's
+estimate in proportion to $1/\sqrt{\text{trials}}$. Huettel and McCarthy found that the number of
+significant voxels kept growing with the number of trials: with 50 trials, about half of the voxels
+that would eventually reach significance did so, and the count approached its limit only around 150
+trials <Cite id="huettel2001" />. Group or condition differences in activation extent can therefore
+reflect differences in trial numbers or noise, not in brain function.
+
+### Runs and minutes
+
+Splitting the session into several runs of 5–10 minutes keeps participants alert, allows short
+breaks, and limits the accumulation of drift; each run adds a few seconds of overhead (dummy volumes,
+instructions) and a run-specific constant to the model. For resting-state connectivity, reliability
+improves markedly as scans lengthen from about 5 to 13 minutes <Cite id="birn2013" />, and mapping an
+individual's networks precisely needs far more data than is typically acquired, accumulated over
+multiple sessions <Cite id="laumann2015" />.
+
+### Participants
+
+Group inference treats participants as a random sample, so the precision of a group effect is limited
+by how much the true effect varies between people. Early simulations based on real data suggested that
+about 12 participants gave 80% power at a lenient voxel-level threshold for typical activations, and
+about twice as many at stricter thresholds <Cite id="desmond2002" />. Power depends on the effect, the
+region and the design, so it is best estimated from pilot or published data for the specific question
+<Cite id="mumford2008,mumford2012" />. Studies of individual differences (brain–behaviour
+correlations) need much larger samples than studies of average effects.
+
+<Demo title="Trials vs participants" caption="Power of a group test of a condition difference, when each participant's estimate combines between-subject variability with trial-to-trial noise. Left: adding trials raises power quickly at first, then levels off below the ceiling set by between-subject variability (dashed). Right: adding participants keeps helping. Raise the trial-to-trial SD: the number of trials becomes nearly as important as the number of participants. All values are in units of the between-subject SD and are illustrative.">
+  <ScanTimeDemo client:visible />
+</Demo>
+
+<TheMath>
+If participant $i$ has true effect $\mu_i \sim \mathcal{N}(\mu, \sigma_b^2)$ and each of their $T$
+trials adds noise of variance $\sigma_w^2$, the participant's estimate has variance
+
+$$
+\operatorname{Var}(\hat\mu_i) = \sigma_b^2 + \frac{\sigma_w^2}{T},
+$$
+
+and the group mean over $N$ participants has variance $\left(\sigma_b^2 + \sigma_w^2/T\right)/N$. The
+standardized effect that a group test sees is
+
+$$
+d_{\text{obs}} = \frac{\mu}{\sqrt{\sigma_b^2 + \sigma_w^2/T}} ,
+$$
+
+which grows with $T$ only up to $\mu/\sigma_b$. When $\sigma_w^2/T$ dominates (few trials or noisy
+trials), doubling $T$ is almost as effective as doubling $N$; when $\sigma_b^2$ dominates, only $N$
+helps. The same combinations of $N$ and $T$ give the same precision along a hyperbola
+<Cite id="chen2022" />. Real fMRI estimates also depend on the design's efficiency and on temporal
+autocorrelation, which power tools for fMRI take into account <Cite id="mumford2008" />.
+</TheMath>
+
+## Rules of thumb
+
+These are common starting points, not results: they assume a typical cognitive contrast at 3 T and
+should give way to a power analysis whenever pilot or published data allow one.
+
+<Decisions>
+| Decision | Starting point | Notes |
+|---|---|---|
+| **Trials per condition (event-related)** | 30–60 for univariate contrasts; more for single-trial or individual-difference analyses | Rare conditions defined by behaviour (errors, forgotten items) often have too few trials; plan for it. |
+| **Blocks per condition** | At least 6–8 cycles across the session | Fewer blocks make the estimate depend on a handful of state fluctuations. |
+| **Run length** | 5–10 min | Long enough for several cycles of the design and a stable drift model. |
+| **Task data per participant** | 20–30 min for a typical cognitive contrast | Depends on effect size and design efficiency; pilot data help. |
+| **Resting state** | 10 min or more per session; much more for individual-level mapping | Reliability keeps improving with length <Cite id="birn2013,laumann2015" />. |
+| **Participants** | Justified by a power analysis | Report the analysis, its assumptions, and the effect size it was based on. |
+</Decisions>
+
+<Pitfalls>
+- **Using published effect sizes from small studies.** They are inflated by selection: effects that
+  happened to be large were more likely to be reported. Power analyses based on them are optimistic.
+- **Different numbers of trials between groups or conditions.** Activation extent depends on the
+  number of trials <Cite id="huettel2001" />; equalize, or at least report and model, trial counts.
+- **Counting scan time instead of trials.** Twenty minutes of a slow event-related design contain far
+  fewer trials, and less information, than twenty minutes of a rapid design.
+- **Ignoring the cost of more participants.** Each participant adds setup time, structural scans and
+  risk of exclusion; sometimes longer sessions are the cheaper route to the same precision
+  <Cite id="mumford2008" />.
+- **Planning for an average effect, testing an individual difference.** Correlations with behaviour
+  need far larger samples than detecting a mean effect.
+</Pitfalls>
+
+<Reporting>
+Report the number of trials per condition (planned and retained after exclusions), the number and
+length of runs, the total task time per participant, the sample size with its justification (power
+analysis: tool, assumed effect size and its source, threshold, target power), and exclusion criteria
+with the number of participants excluded <Cite id="poldrack2008" />.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from scipy import stats
+
+def power_group(effect, sd_between, sd_trial, n_subjects, n_trials, alpha=0.05):
+    """Power of a two-sided one-sample t test on per-participant estimates."""
+    sd_subject = np.sqrt(sd_between**2 + sd_trial**2 / n_trials)
+    df = n_subjects - 1
+    nc = effect / sd_subject * np.sqrt(n_subjects)
+    t_crit = stats.t.ppf(1 - alpha / 2, df)
+    return 1 - stats.nct.cdf(t_crit, df, nc) + stats.nct.cdf(-t_crit, df, nc)
+
+for n_trials in (10, 20, 40, 80, 160):
+    print(n_trials, round(power_group(0.5, 1.0, 5.0, n_subjects=30, n_trials=n_trials), 2))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['chen2022', 'huettel2001', 'desmond2002', 'mumford2008', 'mumford2012', 'birn2013', 'laumann2015']}
+  notes={{
+    chen2022: 'The trade-off between trial and participant numbers, and when trials matter as much as participants.',
+    huettel2001: 'Activation extent grows with the number of trials, approaching its limit only after many trials.',
+    desmond2002: 'Power analysis from within- and between-subject variability; sample sizes for typical activations.',
+    mumford2008: 'Power calculation for group fMRI that accounts for the design and autocorrelation.',
+    mumford2012: 'A practical guide to power analyses for fMRI studies.',
+    birn2013: 'Reliability of resting-state connectivity improves with scan length.',
+    laumann2015: 'Precise mapping of an individual brain needs much more data than usual.',
+  }}
+/>

@@ -1,0 +1,193 @@
+---
+description: How the timing of trials determines what an fMRI experiment can detect or estimate - efficiency, jitter, null events, block length and the high-pass filter.
+status: draft
+updated: 2026-12-10
+---
+import EfficiencyDemo from '../../../components/demos/design/EfficiencyDemo.tsx';
+
+<TLDR>
+The **efficiency** of a design measures how precisely it estimates a contrast, before any data are
+collected: it depends only on the design matrix. Designs that are good at **detecting** an effect
+(blocks of 10–20 s) are poor at **estimating** the shape of the response, and the reverse is true for
+randomized rapid designs <Cite id="liu2001" />. In rapid designs, varying the intervals between trials
+(jitter) or adding null trials is what makes the response to each condition estimable relative to
+baseline <Cite id="dale1999,friston1999" />. Choose the design for the contrast you care about, and
+check its efficiency before scanning.
+</TLDR>
+
+## Intuition
+
+### Variance is what the design controls
+
+In the GLM, the precision of a contrast estimate depends on two things: the noise in the data, which
+the design cannot change, and how distinct the regressors are from each other and from the nuisance
+terms (drifts, the constant), which it can. A regressor that barely varies over time, or that looks
+like a slow drift, or like another regressor, gives an imprecise estimate however much data is
+collected.
+
+**Detection power** is the efficiency of a contrast computed with an assumed HRF: how well the design
+can tell whether an effect is present. **Estimation efficiency** is the efficiency with which the shape
+of the response can be estimated without assuming it, for example with a
+[finite impulse response](../../analysis/hrf-modeling/) model.
+
+### What helps and what hurts
+
+- **Fixed short intervals** produce a nearly constant regressor, which cannot be distinguished from the
+  baseline: the response to a condition relative to rest becomes almost unestimable.
+- **Jitter** (varying the intervals between trials) and **null events** (empty trials) make the
+  regressor fluctuate, restoring efficiency for condition-vs-baseline contrasts. With well-jittered
+  timing, rapid designs can be far more efficient than slow ones <Cite id="dale1999" />.
+- **Differences between conditions** behave differently: when two conditions are randomly intermixed,
+  A − B is estimable even at short, fixed intervals, because the alternation itself creates variance.
+  A design optimal for one contrast may be poor for another <Cite id="friston1999" />.
+- **Blocks** concentrate the signal at one frequency. Blocks of about 10–20 s (alternating with rest
+  of similar length) put it where the HRF passes it best. Much longer blocks move it towards the low
+  frequencies removed by the high-pass filter and shared with drift.
+- **Predictability** has a psychological cost that efficiency does not capture: participants anticipate
+  and habituate in blocked or regular designs. Semi-random designs trade a little efficiency for less
+  predictability <Cite id="liu2001" />.
+
+<Demo title="Explore design efficiency" caption="Change the design and watch both efficiencies. Event-related: with no jitter, shorten the SOA below about 8 s and detection for 'A vs baseline' collapses; add exponential jitter or 25–50% null events to restore it. Switch to 'A − B': randomized order alone is enough. Blocked: detection peaks for blocks of roughly 10–20 s, and falls for long blocks, more steeply with a stricter (64 s) high-pass filter. Estimation efficiency is zero whenever the timing is perfectly regular.">
+  <EfficiencyDemo client:visible />
+</Demo>
+
+<TheMath>
+For a design matrix $X$ (with nuisance regressors included) and a contrast vector $c$, the variance
+of the contrast estimate under white noise of variance $\sigma^2$ is
+$\sigma^2\, c^\top (X^\top X)^{-1} c$. The **efficiency** is its inverse, without the noise term:
+
+$$
+e(c, X) = \frac{1}{c^\top (X^\top X)^{-1} c} .
+$$
+
+With temporally autocorrelated noise, $X$ is replaced by the prewhitened design $WX$. Efficiency is
+relative: it can compare designs for the same contrast, but its absolute value has no meaning on its
+own.
+
+**Estimation efficiency** uses an FIR basis: one column per post-stimulus delay $d$, equal to the
+stimulus function shifted by $d$ scans. The efficiency of the set of contrasts $c_d$ selecting each
+delay is summarized as
+
+$$
+e_{\text{est}} = \frac{D}{\sum_{d=1}^{D} c_d^\top (X_{\text{FIR}}^\top X_{\text{FIR}})^{-1} c_d } .
+$$
+
+When the timing is perfectly periodic, some combination of FIR columns equals the constant term, so
+$X_{\text{FIR}}^\top X_{\text{FIR}}$ is singular and the shape is not estimable. Liu and colleagues
+showed that detection power and estimation efficiency cannot both be maximized, and characterized
+designs that trade one for the other <Cite id="liu2001" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="dale1999" title="Jitter makes rapid designs efficient">
+
+#### The study
+
+Dale analysed the efficiency of event-related designs as a function of the interval between trials, to
+resolve an apparent contradiction: some studies recommended intervals of at least 15 s, while others
+had used intervals as short as 500 ms successfully.
+
+#### What they found
+
+With a **fixed** interval, efficiency falls off dramatically once the interval becomes short. When the
+interval is **jittered** or randomized from trial to trial, efficiency instead improves as the mean
+interval decreases, and can exceed that of fixed-interval designs by more than a factor of ten.
+
+#### Why it matters for this method
+
+The contradiction disappears once timing is treated as a design variable: rapid event-related designs
+are efficient only if the intervals vary. The same analysis supports using identical designs for fMRI
+and EEG/MEG, which require short intervals.
+
+</ClassicResult>
+
+<Choosing>
+- **Optimize for detection** (blocks, or semi-random designs with long runs of the same condition) when
+  the question is whether an effect exists and the HRF can be assumed.
+- **Optimize for estimation** (randomized, jittered designs) when the shape or timing of the response
+  matters, the HRF is uncertain, or single-trial estimates are needed.
+- **Use an optimizer** when designs have several conditions, constraints on order, or several contrasts
+  of interest: genetic algorithms search for sequences that balance efficiency, counterbalancing and
+  predictability <Cite id="wager2003,kao2009" />. Tools include optseq2 (distributed with FreeSurfer)
+  and neurodesign.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Contrast to optimize** | The main contrast of the study, stated in advance | Efficiency for A − B and for A vs baseline can differ by an order of magnitude. |
+| **Jitter distribution** | Exponential-like (many short, few long intervals), with a minimum of 1–2 s | Uniform jitter is simpler; very long intervals waste time. |
+| **Null events** | 25–50% of slots, if responses vs baseline matter | More null events add rest time; too few leave the baseline poorly estimated. |
+| **Block length** | 10–20 s, rest of similar length | Long blocks (> 40 s) lose power to drift and the high-pass filter. |
+| **High-pass filter** | 128 s; never shorter than twice the period of your blocks | A stricter filter removes more drift but also the slow part of the task signal. |
+| **Check** | Compute efficiency (and regressor correlations) from the actual design matrix | Analytical rules of thumb ignore your nuisance regressors and constraints. |
+</Decisions>
+
+<Pitfalls>
+- **Optimizing the wrong contrast.** A sequence tuned for A − B can leave A vs baseline nearly
+  unestimable, and vice versa.
+- **Ignoring the high-pass filter.** Block designs with long periods, or slowly varying parametric
+  regressors, can be largely removed by the filter. Compute efficiency with the drift terms in the
+  model.
+- **Jitter that is too small.** Intervals of 3.8–4.2 s barely help; the variation must be large relative
+  to the TR and the HRF.
+- **Forgetting psychology.** The most efficient sequence can be predictable or produce long runs of the
+  same condition, inviting anticipation and habituation <Cite id="liu2001" />.
+- **Relying on linearity at very short intervals.** Efficiency calculations assume responses add up;
+  at intervals of 1–2 s they add up less than predicted (see [linearity](../../foundations/linearity/)).
+</Pitfalls>
+
+<Reporting>
+Report how trial sequences and intervals were generated (software, parameters, random seed), the jitter
+distribution and its range, the proportion of null events, the contrast(s) for which the design was
+optimized, and the efficiency criterion used.
+</Reporting>
+
+## Nilearn code
+
+Efficiency can be computed directly from a Nilearn design matrix.
+
+<CodeToggle>
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import make_first_level_design_matrix
+
+tr, n_scans = 2.0, 240
+frame_times = np.arange(n_scans) * tr
+rng = np.random.default_rng(1)
+
+def efficiency(events, contrast):
+    X = make_first_level_design_matrix(frame_times, events, hrf_model="glover",
+                                       drift_model="cosine", high_pass=1 / 128)
+    c = np.array([contrast.get(col, 0.0) for col in X.columns])
+    return 1 / (c @ np.linalg.pinv(X.values.T @ X.values) @ c)
+
+def design(soa_min, soa_mean, n_trials=100):
+    soas = soa_min + rng.exponential(soa_mean - soa_min, n_trials) if soa_mean > soa_min \
+        else np.full(n_trials, soa_min)
+    onsets = 6 + np.cumsum(soas)
+    onsets = onsets[onsets < frame_times[-1] - 20]
+    return pd.DataFrame({"onset": onsets, "duration": 1.0, "trial_type": "A"})
+
+print("fixed 4 s            :", efficiency(design(4, 4), {"A": 1}))
+print("jittered, mean 4 s   :", efficiency(design(2, 4), {"A": 1}))
+print("fixed 16 s (slow)    :", efficiency(design(16, 16), {"A": 1}))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['dale1999', 'friston1999', 'liu2001', 'wager2003', 'kao2009']}
+  notes={{
+    dale1999: 'The classic result above: jittered intervals make rapid designs efficient.',
+    friston1999: 'Stochastic designs and their efficiency; blocks maximize detection, null events matter for responses vs baseline.',
+    liu2001: 'Detection power vs estimation efficiency, and the role of predictability.',
+    wager2003: 'Genetic algorithm for optimizing designs over several criteria.',
+    kao2009: 'Multi-objective design optimization for event-related fMRI.',
+  }}
+/>

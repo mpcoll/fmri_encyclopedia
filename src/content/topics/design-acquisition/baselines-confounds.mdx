@@ -1,0 +1,161 @@
+---
+description: Why fMRI measures only differences, what "baseline" means in a GLM, the logic and limits of cognitive subtraction, and confounds such as unmodelled events, reaction time and task-correlated motion.
+status: draft
+updated: 2026-12-10
+---
+import UnmodelledDemo from '../../../components/demos/design/UnmodelledDemo.tsx';
+
+<TLDR>
+The BOLD signal has no meaningful zero, so every fMRI effect is a **difference**: between two
+conditions, or between a condition and a baseline. In a GLM, the baseline is whatever is **not
+modelled**, so unmodelled events (cues, feedback, errors) become part of it and bias the estimates.
+Rest is not a neutral state: the brain is busy during it <Cite id="stark2001,raichle2001" />.
+Subtraction assumes that adding a process leaves the others unchanged, an assumption that factorial
+designs can test <Cite id="friston1996" />. Conditions that differ in reaction time, eye movements or
+head motion differ in more than the process of interest.
+</TLDR>
+
+## Intuition
+
+### Only differences are measured
+
+The raw BOLD signal depends on the scanner, the coil, the tissue and the voxel's position; its units
+are arbitrary. What can be interpreted is how it changes between conditions. A "response to faces" is
+always a response to faces *relative to something*: fixation, houses, scrambled faces. Choosing that
+something is choosing the question.
+
+### The baseline in a GLM is everything you did not model
+
+A GLM with regressors for conditions A and B and a constant term estimates each condition **relative
+to the periods not covered by any regressor**: the **implicit baseline**. Usually this is fixation or
+inter-trial intervals. But any event left out of the model, such as an instruction screen, feedback,
+error trials or a response cue, also falls into the implicit baseline or into the noise, and distorts
+the estimates of the conditions that were modelled.
+
+The distortion is worst when the unmodelled event is tied to one condition, for example feedback that
+follows only correct trials, which are more frequent in one condition. Its response is then absorbed
+into that condition's estimate and appears as a difference between conditions.
+
+<Demo title="What an unmodelled event does" caption="A and B are modelled; event C, which evokes its own response, may or may not be. When C follows every trial, leaving it out inflates both A and B equally (C's response overlaps them), but A − B is still correct. When C follows only A trials, A absorbs C's response and A − B becomes biased. When C occurs at random, A − B stays close to correct, but A and B against baseline still absorb part of C's response, because trials fill most of the run. Include C in the model to remove the bias.">
+  <UnmodelledDemo client:visible />
+</Demo>
+
+### Rest is not zero
+
+Rest periods are convenient baselines, but they are not periods without activity. During rest,
+participants think, remember and plan, and a set of regions (the default mode network) is more active
+than during most tasks <Cite id="raichle2001" />. Stark and Squire showed that activity in the medial
+temporal lobe was higher during rest than during simple alternative baseline tasks, which could reduce,
+eliminate or even reverse the apparent memory-related activity in that region
+<Cite id="stark2001" />. Low-level active baselines (for example, judging the direction of arrows)
+give a more controlled comparison when rest might engage the process under study.
+
+### Subtraction and its assumptions
+
+Cognitive subtraction compares a task with a control task that is assumed to differ by a single
+process: viewing words vs viewing letter strings, for example, to isolate word recognition. This rests
+on **pure insertion**: adding the process does not change the others. If processes interact, the
+difference also contains the interaction. Factorial designs, which cross two or more factors, test for
+such interactions instead of assuming them away <Cite id="friston1996" />.
+
+### Confounds that come with the task
+
+- **Time on task.** Conditions that take longer produce larger responses simply because the neural
+  activity lasts longer. Trial-by-trial reaction time modulates the BOLD signal widely across the
+  brain <Cite id="yarkoni2009" />, and modelling the duration of each trial can separate the
+  intensity of a response from its duration <Cite id="grinband2008" /> (see
+  [parametric modulation](../../analysis/parametric-modulation/)).
+- **Task-correlated motion.** Head movements tied to the task (speaking, swallowing, pressing buttons)
+  create signal changes that can mimic activation <Cite id="hajnal1994" />. In event-related designs
+  the artifact coincides with the movement while the BOLD response arrives seconds later, which helps
+  separate them <Cite id="birn1999" />.
+- **Eye movements, arousal and breathing.** Conditions that differ in visual exploration, difficulty or
+  emotional content can also differ in eye movements, pupil size, breathing and heart rate, each of
+  which affects the BOLD signal (see [physiological recordings](../physio-recording/)).
+- **Stimulus properties.** Differences in luminance, contrast, length or frequency of words, or
+  auditory level between conditions will produce differences in sensory regions, and beyond.
+
+<TheMath>
+With condition regressors $x_A, x_B$, nuisance terms and a constant $\mathbf{1}$, the model is
+
+$$
+y = \beta_A x_A + \beta_B x_B + \beta_0 \mathbf{1} + \text{nuisance} + \varepsilon .
+$$
+
+$\beta_A$ is the response to A **relative to the level captured by $\beta_0$**, which is the mean of
+the unmodelled periods. If the data contain a response $\gamma x_C$ to an unmodelled event, the
+estimates absorb its projection onto the modelled regressors. With $X = [x_A, x_B, \mathbf{1}, \dots]$,
+
+$$
+\mathbb{E}[\hat\beta] = \beta + (X^\top X)^{-1} X^\top x_C\, \gamma ,
+$$
+
+so the bias in a contrast $c^\top\hat\beta$ is $\gamma\, c^\top (X^\top X)^{-1} X^\top x_C$. It vanishes
+when $x_C$ is uncorrelated with the contrast, for example when C follows A and B trials equally and
+the contrast is A − B. This is the omitted-variable bias of ordinary regression.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="stark2001" title="When zero is not zero">
+
+#### The study
+
+Stark and Squire compared activity in memory tasks against different baselines: rest periods and
+simple alternative tasks (such as judging the direction of arrows or the parity of digits). They used
+both blocked designs and rapid event-related designs, in which "rest" consisted of short null trials.
+
+#### What they found
+
+Activity in the medial temporal lobe, and in other regions, was substantially higher during rest than
+during the alternative baselines. Measured against rest, memory-related activity in these regions was
+reduced, eliminated or even reversed in sign. This happened with long rest blocks and with the brief
+null trials of rapid designs.
+
+#### Why it matters for this method
+
+"Activation" and "deactivation" are always relative to a baseline, and rest is not a neutral one.
+Studies of processes that might occur spontaneously during rest (memory, self-referential thought,
+mind-wandering) need a baseline that engages the participant without engaging those processes.
+
+</ClassicResult>
+
+<Pitfalls>
+- **Unmodelled events.** Instructions, cues, feedback, errors and missed responses evoke responses;
+  model them, even if they are not of interest.
+- **Interpreting "deactivations" against rest.** A negative response relative to rest may reflect
+  activity during rest more than suppression during the task.
+- **Comparing conditions that differ in duration or difficulty.** Larger responses in harder conditions
+  may reflect time on task. Model durations or reaction times, and report how
+  <Cite id="yarkoni2009,grinband2008" />.
+- **Orthogonalizing to remove a confound.** Orthogonalizing regressor B with respect to A assigns all
+  of their shared variance to A: A's estimate changes, B's does not, and the confound is relabelled
+  rather than removed <Cite id="mumford2015" />.
+- **Different numbers of trials per condition.** Estimates from rarer conditions are noisier, and
+  condition counts that depend on behaviour (correct vs error) are confounded with it.
+- **Task-correlated motion in blocked designs.** Check motion parameters against the design before
+  interpreting activation near the edges of the brain.
+</Pitfalls>
+
+<Reporting>
+Report the baseline condition for every contrast (and whether it is implicit), every event type that
+was modelled including events of no interest, how errors and missed trials were handled, whether
+reaction times or durations were modelled, and the correlation between the task design and the head
+motion parameters <Cite id="poldrack2008" />.
+</Reporting>
+
+## Key references
+
+<References
+  ids={['stark2001', 'raichle2001', 'friston1996', 'yarkoni2009', 'grinband2008', 'hajnal1994', 'birn1999', 'mumford2015']}
+  notes={{
+    stark2001: 'The classic result above: rest is not a neutral baseline.',
+    raichle2001: 'A default mode of brain function: regions more active at rest than during tasks.',
+    friston1996: 'The pure-insertion assumption behind subtraction, and factorial designs as an alternative.',
+    yarkoni2009: 'Trial-by-trial reaction time modulates BOLD responses across many regions.',
+    grinband2008: 'Modelling trial duration separates the duration and intensity of responses.',
+    hajnal1994: 'Stimulus-correlated head motion can mimic activation.',
+    birn1999: 'Event-related designs separate brief motion artifacts from BOLD responses.',
+    mumford2015: 'What orthogonalizing regressors does, and why it is rarely the solution.',
+  }}
+/>
