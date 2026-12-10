@@ -1,0 +1,222 @@
+---
+description: Building the GLM design matrix for fMRI - convolving events with the HRF, adding drift, motion and run regressors, recognizing collinearity, and what orthogonalization really does.
+status: draft
+updated: 2026-12-10
+---
+import DesignMatrixDemo from '../../../components/demos/analysis/DesignMatrixDemo.tsx';
+
+<TLDR>
+The **design matrix** holds everything the GLM knows about the experiment: one column per condition
+(events convolved with the HRF), columns for nuisance effects (drift, head motion, outlier volumes) and a
+constant per run. Its construction decides what the betas mean. Two columns that rise and fall together are
+**collinear**: the model cannot tell their effects apart, so their betas become unstable and their
+standard errors large. The fix is in the design (jitter, catch trials), not in the analysis.
+**Orthogonalizing** one regressor with respect to another does not remove collinearity; it assigns the
+shared variance to the other regressor and changes what its beta means <Cite id="mumford2015" />.
+</TLDR>
+
+## Intuition
+
+### From events to columns
+
+Each condition becomes a column. The software builds a boxcar at the event onsets with the event
+durations (zero-duration events are brief impulses), convolves it with the HRF on a fine time grid, and
+samples it at the scan times. Choices made here matter:
+
+- **Durations.** Modelling a 2-s stimulus as an impulse or as a 2-s boxcar changes the regressor's
+  shape only slightly, but modelling trials with variable durations (for example, until the response)
+  changes what the beta measures <Cite id="grinband2008" />.
+- **What is modelled and what is baseline.** Every period that is not modelled becomes the
+  **implicit baseline**. Instructions, errors, feedback and button presses should get their own
+  columns, or they contaminate the baseline and the conditions.
+- **Separate regressors for conditions you want to compare.** A contrast can only compare columns that
+  exist.
+
+### Nuisance columns
+
+- **Drift**: low-frequency cosines (Nilearn, SPM) or a high-pass filter applied to data and design (FSL)
+  (see [temporal filtering](../../preprocessing/temporal-filtering/)).
+- **Motion and other confounds** from fMRIPrep: realignment parameters and their expansions, CompCor
+  components, or one regressor per censored volume (see
+  [nuisance regression](../../preprocessing/nuisance-regression/)).
+- **A constant per run.** With several runs in one model, each run needs its own constant and drift
+  terms; otherwise differences in run means leak into the condition effects.
+
+### Collinearity
+
+When two regressors are correlated, the data can be explained almost as well by giving one more weight and
+the other less. The estimates trade off against each other: across repetitions of the experiment they are
+negatively correlated and both very variable, although each remains unbiased. The **variance inflation
+factor** (VIF) measures how much a regressor's variance is inflated by its correlation with the others: 1
+means no inflation; values above about 5–10 are usually considered problematic.
+
+The classic case is a **cue followed by a target** at a fixed short interval: the two responses overlap
+so much that their regressors are nearly identical.
+
+<Demo title="Cue, target and collinearity" caption="With a 1-s cue–target interval the two regressors are nearly identical (correlation 0.91, variance inflation factor 5.6). Each estimate is still centred near its true value of 1, but the cloud of estimates is stretched along a diagonal: the two betas trade off against each other (their correlation is −0.89) and each is about twice as variable as with a 4-s interval. Lengthen the interval: the correlation, the variance inflation factor and the spread fall; at long intervals the target response starts to overlap the next trial's cue, so the correlation turns negative. Jitter the interval: the regressors decorrelate almost completely. Make a third of the trials cue-only: the correlation drops to 0.73 and the spread shrinks. Orthogonalize the target with respect to the cue: the target estimates do not change at all, but the cue estimates are now centred near 2, because the cue absorbs the shared response.">
+  <DesignMatrixDemo client:visible />
+</Demo>
+
+### What orthogonalization does
+
+Orthogonalizing regressor B with respect to A replaces B with the part of B that A cannot explain. The
+fit of the model is identical. B's beta is **unchanged**; A's beta now includes all the variance A and B
+share, so it no longer measures A's unique effect <Cite id="mumford2015" />. This can be what you want,
+for example in a deliberate hierarchical model, but it is rarely a fix for collinearity: it only moves the
+ambiguity into the interpretation. Some software orthogonalizes automatically: SPM orthogonalizes
+[parametric modulators](../parametric-modulation/) in the order they are entered (by default), and FSL
+offers orthogonalization as an option in its design setup <Cite id="mumford2015" />.
+
+### Rank deficiency
+
+If one column is an exact linear combination of others, for example a regressor for every condition
+plus a constant in a design with no baseline periods, the betas are not uniquely defined. Software then
+uses a pseudo-inverse, and only contrasts that do not depend on the arbitrary part (estimable contrasts)
+are meaningful. Check the rank and the condition number of the design matrix.
+
+<TheMath>
+**Building a regressor.** For condition $k$ with onsets $o_j$ and durations $d_j$,
+
+$$
+x_k(t) = \sum_j \int_{o_j}^{o_j + d_j} h(t - s)\, \mathrm{d}s ,
+$$
+
+with $h$ the HRF, evaluated at the scan times (usually at the middle of each acquisition).
+
+**Variance of a beta.** For OLS, $\mathrm{Var}(\hat\beta_k) = \sigma^2 [(\mathbf{X}^\top\mathbf{X})^{-1}]_{kk}$,
+which can be written
+
+$$
+\mathrm{Var}(\hat\beta_k) = \frac{\sigma^2}{\sum_t (x_{kt} - \bar{x}_k)^2} \cdot \frac{1}{1 - R_k^2} ,
+$$
+
+where $R_k^2$ is the $R^2$ from regressing $x_k$ on the other columns. The second factor is the
+variance inflation factor, $\mathrm{VIF}_k = 1/(1 - R_k^2)$.
+
+**Orthogonalization.** Replacing $x_B$ by $x_B^\perp = x_B - x_A (x_A^\top x_A)^{-1} x_A^\top x_B$
+leaves $\hat\beta_B$ unchanged and gives $\hat\beta_A^{\text{new}} = \hat\beta_A + \hat\beta_B\,(x_A^\top x_A)^{-1} x_A^\top x_B$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="mumford2015" title="Orthogonalization does not solve collinearity">
+
+#### The study
+
+Mumford, Poline and Poldrack discussed the nature and causes of collinearity in fMRI general linear
+models, and the common belief that orthogonalizing collinear regressors solves the problem. They paid
+particular attention to how SPM and FSL handle orthogonalization, including automatic orthogonalization,
+and to the pitfalls this creates.
+
+#### What they found
+
+Collinearity can reduce power or make parameter estimates unreliable, but orthogonalization changes the
+interpretation of the resulting parameter estimates in ways that are widely misunderstood. They described
+appropriate uses of orthogonalization and strategies for reducing collinearity in the design, and for
+handling its effects when it occurs.
+
+#### Why it matters for this method
+
+The paper is the standard reference for what orthogonalization does and does not do, and a reminder to
+check design matrices, including what the software did to them by default, before interpreting betas.
+
+</ClassicResult>
+
+<Choosing>
+- **Design out collinearity.** Jitter intervals between events whose responses you want to separate,
+  include partial trials (cue without target), and randomize order (see
+  [design efficiency](../../design-acquisition/design-efficiency/)).
+- **Check the design matrix before scanning**: simulate it from the planned timing and compute the
+  correlations and VIFs.
+- **Model what happened**: all event types, including errors and button presses, with their actual
+  timing from the log files.
+- **Orthogonalize only with a clear reason** and state which regressor absorbs the shared variance.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Event durations** | Actual stimulus durations; impulses for very brief events | Duration choices change what a beta means for long or variable trials. |
+| **Drift model** | Cosine basis to 128 s | Must match any filtering applied to the data. |
+| **Confounds** | 6–24 motion parameters; outlier regressors for censored volumes | More columns cost degrees of freedom and may correlate with the task. |
+| **Collinearity check** | VIF < 5 (ideally near 1) for regressors of interest | Thresholds are conventions; what matters is the contrast's variance. |
+| **Orthogonalization** | Off, unless hierarchical by design | Changes the meaning of the non-orthogonalized regressor's beta. |
+| **Multiple runs** | Run-specific constants and drifts (or one model per run) | Shared terms let run differences leak into conditions. |
+</Decisions>
+
+<Pitfalls>
+- **Not looking at the design matrix.** Plot it and its correlation matrix for every participant.
+- **Automatic orthogonalization.** Check the defaults of your software for parametric modulators and
+  derivatives.
+- **Unmodelled events in the baseline.** They shrink or invert condition effects.
+- **Collinear regressors of interest.** Contrasts that combine them (A + B) may be well estimated
+  even when A and B separately are not; test those instead.
+- **Timing errors.** Onsets in the wrong units (scans vs seconds), or not shifted after removing dummy
+  scans, silently ruin the model.
+</Pitfalls>
+
+<Reporting>
+Report how each condition was modelled (onsets, durations, HRF), all nuisance and confound regressors, the
+drift model, how runs were handled, any orthogonalization and its order, and a measure of collinearity for
+the regressors of interest (correlations or VIFs). Publish the design matrices or the event files and code
+that generate them.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import make_first_level_design_matrix
+
+tr, n_scans = 2.0, 150
+frame_times = np.arange(n_scans) * tr + tr / 2      # middle of each acquisition (slice-time corrected to the middle)
+events = pd.read_csv("sub-01_task-faces_run-1_events.tsv", sep="\t")
+conf = pd.read_csv("sub-01_task-faces_run-1_desc-confounds_timeseries.tsv", sep="\t")
+motion = conf[["trans_x", "trans_y", "trans_z", "rot_x", "rot_y", "rot_z"]]
+
+X = make_first_level_design_matrix(frame_times, events, hrf_model="glover", drift_model="cosine",
+                                   high_pass=1 / 128, add_regs=motion.to_numpy(), add_reg_names=list(motion.columns))
+print(X.shape, "rank", np.linalg.matrix_rank(X.to_numpy()))   # rank < number of columns: betas not unique
+# The condition number depends on column scaling (rotations are in radians), so compare it on z-scored columns
+Z = (X - X.mean()) / X.std()
+Z["constant"] = 1.0
+print("condition number (z-scored columns):", f"{np.linalg.cond(Z.to_numpy()):.1f}")
+
+# Correlations and variance inflation factors of the columns of interest
+print(X[["faces", "houses"]].corr().round(2))
+def vif(X, col):
+    others = X.drop(columns=col).to_numpy()
+    y = X[col].to_numpy()
+    beta, *_ = np.linalg.lstsq(others, y, rcond=None)
+    r2 = 1 - np.sum((y - others @ beta) ** 2) / np.sum((y - y.mean()) ** 2)
+    return 1 / (1 - r2)
+for col in ["faces", "houses"]:
+    print(f"VIF {col}: {vif(X, col):.2f}")
+
+# Orthogonalizing houses with respect to faces (only if you mean it): the houses beta stays the same,
+# the faces beta absorbs the shared variance
+f = X["faces"].to_numpy()
+X_orth = X.copy()
+X_orth["houses"] = X["houses"] - f * (f @ X["houses"].to_numpy()) / (f @ f)
+
+from nilearn.plotting import plot_design_matrix
+plot_design_matrix(X).figure.savefig("design_matrix.png")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['mumford2015', 'friston1995', 'grinband2008', 'liu2001', 'poldrack2011']}
+  notes={{
+    mumford2015: 'The classic result above: collinearity and what orthogonalization does.',
+    friston1995: 'The GLM for fMRI time series, with design matrices of convolved regressors and confounds.',
+    grinband2008: 'Modelling trial durations, and how it changes what betas mean.',
+    liu2001: 'Detection power and estimation efficiency: the design side of collinearity.',
+    poldrack2011: 'A textbook treatment of design matrices and first-level modelling.',
+  }}
+/>

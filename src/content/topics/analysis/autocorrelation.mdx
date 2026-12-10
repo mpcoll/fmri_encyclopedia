@@ -1,0 +1,202 @@
+---
+description: Temporal autocorrelation in fMRI noise - why consecutive scans are not independent, how ignoring it inflates false positives, and how prewhitening with AR models corrects the GLM's standard errors.
+status: draft
+updated: 2026-12-10
+---
+import AutocorrelationDemo from '../../../components/demos/analysis/AutocorrelationDemo.tsx';
+
+<TLDR>
+fMRI noise is **temporally autocorrelated**: slow physiological fluctuations, drift and the sluggish
+hemodynamics make each scan resemble the previous ones. Ordinary least squares assumes independent errors,
+so it underestimates the standard errors of slowly varying regressors, and t values become too large,
+with false-positive rates well above the nominal level for block designs. **Prewhitening** estimates the
+autocorrelation, usually with an autoregressive (AR) model, and filters data and design to remove it
+before refitting <Cite id="woolrich2001" />. How well the noise model fits matters: residual
+autocorrelation left by simple models still confounds first-level results, especially for
+low-frequency designs <Cite id="olszowy2019" />.
+</TLDR>
+
+## Intuition
+
+### Why the noise is correlated
+
+Several sources make fMRI noise vary slowly: scanner drift, cardiac and respiratory effects aliased to low
+frequencies, slow vascular fluctuations and spontaneous neural activity, all smoothed in time by the
+hemodynamic response. Shorter TRs sample this smooth noise more densely, so the correlation between
+consecutive scans grows as the TR shortens. The noise spectrum is not flat ("white") but rises at low
+frequencies ("1/f-like") (see [sources of noise](../../preprocessing/noise-sources/)).
+
+### Why it matters
+
+With correlated errors, 200 scans contain less independent information than 200 independent
+observations. OLS still gives unbiased betas, but its variance formula assumes independence and
+**underestimates** the uncertainty of regressors whose power lies where the noise is strongest: slow
+block designs. The t values are inflated and the false-positive rate exceeds α. For fast, jittered event
+designs, whose power lies at higher frequencies, the bias is small and can even go the other way
+<Cite id="olszowy2019" />.
+
+### Prewhitening
+
+If we knew the noise covariance $\mathbf{V}$, we could multiply data and design by a whitening matrix
+$\mathbf{W}$ so that the transformed noise is white, and then apply OLS: generalized least squares, which
+gives correct standard errors and the most efficient estimates. In practice $\mathbf{V}$ is estimated
+from the residuals:
+
+- **SPM**: an AR(1) plus white-noise model estimated by restricted maximum likelihood, pooled over voxels
+  (one global estimate); an alternative ("FAST") uses a richer set of covariance components.
+- **FSL FILM**: a voxelwise autocorrelation estimate, smoothed with a Tukey taper and spatially
+  regularized <Cite id="woolrich2001" />.
+- **AFNI 3dREMLfit**: a voxelwise ARMA(1,1) model.
+- **Nilearn**: a voxelwise AR model (`noise_model="ar1"` by default, or `"ar2"`, `"ar3"`…), with the
+  coefficients estimated from the OLS residuals and quantized for speed.
+
+<Demo title="False positives under pure noise" caption="Pure noise analysed with a task regressor, 600 times. With the default noise (AR coefficient 0.7, 30 % white) and 40-s block cycles, OLS calls 15 % of runs significant at a nominal 5 %. A fixed AR(1) coefficient of 0.2 is too small and helps only partly (about 11 %). Fitting an AR model to each run brings the rate down to 7–8 %, still above 5 %, partly because coefficients estimated from the residuals of 200 scans are biased. For rapid events, all methods stay near 5 %. Lengthen the block cycle to 80 s or increase the AR coefficient: every rate rises, OLS most (above 20 %). Set the AR coefficient to zero: OLS and the AR(1) models are close to 5 %, but the fitted AR(5) model overshoots (about 10 %): estimating more coefficients than the noise needs adds its own error.">
+  <AutocorrelationDemo client:visible />
+</Demo>
+
+### Checking the noise model
+
+The residuals after prewhitening should be white: their autocorrelation near zero at all lags, and their
+spectrum flat. Plotting the residual autocorrelation or periodogram for a few voxels, or a map of the
+lag-1 residual autocorrelation, is a quick diagnostic that most packages do not show by default
+<Cite id="olszowy2019" />. Strong remaining structure suggests a higher-order AR model, better drift
+removal or better denoising.
+
+<TheMath>
+**AR(1) noise.** $\varepsilon_t = \phi\,\varepsilon_{t-1} + u_t$, with white $u_t$; the
+correlation between scans $k$ apart is $\phi^k$. fMRI noise is better described as AR(1) plus white
+noise, $\varepsilon_t = a_t + w_t$, which is an ARMA(1,1) process.
+
+**OLS under correlated noise.** With $\mathrm{Cov}(\boldsymbol\varepsilon) = \sigma^2\mathbf{V}$, the
+true variance of the OLS estimate is
+
+$$
+\mathrm{Var}(\mathbf{c}^\top\hat{\boldsymbol\beta}) = \sigma^2\, \mathbf{c}^\top(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{V}\mathbf{X}(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{c},
+$$
+
+which OLS replaces by $\sigma^2\mathbf{c}^\top(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{c}$. For a slowly
+varying regressor and positively correlated noise, the true variance is larger.
+
+**Prewhitening.** With $\mathbf{W}^\top\mathbf{W} = \mathbf{V}^{-1}$, fit
+$\mathbf{W}\mathbf{y} = \mathbf{W}\mathbf{X}\boldsymbol\beta + \mathbf{W}\boldsymbol\varepsilon$ by OLS.
+For AR($p$) noise, $\mathbf{W}$ is the filter
+$e_t = y_t - \sum_{k=1}^{p}\phi_k y_{t-k}$, applied to the data and to every column of the design.
+The coefficients $\phi_k$ are estimated from the OLS residuals, for example with the Yule–Walker
+equations, which use the residual autocorrelations $r_1, \dots, r_p$.
+
+**Effective degrees of freedom.** Without whitening, the residual degrees of freedom overstate the
+information in the data; the effective degrees of freedom depend on the autocorrelation function
+<Cite id="worsley1995" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="olszowy2019" title="Accurate autocorrelation modelling improves reliability">
+
+#### The study
+
+Olszowy, Aston, Rua and Williams compared how AFNI, FSL and SPM model temporal autocorrelation
+(prewhitening) in task fMRI, using eleven datasets containing 980 scans with different fMRI protocols and
+participant populations.
+
+#### What they found
+
+AFNI's autocorrelation modelling, although imperfect, performed much better than FSL's and SPM's. Residual
+autocorrelated noise left by FSL and SPM heavily confounded first-level results, particularly for
+low-frequency experimental designs. SPM's alternative prewhitening method, FAST, performed better than SPM's
+default. The authors concluded that the reliability of task fMRI could be improved with more accurate
+autocorrelation modelling, and recommended that analysis packages provide diagnostic plots of
+prewhitening.
+
+#### Why it matters for this method
+
+Prewhitening is not a detail that every package gets right by default. The choice of noise model matters
+most for slow designs, and it is worth checking the residual autocorrelation rather than assuming it is
+gone.
+
+</ClassicResult>
+
+<Choosing>
+- **Always prewhiten first-level task models**: OLS standard errors are wrong for fMRI noise.
+- **Use a voxelwise model** (FSL FILM, AFNI ARMA(1,1), Nilearn AR(p), SPM FAST) rather than one pooled
+  estimate when noise varies across the brain.
+- **Increase the model order for short TRs**: with multiband TRs below 1 s, the noise has structure at
+  many lags; AR(1) is usually too simple.
+- **Prefer faster or jittered designs** when possible: their power lies where the noise is flatter.
+- **Group-level inference** on contrast estimates is less sensitive to first-level autocorrelation,
+  because it uses the variability between participants; but first-level errors still matter for
+  fixed-effects analyses, single-participant results and weighted group models.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Noise model** | AR(1) for TR ≥ 2 s; higher order (AR(2)–AR(5), ARMA, FAST) for short TRs | Higher orders fit better but are noisier to estimate per voxel. |
+| **Estimation** | Voxelwise, with spatial smoothing of the estimates (FILM) | Pooled estimates are stable but wrong where noise differs. |
+| **Drift removal** | Cosine regressors or high-pass at 128 s, combined with prewhitening | Prewhitening cannot model very slow drift well on its own. |
+| **Diagnostics** | Residual autocorrelation at lag 1–5 or residual spectrum | Rarely shown by default; worth adding to QC. |
+| **Design** | Event-related or short blocks (cycle ≤ 40 s) | Slow designs are most sensitive to noise-model errors. |
+</Decisions>
+
+<Pitfalls>
+- **Using OLS t values at the first level.** They are inflated for block designs.
+- **Assuming the default is good enough.** Defaults differ between packages and were designed for older,
+  slower acquisitions.
+- **AR(1) with short TRs.** Multiband data need richer noise models.
+- **Filtering the data without filtering the design.** Any temporal filter must be applied to both, or
+  regressors and data no longer match.
+- **Interpreting a whitened design.** After prewhitening the regressors look different; contrasts and
+  betas keep their meaning, but efficiency calculations should use the whitened design.
+</Pitfalls>
+
+<Reporting>
+Report the noise model (OLS, AR order, ARMA, FAST, FILM), whether it was estimated per voxel or pooled,
+the drift model and high-pass cut-off, and any diagnostic of the residual autocorrelation.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import FirstLevelModel
+from nilearn.maskers import NiftiMasker
+
+bold = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+events = pd.read_csv("sub-01_task-faces_run-1_events.tsv", sep="\t")
+
+def fit(noise_model):
+    m = FirstLevelModel(t_r=2.0, hrf_model="glover", drift_model="cosine", high_pass=1 / 128,
+                        noise_model=noise_model, signal_scaling=0, mask_img=mask, minimize_memory=False)
+    return m.fit(bold, events=events)
+
+masker = NiftiMasker(mask_img=mask).fit()
+for nm in ["ols", "ar1", "ar3"]:
+    m = fit(nm)
+    t = masker.transform(m.compute_contrast("faces - houses", stat_type="t", output_type="stat")).ravel()
+    # Lag-1 autocorrelation of the model residuals in each voxel: a quick diagnostic of how much
+    # temporal structure the noise model has to explain
+    r = masker.transform(m.residuals_[0])
+    r = r - r.mean(0)
+    lag1 = (r[1:] * r[:-1]).sum(0) / (r ** 2).sum(0)
+    print(f"{nm:>4}: max t = {t.max():5.1f}, voxels with |t| > 3.1: {(np.abs(t) > 3.1).sum():4d}, "
+          f"median lag-1 residual autocorrelation = {np.median(lag1):.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['olszowy2019', 'woolrich2001', 'worsley1995', 'friston1995', 'eklund2016']}
+  notes={{
+    olszowy2019: 'The classic result above: autocorrelation modelling in AFNI, FSL and SPM, and its effect on reliability.',
+    woolrich2001: 'FSL FILM: voxelwise autocorrelation estimation with a Tukey taper and spatial regularization.',
+    worsley1995: 'Effective degrees of freedom of the GLM with correlated errors.',
+    friston1995: 'The GLM for fMRI time series with temporally correlated errors.',
+    eklund2016: 'False-positive rates of group inference, where assumptions about the noise also matter.',
+  }}
+/>

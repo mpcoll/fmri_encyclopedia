@@ -1,0 +1,219 @@
+---
+description: The general linear model for fMRI - modelling each voxel's time series as a weighted sum of predicted responses, estimating betas by least squares, and testing them with t statistics.
+status: draft
+updated: 2026-12-10
+---
+import GlmIntroDemo from '../../../components/demos/analysis/GlmIntroDemo.tsx';
+
+<TLDR>
+Almost every task fMRI analysis starts with the **general linear model** (GLM). Each voxel's time series
+is modelled as a weighted sum of columns of a **design matrix**: the predicted response to each condition
+(events convolved with a hemodynamic response function), plus nuisance terms such as drift and motion. The
+weights, the **betas**, are estimated by least squares; what the model does not explain is the **residual**.
+A **contrast** of betas divided by its standard error gives a **t statistic**, computed for every voxel to
+make a statistical map <Cite id="friston1994,friston1995" />. The GLM is simple and fast, but its answers
+are only as good as its assumptions: the right response shape, the right nuisance terms, and the right
+model of the noise.
+</TLDR>
+
+## Intuition
+
+### One regression per voxel
+
+Think of a single voxel. Its signal goes up and down over a run. The GLM asks: how much of this time
+series looks like the response we would expect to faces, how much like the response to houses, and how
+much is slow drift? It builds one predicted time course per effect, the **regressors**, and finds the
+weights that make their sum closest to the data. The same regression is run independently in every voxel
+(the "mass-univariate" approach), and the weights and their t values are written into brain maps.
+
+### Where the regressors come from
+
+For each condition, the event onsets and durations are turned into a boxcar and convolved with a
+**hemodynamic response function** (HRF), so the regressor rises a few seconds after each event and
+returns to baseline about 15–20 s later (see [modelling the HRF](../hrf-modeling/)). Regressors for
+nuisance effects, such as low-frequency cosines for drift and head-motion parameters, are added as
+further columns. A constant column captures the voxel's mean signal. Together they form the
+[design matrix](../design-matrix/).
+
+<Demo title="Fitting one voxel" caption="The data (grey) are generated from two event types, a slow drift and autocorrelated noise. Least squares finds the betas that make the fitted model (red) closest to the data; the estimated betas fall near the true values (circles), usually within one or two standard errors. Draw new noise samples to see them vary. Increase the noise: the betas wander further from the truth, their standard errors grow and t falls. Untick the drift regressors: the drift ends up in the residuals, the residual standard deviation and the standard errors grow by more than half, and t falls. Set the houses effect equal to the faces effect: the faces − houses t loses its large positive value and varies around zero with the noise sample.">
+  <GlmIntroDemo client:visible />
+</Demo>
+
+### Betas, residuals and t
+
+- A **beta** is in the units of the data per unit of its regressor. With regressors scaled so that a
+  sustained block reaches 1 and data scaled to a mean of 100, a beta is roughly the percent signal change
+  that a sustained block would produce (see [ROI analysis](../roi-analysis/) for the caveats).
+- The **residuals** are the part of the data the model leaves unexplained. Their variance sets the
+  uncertainty of every beta; structure left in them, such as unmodelled drift or motion, inflates it.
+- A **t statistic** divides a contrast of betas, for example faces minus houses, by its standard error.
+  The standard error depends on the residual variance and on the design: correlated regressors and
+  regressors with little variance give large standard errors (see [contrasts](../contrasts/)).
+
+### What the GLM assumes
+
+- **The model is right.** Every effect in the data is either a regressor or noise. Responses with a
+  different shape or timing than the HRF, or effects left out of the model, bias the betas or end up
+  in the residuals (see [compare HRF models](../compare-hrf/)).
+- **Linearity.** Responses to overlapping events add up (see
+  [linearity](../../foundations/linearity/)).
+- **The noise is understood.** Ordinary least squares assumes independent errors with equal variance.
+  fMRI noise is temporally autocorrelated, so the standard errors must be corrected by prewhitening
+  (see [autocorrelation](../autocorrelation/)).
+- **Each voxel is analysed alone.** Spatial structure enters later, through smoothing and multiple
+  comparison correction.
+
+<TheMath>
+**The model.** For one voxel with $n$ scans and a design matrix $\mathbf{X}$ with $p$ columns,
+
+$$
+\mathbf{y} = \mathbf{X}\boldsymbol{\beta} + \boldsymbol{\varepsilon}, \qquad \boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \sigma^2 \mathbf{V}) .
+$$
+
+**Ordinary least squares** (assuming $\mathbf{V} = \mathbf{I}$) minimizes the residual sum of squares:
+
+$$
+\hat{\boldsymbol{\beta}} = (\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{y}, \qquad
+\mathbf{e} = \mathbf{y} - \mathbf{X}\hat{\boldsymbol{\beta}}, \qquad
+\hat{\sigma}^2 = \frac{\mathbf{e}^\top\mathbf{e}}{n - p} .
+$$
+
+**A contrast** $\mathbf{c}$ (a vector of weights on the betas) is tested with
+
+$$
+t = \frac{\mathbf{c}^\top\hat{\boldsymbol{\beta}}}{\sqrt{\hat{\sigma}^2\, \mathbf{c}^\top(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{c}}}
+$$
+
+with $n - p$ degrees of freedom. The denominator shows the two sources of uncertainty: noise
+($\hat{\sigma}^2$) and design ($\mathbf{c}^\top(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{c}$, which grows
+when regressors are correlated or have little variance).
+
+**With autocorrelated noise** ($\mathbf{V} \neq \mathbf{I}$), the OLS betas remain unbiased, but the
+variance formula is wrong. Prewhitening multiplies data and design by $\mathbf{W}$ with
+$\mathbf{W}^\top\mathbf{W} = \mathbf{V}^{-1}$ and then applies OLS (generalized least squares).
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="friston1995" title="The GLM, extended to correlated fMRI noise">
+
+#### The study
+
+Friston and colleagues presented a general approach to analysing fMRI time series from one or more
+participants, based on an extension of the general linear model that allows the error terms to be
+correlated, because of physiological noise or because the data had been smoothed in time. The extension
+uses the **effective degrees of freedom** of the error term, a function of the number of scans and the
+temporal autocorrelation function. They demonstrated it with a multiple regression analysis of word
+generation that modelled the effects of interest while taking explicit account of confounds.
+
+#### What they found
+
+The extension made it possible to implement any parametric statistical analysis on fMRI time series, not
+only the comparisons their earlier approach allowed. A follow-up note by Worsley and Friston corrected the
+paper's estimator of the error variance, which was biased and could overestimate Z values by 10–20 %,
+and gave an exact expression for the effective degrees of freedom <Cite id="worsley1995" />.
+
+#### Why it matters for this method
+
+These papers set the template still used by SPM, FSL and Nilearn: a design matrix of convolved
+regressors and confounds, least-squares estimation in every voxel, contrasts tested with t and F
+statistics, and an explicit treatment of temporal autocorrelation <Cite id="friston1994" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Use the GLM for task activation**: it is the standard first-level model in SPM, FSL, AFNI and
+  Nilearn, and the input to [group analysis](../../statistics/group-glm/).
+- **Use an FIR or flexible basis** when the response shape is unknown or of interest (see
+  [modelling the HRF](../hrf-modeling/)).
+- **Use single-trial models** when you need one estimate per trial, for example for
+  [decoding](../decoding/) or [beta series](../../connectivity/beta-series/) (see
+  [single-trial estimates](../single-trial/)).
+- **Use a model without task regressors** for resting-state data (see
+  [resting state](../../connectivity/resting-state/)).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Response model** | Canonical HRF (plus temporal derivative if timing varies) | Flexible bases fit more shapes but cost power and are harder to summarize. |
+| **Drift model** | Cosine regressors or high-pass filter, 128 s (0.0078 Hz) | Shorter cut-offs remove more noise but can remove slow task signal. |
+| **Confounds** | Motion parameters (6 or 24), plus outlier regressors if needed | Each regressor costs a degree of freedom; task-correlated confounds remove signal. |
+| **Noise model** | Prewhitening (AR(1) or higher order) | OLS standard errors are wrong for autocorrelated noise. |
+| **Scaling** | Scale data to a mean of 100 (or percent signal change) | Makes betas comparable across voxels and participants. |
+| **One model per run** | Fit runs separately or with run-specific regressors and drifts | Concatenating runs without run-specific terms biases betas. |
+</Decisions>
+
+<Pitfalls>
+- **Interpreting a beta without its regressor's scale.** A beta depends on how the regressor is scaled
+  (event duration, HRF normalization, modulator units); compare betas only across identically built
+  regressors.
+- **Missing conditions.** Events left out of the model (errors, instructions, button presses) end up in
+  the baseline or the residuals and bias the comparisons.
+- **Ignoring autocorrelation.** OLS t values are too large for slow designs.
+- **Overfitting with confounds.** Dozens of nuisance regressors in a short run leave few degrees of
+  freedom and can remove task signal.
+- **Reading t maps as effect sizes.** t mixes effect size and noise; report betas or percent signal
+  change alongside.
+</Pitfalls>
+
+<Reporting>
+Report the software and version, the HRF and any derivatives or basis functions, how events were modelled
+(onsets, durations, conditions, modulators), all nuisance regressors, the drift model and high-pass
+cut-off, the noise model (OLS or the prewhitening method), data scaling, and how runs were combined. Share
+the design matrices if possible.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import FirstLevelModel
+
+bold = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+events = pd.read_csv("sub-01_task-faces_run-1_events.tsv", sep="\t")
+conf = pd.read_csv("sub-01_task-faces_run-1_desc-confounds_timeseries.tsv", sep="\t")
+motion = conf[["trans_x", "trans_y", "trans_z", "rot_x", "rot_y", "rot_z"]]
+
+model = FirstLevelModel(t_r=2.0, hrf_model="glover", drift_model="cosine", high_pass=1 / 128,
+                        noise_model="ar1", signal_scaling=0, mask_img=mask, minimize_memory=False)
+model.fit(bold, events=events, confounds=motion)
+X = model.design_matrices_[0]
+print("design matrix:", X.shape, list(X.columns[:4]), "...")
+
+# Betas (effect sizes) and t for faces versus houses
+beta = model.compute_contrast("faces - houses", output_type="effect_size")
+t = model.compute_contrast("faces - houses", stat_type="t", output_type="stat")
+tdata = t.get_fdata()
+peak = np.unravel_index(np.nanargmax(tdata), tdata.shape)
+print(f"peak t = {tdata[peak]:.1f} at voxel {tuple(int(i) for i in peak)}, beta = {beta.get_fdata()[peak]:.2f}")
+
+# Data, fitted values and residuals at the peak voxel (minimize_memory=False keeps them)
+from nilearn.masking import apply_mask
+from nilearn.image import new_img_like
+arr = np.zeros(tdata.shape, dtype=np.int8); arr[peak] = 1
+peak_mask = new_img_like(mask, arr)
+y = apply_mask(bold, peak_mask).ravel()
+fitted = apply_mask(model.predicted_[0], peak_mask).ravel()
+resid = apply_mask(model.residuals_[0], peak_mask).ravel()
+print(f"R^2 at the peak: {1 - resid.var() / y.var():.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['friston1995', 'worsley1995', 'friston1994', 'poldrack2011', 'mumford2015']}
+  notes={{
+    friston1995: 'The classic result above: the GLM for fMRI time series with correlated errors.',
+    worsley1995: 'The corrected error estimator and effective degrees of freedom.',
+    friston1994: 'Statistical parametric maps from the general linear model.',
+    poldrack2011: 'A textbook treatment of first-level modelling.',
+    mumford2015: 'Collinearity and orthogonalization in fMRI design matrices.',
+  }}
+/>

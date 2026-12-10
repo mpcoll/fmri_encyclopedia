@@ -1,0 +1,195 @@
+---
+description: Parametric modulation in the fMRI GLM - trial-by-trial regressors for difficulty, value or reaction time, mean-centering, correlated modulators, and what serial orthogonalization does to their betas.
+status: draft
+updated: 2026-12-10
+---
+import ParametricModDemo from '../../../components/demos/analysis/ParametricModDemo.tsx';
+
+<TLDR>
+**Parametric modulation** asks whether the response to each trial scales with a trial-by-trial variable,
+such as difficulty, reward value, confidence or reaction time. Besides the usual regressor for all trials
+(the **main effect**), the model gets a **modulated regressor**: the same events with amplitudes set by
+the variable. Its beta is the change in response per unit of the variable <Cite id="buchel1998" />. Two
+details decide what the betas mean. The modulator should be **mean-centred**, or the main effect becomes
+the response at a value of zero. And **correlated modulators**, such as difficulty and reaction time,
+compete for shared variance: entered jointly, each beta reflects its unique effect; with serial
+orthogonalization (SPM's default), the first modulator takes all the shared variance
+<Cite id="mumford2015" />.
+</TLDR>
+
+## Intuition
+
+### One regressor for the average, one for the variation
+
+Suppose every trial has a difficulty level from 1 to 5. The main regressor models the average response
+to all trials. The modulated regressor puts a stick at each trial onset with height equal to that trial's
+(centred) difficulty, convolved with the HRF. A voxel whose response grows with difficulty is fitted by a
+positive beta on the modulated regressor; a voxel that responds equally to all trials has a modulation
+beta near zero. Modulators can also enter as polynomial expansions (difficulty, difficulty²) to capture
+non-linear relationships, tested together with an F contrast <Cite id="buchel1998" />.
+
+### Mean-centering
+
+With raw values (1 to 5), the modulated regressor is almost a scaled copy of the main regressor: both
+contain a response at every trial, and the modulated one is just taller on average. The model then splits
+the average response between them, and the main-effect beta becomes the predicted response at difficulty
+**zero**, a level that may not exist. Centring the modulator (subtracting its mean) removes this
+overlap: the main beta becomes the response at the average difficulty, and the modulation beta is
+unchanged. SPM centres modulators automatically; in Nilearn and FSL you centre them yourself.
+
+<Demo title="Difficulty, reaction time and orthogonalization" caption="The voxel responds to reaction time (RT), not difficulty, but RT grows with difficulty (correlation 0.79 across trials). With raw difficulty values, the main and modulated regressors correlate at 0.72 and the main-effect beta drops to about 0.26, an extrapolation to difficulty 0. Centring restores the main effect to about 1 and leaves the difficulty beta unchanged, at about 0.26 with a mean t near 4: an apparent difficulty effect that is really RT. Entering difficulty and RT together assigns the effect to RT (about 2) and brings difficulty back to about 0. Orthogonalizing RT with respect to difficulty gives difficulty all the shared variance again (about 0.26), while the RT beta is identical to the joint model's. Set the RT effect to 0 and the difficulty effect to 0.5: every model recovers the difficulty effect, but the joint model estimates it less precisely (mean t 4.6 instead of 7.5).">
+  <ParametricModDemo client:visible />
+</Demo>
+
+### Correlated modulators
+
+Trial variables are often correlated: harder trials take longer, higher-value choices are faster, and
+surprising outcomes are rarer. A response that tracks one of them will also correlate with the others:
+
+- **One modulator at a time** attributes any shared effect to the modulator in the model.
+- **All modulators jointly**, without orthogonalization, gives each beta the effect unique to it; the
+  shared part contributes to no single beta, and the betas become more variable (see
+  [collinearity](../design-matrix/)).
+- **Serial orthogonalization** (SPM's default for parametric modulators) orthogonalizes each modulator
+  with respect to those entered before it. The first modulator then receives the shared variance; the
+  last one keeps only its unique part. The order is an analysis choice that changes the conclusions
+  <Cite id="mumford2015" />.
+
+Reaction time deserves particular care: longer trials produce more neural activity simply because the
+participant spends more time on task, so an RT modulator (or variable-duration events) is often needed to
+separate "time on task" from the variable of interest <Cite id="grinband2008" />.
+
+<TheMath>
+**Modulated regressor.** For trials $j$ with onsets $o_j$ and modulator values $m_j$,
+
+$$
+x_{\text{main}}(t) = \sum_j h(t - o_j), \qquad
+x_{\text{mod}}(t) = \sum_j (m_j - \bar{m})\, h(t - o_j),
+$$
+
+so the modelled response to trial $j$ is $\beta_{\text{main}} + \beta_{\text{mod}}(m_j - \bar{m})$.
+With an uncentred modulator, $x^{\text{raw}}_{\text{mod}} = x_{\text{mod}} + \bar{m}\,x_{\text{main}}$,
+and the fit gives the same $\beta_{\text{mod}}$ but
+$\beta^{\text{raw}}_{\text{main}} = \beta_{\text{main}} - \bar{m}\,\beta_{\text{mod}}$: the response at $m = 0$.
+
+**Polynomial expansion.** $x_{\text{mod},k}(t) = \sum_j (m_j^k - \overline{m^k}) h(t - o_j)$ for
+$k = 1, 2, \dots$, tested jointly with an F contrast <Cite id="buchel1998" />.
+
+**Serial orthogonalization.** With modulators $x_1$ and $x_2$ entered in that order, $x_2$ is
+replaced by $x_2^\perp = x_2 - x_1 (x_1^\top x_1)^{-1} x_1^\top x_2$ (after both have been orthogonalized
+with respect to $x_{\text{main}}$). $\hat\beta_2$ is unchanged from the joint model; $\hat\beta_1$ absorbs
+the shared part.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="buchel1998" title="Stimulus–response functions from parametric designs">
+
+#### The study
+
+Büchel, Holmes, Rees and Friston extended a method for fitting non-linear functions of stimulus or task
+parameters to haemodynamic responses, using second-order polynomial expansions, from PET to fMRI, and
+framed it within the general linear model used by SPM. Inference used F statistics with corrected p values.
+They illustrated the approach with an fMRI study that varied the rate of auditory word presentation.
+
+#### What they found
+
+The parametric design characterized different forms of rate-dependent responses in three regions.
+Bilateral frontal regions showed a categorical response to the presence of words irrespective of rate;
+bilateral occipitotemporal regions showed activation that increased linearly with word rate; and posterior
+auditory association cortex showed a non-linear, inverted-U relationship to word rate.
+
+#### Why it matters for this method
+
+The paper established parametric modulators, including polynomial expansions tested with F contrasts, as
+a standard part of the fMRI GLM, and showed that the shape of a region's dependence on a parameter can be
+as informative as whether it responds at all.
+
+</ClassicResult>
+
+<Choosing>
+- **Use parametric modulation** when a continuous trial variable is of interest and trials are too close
+  for single-trial estimates; it is efficient because all trials inform one slope.
+- **Use condition bins** (easy, medium, hard as separate regressors) when the relationship may be
+  non-monotonic and there are enough trials per bin; or use a polynomial expansion.
+- **Use single-trial estimates** when you want to relate trial responses to several variables flexibly
+  afterwards (see [single-trial estimates](../single-trial/)).
+- **Use model-derived variables** (prediction errors, values) as modulators in
+  [model-based fMRI](../model-based/).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Centring** | Mean-centre every modulator (per run) | Without centring, the main effect is the response at a value of zero. |
+| **Scaling** | z-score or natural units, stated explicitly | Betas are per unit of the modulator; z-scoring makes them comparable across variables but not across participants with different variances. |
+| **Several modulators** | Enter jointly, without orthogonalization | Joint betas are unique effects with larger variance; serial orthogonalization makes order decisive. |
+| **Reaction time** | Model it (modulator or variable durations) when it varies with the variable of interest | Separates time on task from the variable, at a cost in collinearity. |
+| **Group level** | Test modulation betas across participants (one per participant) | Participants with little variation in the modulator give noisy betas. |
+</Decisions>
+
+<Pitfalls>
+- **Uncentred modulators** in software that does not centre them (Nilearn's `modulation` column, FSL).
+- **Not knowing your software's orthogonalization.** SPM orthogonalizes modulators serially by default
+  (switchable in recent versions); check the order and the setting.
+- **Interpreting a modulation as specific** when correlated variables (RT, confidence, salience) were not
+  modelled.
+- **Modulators with little variance** in some participants: their betas are unreliable and can dominate
+  a group analysis.
+- **Comparing modulation betas across variables in different units.**
+</Pitfalls>
+
+<Reporting>
+Report each modulator, its units or scaling, whether and how it was centred, whether modulators were
+entered jointly or orthogonalized (and in which order), how reaction time was handled, the correlations
+between modulators, and the contrasts (t or F) used to test them.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import FirstLevelModel, make_first_level_design_matrix
+
+# Events with trial-wise difficulty and reaction time
+ev = pd.read_csv("sub-01_task-faces_run-1_desc-pmod_events.tsv", sep="\t")
+print(ev.head(3))
+print("correlation of difficulty and RT:", round(ev["difficulty"].corr(ev["rt"]), 2))
+
+# Nilearn: a 'modulation' column scales each event. Build one condition per regressor:
+# the main effect (modulation 1) and each modulator, mean-centred by hand.
+main = ev.assign(trial_type="trial", modulation=1.0)
+diff = ev.assign(trial_type="difficulty", modulation=ev["difficulty"] - ev["difficulty"].mean())
+rt = ev.assign(trial_type="rt", modulation=ev["rt"] - ev["rt"].mean())
+events = pd.concat([main, diff, rt])[["onset", "duration", "trial_type", "modulation"]]
+
+tr, n_scans = 2.0, 150
+X = make_first_level_design_matrix(np.arange(n_scans) * tr + tr / 2, events, hrf_model="glover",
+                                   drift_model="cosine", high_pass=1 / 128)
+print(X[["trial", "difficulty", "rt"]].corr().round(2))
+
+bold = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+model = FirstLevelModel(t_r=tr, mask_img=mask, noise_model="ar1", signal_scaling=0).fit(bold, design_matrices=X)
+z_diff = model.compute_contrast("difficulty", output_type="z_score")      # unique effect of difficulty
+z_rt = model.compute_contrast("rt", output_type="z_score")                # unique effect of RT
+print("max z difficulty:", round(float(np.nanmax(z_diff.get_fdata())), 2),
+      "| max z RT:", round(float(np.nanmax(z_rt.get_fdata())), 2))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['buchel1998', 'mumford2015', 'grinband2008', 'poldrack2011']}
+  notes={{
+    buchel1998: 'The classic result above: parametric (including polynomial) regressors in the fMRI GLM.',
+    mumford2015: 'Orthogonalization, including SPM\'s serial orthogonalization of parametric modulators.',
+    grinband2008: 'Time on task: modelling trial durations and reaction time.',
+    poldrack2011: 'A textbook treatment of parametric modulation.',
+  }}
+/>

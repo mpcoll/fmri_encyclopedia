@@ -1,0 +1,211 @@
+---
+description: Contrasts in the fMRI GLM - t contrasts as weighted sums of betas, F contrasts as sets of them, what each tests, and how to test a conjunction correctly.
+status: draft
+updated: 2026-12-10
+---
+import ContrastsDemo from '../../../components/demos/analysis/ContrastsDemo.tsx';
+import ConjunctionDemo from '../../../components/demos/analysis/ConjunctionDemo.tsx';
+
+<TLDR>
+A **contrast** turns the betas of a GLM into a question. A **t contrast** is a weighted sum of betas,
+such as faces minus houses (weights 1 and −1), tested against zero in one direction. An **F contrast**
+combines several t contrasts and asks whether any of them, or any combination, differs from zero, in
+either direction. A contrast only answers the question its weights encode: faces > houses says nothing
+about either condition versus baseline. To claim that a region responds to A **and** to B, each effect
+must be significant on its own; the "minimum statistic against the global null" test, long used for
+conjunctions, does not establish that <Cite id="nichols2005" />.
+</TLDR>
+
+## Intuition
+
+### Weights on betas
+
+After fitting, each voxel has one beta per column of the design matrix. A contrast vector has one weight
+per column (zero for nuisance columns). Its estimate is the weighted sum of betas; its standard error
+follows from the residual variance and the design; their ratio is a t statistic.
+
+- **Condition versus baseline** (1 0 0): is there a response to faces relative to the unmodelled
+  periods (the implicit baseline, usually fixation)?
+- **Difference** (1 −1 0): is the faces response larger than the houses response?
+- **Average of others** (1 −0.5 −0.5): faces versus the mean of houses and scrambled.
+
+Weights that sum to zero compare conditions with each other and cancel the baseline; weights that sum to
+a non-zero value include the baseline comparison.
+
+<Demo title="One voxel, six contrasts" caption="Three conditions with true effects 1.0, 0.5 and 0.4. Faces &gt; baseline has the largest t (about 6). Faces &gt; houses, faces &gt; mean(others) and faces &gt; scrambled are also significant (t about 4), because faces exceed both other conditions. The F test for any difference is significant, and the F test for any response is larger still, because all three conditions respond. Set all three true effects to 0.5: the difference contrasts and the F test for any difference become non-significant, while faces &gt; baseline and the F test for any response stay significant. The data model is the same; only the question changes.">
+  <ContrastsDemo client:visible />
+</Demo>
+
+### F contrasts
+
+An F contrast stacks several contrast rows and tests whether the betas differ from zero in **any**
+direction within the space they span. Two rows (1 −1 0) and (0 1 −1) span all differences between three
+conditions, so the F test is the GLM equivalent of a one-way ANOVA's main effect. F tests are needed for
+effects described by several regressors, such as an HRF with derivatives (see
+[modelling the HRF](../hrf-modeling/)) or a set of
+[parametric modulators](../parametric-modulation/). An F statistic is never negative: a significant F says
+that something differs, not what or in which direction.
+
+### What a contrast does not test
+
+- **A > B is not "A activates and B does not."** A significant difference can come from A > baseline
+  and B = baseline, from both above baseline, or from both below with B lower. Look at each condition
+  versus baseline (see [circularity](../../statistics/circularity/) for how not to select on the same
+  contrast you then test).
+- **"A > baseline but not B > baseline" is not A > B.** The difference between significant and
+  non-significant is not itself significant; test the difference directly.
+- **A one-sided t contrast** only detects effects in its direction. Test B > A separately, or use F.
+
+### Conjunctions
+
+A conjunction asks for voxels activated by A **and** by B, for example two tasks that should share a
+process. The natural test takes the **minimum** of the two t statistics. The question is what null
+hypothesis it is tested against:
+
+- **Global null** (neither effect present): the minimum of two null t values is small, so a lower
+  threshold suffices. Rejecting this null only shows that **at least one** effect is present.
+- **Conjunction null** (at least one effect absent): the minimum must exceed the usual threshold, which
+  is the same as requiring **each** effect to be significant on its own <Cite id="nichols2005" />.
+
+<Demo title="Conjunction: which null?" caption="Two maps, each with a true effect in two of the three boxes; only the middle box truly has both. At α = 0.001, the global-null threshold for the minimum statistic is about 1.86 instead of 3.09. With an effect size of 4, it declares between 3 and 4 % of the voxels that have only one effect to be conjunctions, more than 30 times the nominal rate, while the conjunction-null test keeps them near 0.1 %. At α = 0.05, the global-null test labels almost a quarter of the single-effect voxels as conjunctions. With an effect size of 6, both tests find the whole true conjunction; with smaller effects the global-null test finds more of it, but only because it answers a weaker question.">
+  <ConjunctionDemo client:visible />
+</Demo>
+
+<TheMath>
+**t contrast.** For a contrast vector $\mathbf{c}$,
+
+$$
+t = \frac{\mathbf{c}^\top\hat{\boldsymbol\beta}}{\sqrt{\hat\sigma^2\,\mathbf{c}^\top(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{c}}} \sim t_{n-p}
+\quad \text{under } H_0: \mathbf{c}^\top\boldsymbol\beta = 0 .
+$$
+
+**F contrast.** For a contrast matrix $\mathbf{C}$ with $r$ linearly independent rows,
+
+$$
+F = \frac{(\mathbf{C}\hat{\boldsymbol\beta})^\top \big[\mathbf{C}(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{C}^\top\big]^{-1} (\mathbf{C}\hat{\boldsymbol\beta})}{r\,\hat\sigma^2} \sim F_{r,\,n-p}
+\quad \text{under } H_0: \mathbf{C}\boldsymbol\beta = \mathbf{0} .
+$$
+
+With one row, $F = t^2$.
+
+**Conjunction.** For $K$ statistics $T_1, \dots, T_K$ with minimum $T_{\min}$:
+
+- Against the global null (all effects zero, independent statistics),
+  $P(T_{\min} > u) = P(T > u)^K$, so the threshold is the $(1-\alpha^{1/K})$ quantile.
+- Against the conjunction null (at least one effect zero), the worst case is one null statistic
+  and all others arbitrarily large, so $P(T_{\min} > u) \le P(T > u)$, and the threshold is the usual
+  $(1-\alpha)$ quantile, whatever the dependence between the statistics <Cite id="nichols2005" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="nichols2005" title="Valid conjunction inference">
+
+#### The study
+
+Nichols, Brett, Andersson, Wager and Poline examined the minimum statistic test for conjunctions
+introduced by Friston and colleagues and implemented in SPM99 and SPM2, which compares the minimum
+statistic with its distribution under the **global null** hypothesis. They defined a conjunction as a
+logical AND and surveyed recent neuroimaging practice.
+
+#### What they found
+
+The minimum statistic compared with the global null does not have the correct null hypothesis for a
+test of logical AND, and their survey showed that it was very often misinterpreted as evidence of one. A
+correct test of a logical AND requires that **all** comparisons in the conjunction are individually
+significant, and this holds even when the comparisons are not independent. They proposed this revised
+test as the appropriate means for conjunction inference.
+
+#### Why it matters for this method
+
+SPM subsequently offered both tests; the conjunction-null test is the one that supports the claim
+"both A and B". Reports of conjunctions should state which null was used.
+
+</ClassicResult>
+
+<Choosing>
+- **Use t contrasts** for directional hypotheses about one combination of conditions.
+- **Use F contrasts** for effects spanning several regressors (basis sets, modulators, factorial
+  main effects with more than two levels) or when the direction is not specified.
+- **Use the conjunction null** (each effect significant on its own) to claim shared activation; the
+  global-null test only supports "at least one".
+- **Pass contrasts, not t maps, to the group level**: second-level models need the contrast estimates
+  (effect sizes), one per participant (see [group GLM](../../statistics/group-glm/)).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Baseline** | Model all events; the implicit baseline is rest or fixation | Comparisons with an active control isolate more specific processes but have smaller effects. |
+| **Weights** | Sum to zero for comparisons between conditions; balance positive and negative sides | Unbalanced weights (2 −1) change the scale of the estimate. |
+| **Direction** | One-sided t with a pre-specified direction, or F | Testing both directions with t doubles the false-positive rate. |
+| **Conjunction** | Conjunction null (minimum t against the usual threshold) | More conservative than the global null, but tests the AND claim. |
+| **Contrasts across runs** | One contrast per run, combined in a fixed-effects model, or a single model with balanced weights | Unbalanced runs weight conditions unequally. |
+</Decisions>
+
+<Pitfalls>
+- **Interpreting a difference as selective activation.** Report each condition versus baseline as well.
+- **Comparing significance instead of testing differences.** "Significant for A, not for B" needs an
+  A − B test.
+- **Reading direction from F.** Plot the betas or follow up with t contrasts.
+- **Global-null conjunctions presented as logical AND.**
+- **Contrasts on collinear regressors.** A − B can be badly estimated when A and B are correlated, even
+  if A + B is fine (see [design matrix](../design-matrix/)).
+</Pitfalls>
+
+<Reporting>
+Give every contrast's weights (or an unambiguous description), its direction and statistic (t or F),
+the conditions it compares, how conjunctions were tested (global or conjunction null), and the effect
+sizes (contrast estimates or percent signal change) alongside the statistics.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import FirstLevelModel
+
+bold = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+events = pd.read_csv("sub-01_task-faces_run-1_events.tsv", sep="\t")
+model = FirstLevelModel(t_r=2.0, hrf_model="glover", drift_model="cosine", noise_model="ar1",
+                        signal_scaling=0, mask_img=mask).fit(bold, events=events)
+X = model.design_matrices_[0]
+
+# t contrasts: as formulas over column names, or as explicit vectors
+t_diff = model.compute_contrast("faces - houses", stat_type="t", output_type="stat")
+c = np.zeros(X.shape[1]); c[list(X.columns).index("faces")] = 1
+t_faces = model.compute_contrast(c, stat_type="t", output_type="stat")
+
+# F contrast: any response to faces or houses (two rows)
+C = np.zeros((2, X.shape[1]))
+C[0, list(X.columns).index("faces")] = 1
+C[1, list(X.columns).index("houses")] = 1
+F_any = model.compute_contrast(C, stat_type="F", output_type="stat")
+
+# Conjunction under the conjunction null: each effect must pass its own threshold
+z_f = model.compute_contrast("faces", output_type="z_score").get_fdata()
+z_h = model.compute_contrast("houses", output_type="z_score").get_fdata()
+z_crit = 3.09                                     # one-sided p < 0.001, uncorrected
+conj = np.minimum(z_f, z_h) > z_crit              # same as (z_f > z_crit) & (z_h > z_crit)
+print("max t faces:", round(float(np.nanmax(t_faces.get_fdata())), 1),
+      "| max F:", round(float(np.nanmax(F_any.get_fdata())), 1),
+      "| conjunction voxels:", int(conj.sum()))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['nichols2005', 'friston1995', 'friston1996', 'poldrack2011']}
+  notes={{
+    nichols2005: 'The classic result above: valid conjunction inference with the minimum statistic.',
+    friston1995: 'The GLM framework in which contrasts are tested with t and F statistics.',
+    friston1996: 'The limits of cognitive subtraction: what a difference between conditions can and cannot show.',
+    poldrack2011: 'A textbook treatment of contrasts, F tests and conjunctions.',
+  }}
+/>
