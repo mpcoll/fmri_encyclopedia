@@ -1,32 +1,40 @@
 /* ---------- Design tokens ---------- */
 :root {
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Source Serif 4', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg: #fbfbfa;
+  --bg: #f5f6f8;
   --bg-elev: #ffffff;
-  --bg-muted: #f2f2ef;
-  --text: #1d1f23;
-  --text-muted: #5b6070;
-  --border: #e2e2dd;
-  --accent: #2f5fd0;
-  --accent-soft: #e8eefc;
-  --link: #2a56c0;
+  --bg-muted: #eceef2;
+  --text: #1b1d22;
+  --text-muted: #596070;
+  --border: #dcdfe5;
+  --accent: #be123c;
+  --accent-soft: #fde8ed;
+  --link: #b0103a;
+
+  /* Header: dark in both themes, with a "hot" activation-map stripe */
+  --header-bg: #14161b;
+  --header-text: #f4f5f7;
+  --header-muted: #aab0bd;
+  --header-border: #2c3039;
+  --hot-stripe: linear-gradient(90deg, #7f1d1d, #dc2626 25%, #f97316 55%, #facc15 85%, #fef08a);
 
   /* Block colours (page template) */
-  --c-tldr: #2f5fd0;
+  --c-tldr: #be123c;
   --c-choose: #7a4cc2;
   --c-decide: #0e8a6a;
   --c-pitfall: #c2410c;
   --c-report: #4b5563;
   --c-math: #8a6d0e;
-  --c-classic: #9d174d;
+  --c-classic: #0369a1;
 
   /* Section colours (pipeline map) */
   --s-foundations: #64748b;
   --s-design-acquisition: #0e7490;
   --s-preprocessing: #0e8a6a;
-  --s-analysis: #2f5fd0;
+  --s-analysis: #be123c;
   --s-connectivity: #7a4cc2;
   --s-statistics: #c2410c;
   --s-reporting: #a16207;
@@ -42,28 +50,30 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #111317;
-  --bg-elev: #181b21;
-  --bg-muted: #1f232b;
-  --text: #e6e7ea;
-  --text-muted: #9aa0ad;
-  --border: #2c313b;
-  --accent: #7ea2ff;
-  --accent-soft: #1f2a44;
-  --link: #8fb0ff;
+  --bg: #0e1013;
+  --bg-elev: #16191e;
+  --bg-muted: #1d2128;
+  --text: #e7e8eb;
+  --text-muted: #9ca2ae;
+  --border: #2a2f38;
+  --accent: #fb7185;
+  --accent-soft: #3b1621;
+  --link: #fda4af;
+  --header-bg: #08090b;
+  --header-border: #23262d;
 
-  --c-tldr: #7ea2ff;
+  --c-tldr: #fb7185;
   --c-choose: #b18cf0;
   --c-decide: #3fc9a3;
   --c-pitfall: #f59e6b;
   --c-report: #a5adbb;
   --c-math: #e0bf54;
-  --c-classic: #f472b6;
+  --c-classic: #38bdf8;
 
   --s-foundations: #94a3b8;
   --s-design-acquisition: #38bdd8;
   --s-preprocessing: #3fc9a3;
-  --s-analysis: #7ea2ff;
+  --s-analysis: #fb7185;
   --s-connectivity: #b18cf0;
   --s-statistics: #f59e6b;
   --s-reporting: #e0bf54;
@@ -106,6 +116,14 @@ h4 {
   line-height: 1.25;
   font-weight: 650;
   letter-spacing: -0.01em;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 h1 {

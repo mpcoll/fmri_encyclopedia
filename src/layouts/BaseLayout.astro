@@ -37,8 +37,17 @@ const fullTitle = title === 'fMRI Encyclopedia' ? title : `${title} · fMRI Ency
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
         </button>
         <a class="brand" href={url()}>
-          <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M2 16h5l3-8 4 16 4-12 3 6 2-2h7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" class="brand-logo">
+            <!-- A 3 × 3 patch of voxels with an "activation" blob -->
+            <rect x="2" y="2" width="8.5" height="8.5" rx="2" fill="#3a3f4b" />
+            <rect x="11.75" y="2" width="8.5" height="8.5" rx="2" fill="#f97316" />
+            <rect x="21.5" y="2" width="8.5" height="8.5" rx="2" fill="#3a3f4b" />
+            <rect x="2" y="11.75" width="8.5" height="8.5" rx="2" fill="#dc2626" />
+            <rect x="11.75" y="11.75" width="8.5" height="8.5" rx="2" fill="#facc15" />
+            <rect x="21.5" y="11.75" width="8.5" height="8.5" rx="2" fill="#f97316" />
+            <rect x="2" y="21.5" width="8.5" height="8.5" rx="2" fill="#3a3f4b" />
+            <rect x="11.75" y="21.5" width="8.5" height="8.5" rx="2" fill="#dc2626" />
+            <rect x="21.5" y="21.5" width="8.5" height="8.5" rx="2" fill="#3a3f4b" />
           </svg>
           <span>fMRI Encyclopedia</span>
         </a>
@@ -104,9 +113,17 @@ const fullTitle = title === 'fMRI Encyclopedia' ? title : `${title} · fMRI Ency
     top: 0;
     z-index: 50;
     height: var(--header-h);
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border);
+    background: var(--header-bg);
+    color: var(--header-text);
+  }
+  .site-header::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 3px;
+    background: var(--hot-stripe);
   }
   .header-inner {
     height: 100%;
@@ -121,14 +138,12 @@ const fullTitle = title === 'fMRI Encyclopedia' ? title : `${title} · fMRI Ency
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    font-weight: 700;
-    font-size: 1.05rem;
-    color: var(--text);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: var(--header-text);
     text-decoration: none;
     margin-right: auto;
-  }
-  .brand svg {
-    color: var(--accent);
   }
   .top-nav {
     display: flex;
@@ -136,18 +151,18 @@ const fullTitle = title === 'fMRI Encyclopedia' ? title : `${title} · fMRI Ency
     font-size: 0.93rem;
   }
   .top-nav a {
-    color: var(--text-muted);
+    color: var(--header-muted);
     text-decoration: none;
   }
   .top-nav a:hover {
-    color: var(--text);
+    color: var(--header-text);
   }
   .theme-toggle,
   .menu-toggle {
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--header-border);
     border-radius: 8px;
-    color: var(--text-muted);
+    color: var(--header-muted);
     padding: 0.3rem;
     display: grid;
     place-items: center;
@@ -195,8 +210,8 @@ const fullTitle = title === 'fMRI Encyclopedia' ? title : `${title} · fMRI Ency
       right: 0;
       z-index: 45;
       padding: 0.7rem 1.25rem;
-      background: var(--bg-elev);
-      border-bottom: 1px solid var(--border);
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--header-border);
       flex-wrap: wrap;
     }
   }
