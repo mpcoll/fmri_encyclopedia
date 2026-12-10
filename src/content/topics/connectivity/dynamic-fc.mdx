@@ -1,0 +1,222 @@
+---
+description: Sliding-window correlation, hidden Markov models and co-activation patterns, and how to test whether connectivity really changes over time - with real runs tested against stationary phase-randomized surrogates.
+status: draft
+updated: 2026-12-10
+---
+import DynamicFcDemo from '../../../components/demos/connectivity/DynamicFcDemo.tsx';
+
+<TLDR>
+Time-varying ("dynamic") connectivity asks whether coupling between regions changes within a scan. The usual
+tool, the **sliding-window correlation**, always fluctuates, even when nothing changes: a correlation from 30 to 60
+seconds of data is a noisy estimate. Before interpreting fluctuations, compare them with **stationary null data**
+that share the spectra and static correlations of the real data, such as multivariate **phase-randomized
+surrogates** <Cite id="prichard1994,liegeois2017" />. Much of the apparent dynamics at rest is explained by
+sampling variability, **head motion** and changes in arousal <Cite id="laumann2017" />. Clustering windows into
+"states" <Cite id="allen2014" />, hidden Markov models and co-activation patterns all need the same checks
+<Cite id="hutchison2013" />.
+</TLDR>
+
+## Intuition
+
+### Sliding windows
+
+Cut the run into overlapping windows, compute the correlation matrix in each, and follow how each edge changes.
+The window length is a trade-off: short windows can follow fast changes but give very noisy correlations;
+long windows are stable but blur changes. A correlation from 30 volumes has a standard error of roughly
+$1/\sqrt{30} \approx 0.18$ before even considering autocorrelation, so a fluctuation of ±0.3 can be pure noise.
+
+### Fluctuation is not dynamics
+
+The question is not whether windowed correlations vary (they always do) but whether they vary **more than
+expected if coupling were constant**. That expectation comes from surrogate data: the same series with the
+Fourier phases randomized. When the same random phase is added to every region at each frequency, the
+surrogates keep each region's power spectrum and all the cross-spectra, and therefore the static correlation
+matrix, but any change of coupling over time is destroyed <Cite id="prichard1994" />. Data that vary more than
+the surrogates are not stationary, linear and Gaussian; which of those three fails is a separate question
+<Cite id="liegeois2017" />.
+
+### States, hidden Markov models and co-activation patterns
+
+Instead of following edges, many studies cluster the windowed matrices (k-means) into recurring "states" and
+report how often each occurs and how often participants switch <Cite id="allen2014" />. Hidden Markov models
+estimate states and their transitions directly from the time series, without windows, and co-activation patterns
+cluster single volumes with high signal in a seed. All three always return states, including from stationary
+data: a clustering algorithm asked for three clusters finds three. Their outputs need the same comparison with a
+null model, and stationarity does not even imply the absence of states <Cite id="liegeois2017" />.
+
+<Demo title="Windowed correlations against a stationary null" caption="Real film-watching runs from three participants, windowed correlations of one region pair, with the range of 19 phase-randomized surrogates (stationary by construction). After confound regression (24 motion parameters, WM/CSF), the low-motion adult is at chance across all 780 edges: with 30-volume windows, 5 % of edges vary more than every surrogate, the 5 % expected if nothing changed, and the mean SD over windows is 0.19 in both data and surrogates. The moderate-motion child is close to chance (7 %); the high-motion child is not (11 %, with the mean windowed correlation following windowed FD, r = 0.30). Switch to drift removal only: the moderate-motion child jumps to 34 % of edges, and in the high-motion child the mean windowed correlation tracks motion closely (r = −0.53 at 30 volumes, −0.77 at 60). Change the window: the SD of windowed correlations shrinks as windows lengthen (0.29, 0.19 and 0.10 in the adult at 15, 30 and 60 volumes), in data and surrogates alike. Single pairs can exceed the null by chance or by motion: the visual pair of the moderate-motion child varies more than all 19 surrogates after denoising but not before.">
+  <DynamicFcDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **The surrogates fluctuate as much as the data.** In low-motion data, the windowed correlations of the real
+  run look no more "dynamic" than those of stationary surrogates.
+- **Motion makes dynamics.** Without motion regression, windows with more movement have different
+  correlations, and many edges exceed the null; after regression, much of the excess disappears.
+- **One pair is not evidence.** With 780 edges and 19 surrogates, about 39 edges exceed every surrogate by
+  chance alone. Test the whole set, or correct for multiple comparisons.
+- **The stimulus can make real dynamics.** In this sample participants watched a film, so changes in coupling
+  driven by scenes are possible; in task or naturalistic data, dynamics are expected rather than spontaneous
+  <Cite id="laumann2017" />.
+
+<TheMath>
+**Sliding-window correlation.** For window $w$ starting at volume $s$,
+
+$$
+r_{ij}(s) = \operatorname{corr}\big(x_i[s : s + L],\; x_j[s : s + L]\big) ,
+$$
+
+for window length $L$ and step 1 here (tapered windows are also common). For independent samples the
+standard error of $r$ is about $(1 - r^2)/\sqrt{L}$; autocorrelation reduces the effective number of samples and
+makes it larger.
+
+**Multivariate phase randomization.** With $X_i(f)$ the discrete Fourier transform of region $i$,
+
+$$
+\tilde{X}_i(f) = X_i(f)\, e^{\,\mathrm{i}\,\phi(f)}, \qquad \phi(f) \sim \mathcal{U}(0, 2\pi),\;\; \phi(-f) = -\phi(f) ,
+$$
+
+with the same $\phi(f)$ for every region. Amplitudes $|X_i(f)|$ and phase differences between regions are
+unchanged, so each spectrum and every cross-spectrum (hence every lag-0 covariance) is preserved
+<Cite id="prichard1994" />. The surrogates are realizations of a stationary, linear, Gaussian process.
+
+**Test statistic.** A common choice is the variance (or SD) of $r_{ij}(s)$ over windows for each edge, compared
+with its distribution over surrogates; with $K$ surrogates, the probability that the data exceed all of them under
+the null is $1/(K+1)$. Other statistics (kurtosis, state switching rates) can be tested the same way
+<Cite id="liegeois2017" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="laumann2017" title="How stable are BOLD correlations at rest?">
+
+#### The study
+
+Laumann and colleagues used simulations and several sets of empirical data to ask how much of the variability
+of BOLD correlations over time reflects changes in brain state, and how much reflects other factors.
+
+#### What they found
+
+Imposed task states did alter the correlation structure of BOLD activity. But "dynamic" BOLD correlations during
+the resting state were largely explained by sampling variability; beyond sampling variability, the largest part of
+the observed dynamics during rest was attributable to head motion, and an additional component to fluctuating
+sleep state. Aside from these factors, a single correlation structure, rather than a sequence of distinct ones,
+could adequately describe the resting state as measured with BOLD fMRI <Cite id="laumann2017" />.
+
+#### Why it matters for this method
+
+It sets the burden of proof: before interpreting time-varying connectivity, show that it exceeds sampling
+variability, and that it is not explained by motion or arousal.
+
+</ClassicResult>
+
+<Choosing>
+- **Testing whether connectivity changes at all**: sliding windows (or an HMM) compared with multivariate
+  phase-randomized or multivariate autoregressive surrogates <Cite id="liegeois2017" />.
+- **Describing recurring patterns**: k-means states <Cite id="allen2014" /> or hidden Markov models, with
+  the number of states justified and the same analysis run on surrogates.
+- **Task or naturalistic data with known events**: model the events directly (see
+  [psychophysiological interactions](../ppi/) and [beta-series correlation](../beta-series/)) rather than
+  searching for states blindly.
+- **Short or high-motion runs**: static connectivity; there is too little data to separate dynamics from noise.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Window length** | 30–60 s or more, justified; results checked at several lengths | Short windows: noisier; long windows: blur changes. |
+| **Window shape and step** | Tapered window, step of one volume | Rectangular windows give abrupt changes in which volumes count. |
+| **Null model** | Multivariate phase randomization or multivariate AR surrogates | Bivariate (pair-by-pair) autoregressive randomization is prone to false positives <Cite id="liegeois2017" />. |
+| **Denoising** | As strict as for static connectivity, with censoring checked | Motion produces apparent dynamics. |
+| **Number of states** | Justified by a criterion and by stability, compared with surrogates | Clustering always returns the number asked for. |
+| **Covariates** | Windowed FD, and arousal (eye tracking, physiology) where available | Without them, motion and drowsiness masquerade as states. |
+</Decisions>
+
+<Pitfalls>
+- **Interpreting the fluctuations of windowed correlations without a null model.** They always fluctuate.
+- **Testing one edge at a time without correction.** Some edges exceed any null by chance.
+- **Bivariate surrogates.** Autoregressive surrogates fitted to one pair at a time are more prone to false
+  positives than multivariate surrogates fitted to all regions together <Cite id="liegeois2017" />.
+- **States as proof of dynamics.** Clustering stationary data still yields states.
+- **Ignoring motion and arousal.** Movement and drowsiness change correlations within a scan
+  <Cite id="laumann2017" />.
+- **Filtering and window length.** Windows shorter than the period of the slowest frequencies kept by the
+  filter cannot estimate their correlation.
+</Pitfalls>
+
+<Reporting>
+Report the window length, shape and step; the filtering and denoising (including censoring); the statistic
+tested and the null model (type and number of surrogates); for states, the clustering or HMM method, the number
+of states and how it was chosen, and results on surrogates; and the relation between the dynamic measures and
+motion.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+
+sub = "sub-05"
+x = pd.read_csv(f"connC_{sub}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy()
+fd = pd.read_csv(f"connC_{sub}_task-rest_desc-confounds_timeseries.tsv", sep="\t")["framewise_displacement"].fillna(0).to_numpy()
+x = (x - x.mean(0)) / x.std(0)
+n_vol, n_reg = x.shape
+iu = np.triu_indices(n_reg, 1)
+win = 30  # volumes (60 s at TR = 2 s)
+
+
+def windowed(x, win):
+    """Correlation matrix of each sliding window (step 1), vectorized: windows x edges."""
+    return np.array([np.corrcoef(x[s:s + win].T)[iu] for s in range(len(x) - win + 1)])
+
+
+def phase_randomize(x, rng):
+    """Multivariate phase randomization: the same random phases for every region keep spectra and static correlations."""
+    f = np.fft.rfft(x, axis=0)
+    ph = rng.uniform(0, 2 * np.pi, f.shape[0])
+    ph[0] = 0
+    if n_vol % 2 == 0:
+        ph[-1] = 0
+    return np.fft.irfft(f * np.exp(1j * ph)[:, None], n=n_vol, axis=0)
+
+
+rng = np.random.default_rng(0)
+real = windowed(x, win)
+surr = [windowed(phase_randomize(x, rng), win) for _ in range(19)]
+sd_real = real.std(0)
+sd_null = np.array([s.std(0) for s in surr])
+print(f"SD of windowed r: {sd_real.mean():.3f} in the data, {sd_null.mean():.3f} in stationary surrogates")
+print(f"edges above all 19 surrogates: {np.mean(sd_real > sd_null.max(0)):.0%} (5% expected by chance)")
+
+# Does the mean windowed correlation follow head motion?
+fd_win = np.convolve(fd, np.ones(win) / win, mode="valid")
+print(f"mean windowed r vs windowed FD: r = {np.corrcoef(real.mean(1), fd_win)[0, 1]:.2f}")
+
+# "States": k-means on windowed matrices finds clusters in stationary surrogates too
+for name, w in [("data", real), ("surrogate", surr[0])]:
+    km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(w)
+    occupancy = np.bincount(km.labels_, minlength=3) / len(w)
+    switches = np.sum(np.diff(km.labels_) != 0)
+    print(f"{name:9s}: 3 states with occupancy {np.round(occupancy, 2)}, {switches} switches")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['laumann2017', 'hutchison2013', 'allen2014', 'liegeois2017', 'prichard1994', 'richardson2018']}
+  notes={{
+    laumann2017: 'Resting-state "dynamics" are largely sampling variability, head motion and sleep state.',
+    hutchison2013: 'Review of dynamic functional connectivity: promise, methods and interpretation.',
+    allen2014: 'Sliding windows and k-means "states" in 405 young adults.',
+    liegeois2017: 'Stationarity, null models and statistical testing of dynamic connectivity.',
+    prichard1994: 'Multivariate phase-randomized surrogates that keep cross-spectra.',
+    richardson2018: 'The open dataset (OpenNeuro ds000228) used in the demo: children and adults watching a short film.',
+  }}
+/>

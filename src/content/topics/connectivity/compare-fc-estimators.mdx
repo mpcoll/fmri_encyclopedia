@@ -1,0 +1,210 @@
+---
+description: Pearson correlation, sample and Ledoit–Wolf partial correlation, the graphical lasso and tangent space compared on a simulated network (direct versus indirect links, scan length, noise) and on 155 real runs (reliability, fingerprinting, prediction) - and how to choose.
+status: draft
+updated: 2026-12-10
+---
+import EstimatorArenaDemo from '../../../components/demos/connectivity/EstimatorArenaDemo.tsx';
+import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+
+<TLDR>
+No estimator is best for every purpose. **Pearson correlation** is the most reliable and detects connections
+well, but it mixes direct and indirect associations. **Partial correlation** isolates direct associations
+better, but the plain (sample) version is the least reliable and fails when volumes are few; **Ledoit–Wolf
+shrinkage** and the **graphical lasso** make it usable <Cite id="smith2011,friedman2008" />. For comparing
+and predicting across people, the **tangent-space** embedding of shrunk covariances is the most consistent
+choice across cohorts <Cite id="dadi2019" />. Choose the estimator for the question: description, direct
+links, or differences between people.
+</TLDR>
+
+## What differs
+
+<div class="compare-table">
+
+| | Pearson correlation | Partial (sample) | Partial (Ledoit–Wolf) | Graphical lasso | Tangent space |
+|---|---|---|---|---|---|
+| **What an edge means** | any shared fluctuation | association given all other regions | same, shrunk towards zero | same, weak ones set to zero | deviation from the group's covariance |
+| **Indirect links** | included | mostly removed | mostly removed | removed | – |
+| **Volumes needed** | few | many more than regions | any | any | any (uses Ledoit–Wolf) |
+| **Split-half reliability here** | highest | lowest | intermediate | not tested on real data | intermediate |
+| **Tuning** | none | none | none (shrinkage estimated) | λ, by cross-validation | reference matrix, fitted on training data |
+| **Best for** | description, seeds, comparison with the literature | many volumes, few regions | direct links with modest data | sparse graphs | group comparisons, prediction |
+| **Main risk** | reading correlations as direct links | noise, undefined with few volumes | bias towards zero | missing weak links | interpreting edges as connectivity |
+
+</div>
+
+## The arena
+
+<Demo title="Five estimators, two kinds of test" caption="Simulation (150 volumes, noise at half the signal): all estimators rank direct links well (AUC 0.90 to 0.95), but pairs that are only indirectly related keep 43 % of the strength of direct links with Pearson, about a third with partial correlation and 15 % with the graphical lasso. Shorten the scan to 40 volumes: the sample partial correlation drops furthest (AUC 0.61) while Ledoit–Wolf and the graphical lasso stay level with Pearson (0.74–0.75); at 20 volumes the sample version is undefined. Real data (computed once): Pearson is the most reproducible between halves of a run (split-half r 0.68) and the sample partial correlation the least (0.32); Ledoit–Wolf is in between (0.52). The tangent embedding has the strongest individual fingerprint (50, against 39 for Pearson) and predicts children's age best (r 0.64, against 0.51 for Pearson), while Pearson classifies children and adults slightly better (balanced accuracy 0.83 against 0.80). The sample partial correlation is worst on every real-data test.">
+  <EstimatorArenaDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Detection and meaning are different tests.** On the simulation, the estimators differ little in whether
+  they find the direct links and a lot in how much they credit indirect ones.
+- **Reliability is not validity.** Pearson correlation is the most reliable partly because what it measures
+  includes everything regions share, including residual motion and, in this film-watching sample, the
+  stimulus.
+- **Regularization rescues partial correlation.** Ledoit–Wolf costs nothing to use and makes partial
+  correlations far more stable than the sample version.
+- **What helps prediction is relative coupling.** The tangent embedding expresses each person's covariance
+  relative to the group, which removes what everybody shares and keeps what distinguishes people.
+
+### Why the real-data scores are not a ranking
+
+The real-data tests measure reproducibility and usefulness for individual differences, not accuracy: there is no
+ground truth for real connectivity. The two halves of one run share the same session, head position and film,
+so split-half agreement is higher than test–retest agreement across days would be. The prediction scores come
+from 155 participants and have wide error bars (see [predicting traits](../predictive-modelling/)); differences of
+a few points between estimators are within that uncertainty <Cite id="varoquaux2018" />. Glasso is shown on the
+simulation only, because fitting it 465 times (155 participants, whole run and both halves) is too slow for a
+browser.
+
+## Beyond the arena
+
+- **Real networks are not Gaussian graphical models.** Connections have different strengths and delays, hubs,
+  and inputs from unmeasured regions; the simulation has none of these <Cite id="smith2011" />.
+- **The atlas matters more.** Inaccurate regions damage every estimator <Cite id="smith2011" />, and the
+  number of regions decides how much data each estimator needs (see
+  [comparing parcellations](../compare-parcellations/)).
+- **Denoising interacts with the estimator.** Global signal regression and partial correlation both remove
+  shared variance; after global signal regression, Pearson and partial correlations are more alike.
+- **Motion affects every estimator.** Check QC-FC for the estimator you use (see
+  [motion and connectivity](../motion-connectivity/)).
+
+## What the literature says
+
+Smith and colleagues simulated FMRI data for many network structures and confounds and found that correlation-based
+approaches were generally successful, with partial correlation, regularized inverse covariance and some Bayes
+net methods most sensitive to the presence of connections, while directionality was much harder to estimate and
+inaccurate regions were very damaging <Cite id="smith2011" />. Varoquaux and Craddock reviewed the links between connectivity estimation methods and the steps of a group
+study of connectomes <Cite id="varoquaux2013" />. Dadi and colleagues benchmarked more than 240 prediction pipelines in six
+cohorts and about 2000 individuals: regions defined from functional data worked best, tangent-space
+parameterization of covariances was beneficial, and simple linear models gave the best predictions
+<Cite id="dadi2019" />.
+
+## Decision guide
+
+<Demo title="Which connectivity estimator?" caption="A starting point; the estimator follows from the question and the amount of data per region.">
+  <DecisionGuide
+    client:visible
+    start="q1"
+    nodes={{
+      q1: {
+        q: 'What is the matrix for?',
+        options: [
+          { label: 'Describing networks or a seed map', to: 'r_pearson' },
+          { label: 'Identifying direct associations among regions', to: 'q2' },
+          { label: 'Comparing groups or predicting individual traits', to: 'r_tangent' },
+          { label: 'Directed influence between regions', to: 'r_effective' },
+        ],
+      },
+      q2: {
+        q: 'How many volumes per region?',
+        options: [
+          { label: 'Many (more than about 10 volumes per region)', to: 'q3' },
+          { label: 'Few, or more regions than volumes', to: 'r_lw' },
+        ],
+      },
+      q3: {
+        q: 'Do you need a sparse graph (most pairs exactly zero)?',
+        options: [
+          { label: 'Yes', to: 'r_glasso' },
+          { label: 'No', to: 'r_lw' },
+        ],
+      },
+      r_pearson: {
+        result: 'Pearson correlation, Fisher z-transformed',
+        href: '../fc-estimators/',
+        body: 'The most reliable estimator, and the one most results in the literature use.',
+        caveats: ['Edges include indirect associations.', 'Shared signals (motion, global signal, the stimulus) raise many correlations.'],
+      },
+      r_lw: {
+        result: 'Partial correlation from the Ledoit–Wolf covariance',
+        href: '../fc-estimators/',
+        body: 'Removes most indirect associations and stays stable with modest data.',
+        caveats: ['Values are shrunk towards zero; compare like with like.'],
+        alternatives: [{ label: 'Graphical lasso', href: '../fc-estimators/', why: 'when a sparse graph is wanted.' }],
+      },
+      r_glasso: {
+        result: 'Graphical lasso with λ chosen by cross-validation',
+        href: '../fc-estimators/',
+        body: 'Gives a sparse precision matrix whose zeros are pairs judged conditionally independent.',
+        caveats: ['Weak direct links can be set to zero.', 'Report how λ was chosen.'],
+      },
+      r_tangent: {
+        result: 'Tangent-space embedding of Ledoit–Wolf covariances',
+        href: '../predictive-modelling/',
+        body: 'The most consistent estimator for prediction across cohorts, with a linear model on the vectorized matrices.',
+        caveats: ['Fit the reference on training data only.', 'Edges are deviations from the group, not connectivity.'],
+        alternatives: [{ label: 'Pearson correlation', href: '../fc-estimators/', why: 'when results must be comparable with earlier studies.' }],
+      },
+      r_effective: {
+        result: 'Effective connectivity models',
+        href: '../effective-connectivity/',
+        body: 'Correlation and partial correlation are symmetric and say nothing about direction.',
+      },
+    }}
+  />
+</Demo>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.connectome import ConnectivityMeasure
+from sklearn.linear_model import LogisticRegression, RidgeCV
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.metrics import balanced_accuracy_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+participants = pd.read_csv("connC_participants.tsv", sep="\t")
+series = [pd.read_csv(f"connC_{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy() for s in participants.participant_id]
+adult = (participants.group == "adult").to_numpy().astype(int)
+age = participants.age.to_numpy()
+half = series[0].shape[0] // 2
+cv = StratifiedKFold(10, shuffle=True, random_state=0)
+
+for kind in ["correlation", "partial correlation", "tangent"]:
+    # The estimator sits inside the pipeline, so the tangent reference is refitted on each training fold
+    measure = ConnectivityMeasure(kind=kind, vectorize=True, discard_diagonal=True)
+    clf = make_pipeline(measure, StandardScaler(), LogisticRegression(max_iter=2000))
+    pred = cross_val_predict(clf, series, adult, cv=cv)
+    reg = make_pipeline(ConnectivityMeasure(kind=kind, vectorize=True, discard_diagonal=True), RidgeCV(alphas=np.logspace(-2, 4, 13)))
+    kids = np.flatnonzero(adult == 0)
+    age_pred = cross_val_predict(reg, [series[i] for i in kids], age[kids], cv=10)
+
+    # Fingerprinting: first half of each run against second halves of everyone
+    m = ConnectivityMeasure(kind=kind, vectorize=True, discard_diagonal=True)
+    a = m.fit_transform([s[:half] for s in series])
+    b = m.transform([s[half:] for s in series])
+    sim = np.corrcoef(a, b)[: len(a), len(a):]
+    i_diff = np.mean(np.diag(sim)) - np.mean(sim[~np.eye(len(a), dtype=bool)])
+    print(f"{kind:20s} child/adult balanced accuracy {balanced_accuracy_score(adult, pred):.2f}, "
+          f"children's age r {np.corrcoef(age_pred, age[kids])[0, 1]:.2f}, "
+          f"identified {np.mean(sim.argmax(1) == np.arange(len(a))):.0%}, I_diff {100 * i_diff:.1f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['smith2011', 'dadi2019', 'varoquaux2013', 'varoquaux2010', 'ledoit2004', 'friedman2008', 'finn2015', 'amico2018', 'varoquaux2018', 'richardson2018']}
+  notes={{
+    smith2011: 'Simulation benchmark of network estimation methods for FMRI.',
+    dadi2019: 'More than 240 prediction pipelines in six cohorts: tangent space and linear models work best.',
+    varoquaux2013: 'Review of estimating and comparing connectomes across subjects.',
+    varoquaux2010: 'Tangent-space comparison of connectivity between a patient and a group.',
+    ledoit2004: 'Shrinkage covariance estimation.',
+    friedman2008: 'The graphical lasso.',
+    finn2015: 'Identifying individuals from their connectomes (fingerprinting).',
+    amico2018: 'Differential identifiability, the fingerprint score used in the arena.',
+    varoquaux2018: 'Cross-validation error bars are large with small samples.',
+    richardson2018: 'The open dataset (OpenNeuro ds000228) used in the real-data cards: 122 children and 33 adults watching a short film.',
+  }}
+/>

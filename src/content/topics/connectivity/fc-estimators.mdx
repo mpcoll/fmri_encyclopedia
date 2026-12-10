@@ -1,0 +1,253 @@
+---
+description: Pearson correlation, partial correlation, Ledoit–Wolf shrinkage, the graphical lasso and tangent-space embedding - what each connectivity estimator measures, how much data it needs, and how they behave on a simulated network and on 155 real runs.
+status: draft
+updated: 2026-12-10
+---
+import FcEstimatorsDemo from '../../../components/demos/connectivity/FcEstimatorsDemo.tsx';
+import RealEstimatorsDemo from '../../../components/demos/connectivity/RealEstimatorsDemo.tsx';
+
+<TLDR>
+A connectivity matrix is an estimate, and the estimator decides what an edge means. **Pearson correlation**
+measures any shared fluctuation, direct or relayed through other regions. **Partial correlation** measures the
+association between two regions after accounting for all the others, which removes most indirect links but
+needs many more volumes than regions and is noisy. **Regularized** estimators fix that: **Ledoit–Wolf shrinkage**
+pulls the covariance towards a simple target, and the **graphical lasso** sets weak partial correlations to zero
+<Cite id="ledoit2004,friedman2008" />. The **tangent-space** embedding expresses each person's covariance
+relative to the group's, which suits comparisons between people <Cite id="varoquaux2010,dadi2019" />. In
+simulations, correlation-based estimators detect network connections well, and partial correlation and
+regularized precision do best <Cite id="smith2011" />.
+</TLDR>
+
+## Intuition
+
+### Full correlation: everything that moves together
+
+The Pearson correlation between two regions' cleaned time series is the default connectivity measure. It is
+simple and reliable, but it cannot tell *why* two regions covary. If A drives B and B drives C, A and C are
+correlated too, although nothing connects them directly. Signals shared by many regions (residual motion,
+breathing, arousal, or in naturalistic data the stimulus itself) also raise many correlations at once. A
+correlation matrix is therefore dense: almost every pair is non-zero.
+
+### Partial correlation: direct associations, given everything else
+
+The partial correlation between A and C is the correlation that remains once the other regions' series have
+been regressed out of both. In a chain A → B → C, it is zero for A and C. All partial correlations come at once
+from the inverse of the covariance matrix, the **precision** matrix: its off-diagonal entries, rescaled, are the
+partial correlations. For Gaussian data, a zero in the precision matrix means conditional independence, so its
+non-zero pattern is the graph of direct associations (a Gaussian graphical model).
+
+"Direct" is relative to the regions in the model. A region left out of the atlas can still relay an
+association, and an unmeasured common driver still makes two regions conditionally dependent.
+
+### Why partial correlation needs regularization
+
+Inverting a covariance matrix estimated from few volumes amplifies its noise; with fewer volumes than regions
+the sample covariance cannot be inverted at all. Two fixes are standard:
+
+- **Shrinkage** (Ledoit–Wolf) mixes the sample covariance with a scaled identity matrix, with a mixing weight
+  estimated from the data so as to minimize the expected error <Cite id="ledoit2004" />. The result can always
+  be inverted.
+- **Sparsity** (graphical lasso) estimates a precision matrix with an L1 penalty, so that weak partial
+  correlations become exactly zero <Cite id="friedman2008" />. The penalty λ sets how sparse the graph is.
+
+### Tangent space: comparing people
+
+Covariance matrices live on a curved space (they must stay positive definite), so subtracting or averaging them
+element by element is not quite right. The tangent-space embedding whitens each person's covariance by a group
+reference and takes the matrix logarithm, giving coordinates in which the usual linear statistics apply
+<Cite id="varoquaux2010" />. A tangent edge describes how a person's coupling differs from the group's, not the
+coupling itself, so it is meant for group comparisons and prediction rather than for drawing one person's
+network <Cite id="varoquaux2013,dadi2019" />.
+
+<Demo title="Estimators on a network with known direct connections" caption="Twenty simulated regions in four modules, 23 direct links, slow fluctuations, measurement noise at half the signal SD. At 150 volumes, every estimator ranks direct links above other pairs well (AUC 0.90 for sample partial correlation to 0.95 for Pearson and the graphical lasso), but Pearson gives pairs two links apart 43 % of the strength of direct links; partial correlation (sample 35 %, Ledoit–Wolf 33 %) and above all the graphical lasso (15 %) do not. Shorten the scan: at 20 volumes the sample partial correlation is undefined, and at 25 it is close to chance (AUC 0.55) while Ledoit–Wolf (0.70) and the graphical lasso (0.71) still match Pearson (0.70). Lengthen it to 1000 volumes: all four find every link (AUC 1), and the indirect leakage of partial correlation falls to 15 % and of the graphical lasso to 4 %, while Pearson's stays at 39 %: more data does not make a correlation direct. Raise the noise to 1.5 times the signal: AUC falls to 0.65 (sample partial) to 0.71 (Pearson), and at 100 volumes to about 0.6 for all four. With 1000 volumes, raise λ to 0.3: the graphical lasso zeroes every indirect pair but also misses direct links (AUC 0.87).">
+  <FcEstimatorsDemo client:visible />
+</Demo>
+
+<Demo title="The same estimators on real runs" caption="Real data: 40 regions in 155 participants, 168 volumes after confound regression. Pearson correlations show the network blocks clearly; partial correlations are smaller and sparser, with the strongest values mostly within networks. The sample partial correlation is the least reproducible between the two halves of a run (split-half r 0.32 on average, against 0.68 for Pearson); Ledoit–Wolf shrinkage (median weight 0.08) restores much of it (0.52). The same order holds for each of the three example participants, for example 0.70, 0.28 and 0.50 in the low-motion adult.">
+  <RealEstimatorsDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Detection is not the problem; interpretation is.** In the simulation, Pearson correlation finds the direct
+  links about as well as anything else, but it also gives sizeable values to pairs that are only indirectly
+  related. A strong correlation is not evidence of a direct connection.
+- **Data per region decides which estimator is usable.** The sample partial correlation needs many more volumes
+  than regions; with 168 volumes and 40 regions it is already noisy. With 400 regions, a typical modern atlas,
+  it would not exist.
+- **Regularization buys stability at the price of bias.** Shrinkage and sparsity pull values towards zero; too
+  strong a penalty removes real links too.
+
+<TheMath>
+**Covariance and correlation.** With $\mathbf{X}$ the $T \times p$ matrix of standardized region series,
+the sample covariance is $\mathbf{S} = \frac{1}{T}\mathbf{X}^\top\mathbf{X}$ (with the mean removed), and the
+correlation is $r_{ij} = S_{ij}/\sqrt{S_{ii}S_{jj}}$.
+
+**Partial correlation from the precision matrix.** With $\boldsymbol{\Theta} = \boldsymbol{\Sigma}^{-1}$,
+
+$$
+\rho_{ij \cdot \text{rest}} = -\frac{\Theta_{ij}}{\sqrt{\Theta_{ii}\,\Theta_{jj}}} .
+$$
+
+For Gaussian data, $\Theta_{ij} = 0$ exactly when regions $i$ and $j$ are independent given all the others.
+$\mathbf{S}$ has rank at most $T - 1$, so $\mathbf{S}^{-1}$ does not exist when $T \le p$, and its entries
+are very noisy unless $T \gg p$.
+
+**Ledoit–Wolf shrinkage.**
+
+$$
+\hat{\boldsymbol{\Sigma}} = (1 - \delta)\,\mathbf{S} + \delta\,\mu\,\mathbf{I}, \qquad \mu = \operatorname{tr}(\mathbf{S})/p ,
+$$
+
+with $\delta \in [0, 1]$ estimated from the data to minimize the expected squared (Frobenius) error
+<Cite id="ledoit2004" />. The shrinkage weight is large when $T$ is small relative to $p$.
+
+**Graphical lasso.**
+
+$$
+\hat{\boldsymbol{\Theta}} = \arg\max_{\boldsymbol{\Theta} \succ 0} \; \log\det\boldsymbol{\Theta} - \operatorname{tr}(\mathbf{S}\boldsymbol{\Theta}) - \lambda \sum_{i \ne j} |\Theta_{ij}| ,
+$$
+
+the Gaussian log-likelihood with an L1 penalty, solved by block coordinate descent <Cite id="friedman2008" />.
+λ is usually chosen by cross-validated likelihood.
+
+**Tangent space.** With a reference covariance $\mathbf{C}_0$ (a mean of the group's covariances),
+
+$$
+\mathbf{T}_s = \log\!\left(\mathbf{C}_0^{-1/2}\,\mathbf{C}_s\,\mathbf{C}_0^{-1/2}\right),
+$$
+
+where $\log$ is the matrix logarithm (taken through the eigenvalues). Nilearn uses the geometric (Riemannian)
+mean as $\mathbf{C}_0$; the demos here use the log-Euclidean mean, a fast approximation.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="smith2011" title="Which network modelling methods work on FMRI data?">
+
+#### The study
+
+Smith and colleagues generated rich, realistic simulated FMRI data for a wide range of underlying networks,
+experimental protocols and confounds, and compared many ways of estimating connections between network nodes:
+simple measures that consider two nodes at a time, such as correlation, and methods that estimate one model of
+all nodes at once, such as partial correlation, regularized inverse covariance and Bayes net models.
+
+#### What they found
+
+Correlation-based approaches were generally quite successful, methods based on higher-order statistics were
+less sensitive, and lag-based approaches performed very poorly. Partial correlation, regularized inverse
+covariance estimation and several Bayes net methods gave high sensitivity to the presence of connections on
+good-quality data; estimating the direction of a connection was much harder. Among the confounds, the most
+damaging was the use of functionally inaccurate regions to define the nodes <Cite id="smith2011" />.
+
+#### Why it matters for this method
+
+The study is the reason partial correlation and regularized precision became the recommended estimators for
+direct connections, and a reminder that the choice of regions matters more than the choice of estimator (see
+[parcellations](../parcellations/)).
+
+</ClassicResult>
+
+<Choosing>
+- **Describing networks, or a seed's connectivity**: Pearson correlation (Fisher z-transformed). It is the most
+  reliable and the easiest to compare with the literature.
+- **Separating direct from indirect associations among a set of regions**: partial correlation with
+  regularization: Ledoit–Wolf, or the graphical lasso when a sparse graph is wanted. Use the sample partial
+  correlation only when there are many more volumes than regions.
+- **Comparing or predicting across people**: tangent-space embedding of shrunk covariances, which gave the best
+  predictions across several cohorts <Cite id="dadi2019" /> (see
+  [comparing estimators](../compare-fc-estimators/)).
+- **Directed influence**: none of these; see [effective connectivity](../effective-connectivity/).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Estimator** | Pearson for description; Ledoit–Wolf partial or tangent for comparisons | Partial measures are closer to direct links but noisier. |
+| **Covariance estimator** | Ledoit–Wolf (Nilearn's default) | The sample covariance is unbiased but unstable when volumes are few. |
+| **Graphical lasso penalty** | Cross-validated (`GraphicalLassoCV`) | Larger λ: sparser, more stable, more missed links. |
+| **Fisher z** | Apply to correlations before averaging or testing | Not needed for tangent coordinates. |
+| **Tangent reference** | Fitted on training data only when predicting | A reference fitted on everyone leaks test information. |
+| **Negative values** | Keep them, and say how they are handled | Their meaning depends on denoising (global signal regression) and the estimator. |
+</Decisions>
+
+<Pitfalls>
+- **Reading a correlation as a direct connection.** In a chain or a hub, regions that are not directly related
+  are still correlated.
+- **Inverting a covariance with too few volumes.** With 400 regions, a sample partial correlation needs far more
+  than 400 volumes; it is undefined below that and unstable well above it.
+- **Comparing estimators on different scales.** Partial correlations are smaller than full correlations; the
+  same threshold means different things.
+- **Interpreting tangent edges as connectivity.** They are deviations from the group reference.
+- **Forgetting that "direct" depends on the atlas.** Regions left out can relay associations, and poorly
+  placed regions damage every estimator <Cite id="smith2011" />.
+- **Treating naturalistic data as rest.** With a film, part of the shared signal is driven by the stimulus; a
+  correlation can be high because two regions respond to the same scenes.
+</Pitfalls>
+
+<Reporting>
+Report the estimator (Pearson, partial; sample, Ledoit–Wolf or graphical lasso, with how λ was chosen;
+tangent and its reference), the covariance estimator, the number of regions and volumes per participant, the
+Fisher transformation, how negative values were handled, and the software and version (for example Nilearn's
+`ConnectivityMeasure`).
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.connectome import ConnectivityMeasure
+from sklearn.covariance import GraphicalLassoCV, LedoitWolf
+
+# Region time series of each participant, e.g. from NiftiLabelsMasker(labels_img=atlas, standardize="zscore_sample")
+# .fit_transform(bold, confounds=confounds); here read from TSV files (volumes x regions)
+participants = pd.read_csv("connC_participants.tsv", sep="\t")
+series = [pd.read_csv(f"connC_{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy() for s in participants.participant_id]
+n_vol, n_reg = series[0].shape
+print(f"{len(series)} participants, {n_vol} volumes, {n_reg} regions")
+
+# One participant: full and partial correlation, with and without regularization
+x = series[0]
+iu = np.triu_indices(n_reg, 1)
+full = np.corrcoef(x.T)
+lw = LedoitWolf().fit(x)
+prec = lw.precision_
+partial_lw = -prec / np.sqrt(np.outer(np.diag(prec), np.diag(prec)))
+glasso = GraphicalLassoCV(cv=5).fit((x - x.mean(0)) / x.std(0))
+prec = glasso.precision_
+partial_gl = -prec / np.sqrt(np.outer(np.diag(prec), np.diag(prec)))
+print(f"Ledoit-Wolf shrinkage {lw.shrinkage_:.2f}; graphical lasso alpha {glasso.alpha_:.3f}, "
+      f"{np.mean(np.abs(partial_gl[iu]) > 1e-4):.0%} of pairs non-zero")
+print(f"mean |value|: full r {np.abs(full[iu]).mean():.2f}, LW partial {np.abs(partial_lw[iu]).mean():.2f}, "
+      f"glasso partial {np.abs(partial_gl[iu]).mean():.2f}")
+
+# Split-half reliability of each estimator (Nilearn uses the Ledoit-Wolf covariance by default)
+half = n_vol // 2
+for kind in ["correlation", "partial correlation", "tangent"]:
+    cm = ConnectivityMeasure(kind=kind, vectorize=True, discard_diagonal=True)
+    first = cm.fit_transform([s[:half] for s in series])
+    second = cm.transform([s[half:] for s in series])  # tangent: same reference for both halves
+    rel = np.mean([np.corrcoef(a, b)[0, 1] for a, b in zip(first, second)])
+    print(f"{kind:20s} split-half reliability {rel:.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['smith2011', 'ledoit2004', 'friedman2008', 'varoquaux2010', 'varoquaux2013', 'dadi2019', 'richardson2018', 'seitzman2020']}
+  notes={{
+    smith2011: 'Simulation study comparing network estimation methods for FMRI: partial correlation and regularized precision detect connections best.',
+    ledoit2004: 'The shrinkage covariance estimator used by default in Nilearn.',
+    friedman2008: 'The graphical lasso: sparse inverse covariance by penalized likelihood.',
+    varoquaux2010: 'Tangent-space comparison of covariance matrices between a patient and a group.',
+    varoquaux2013: 'Review of how to estimate and compare functional connectomes across subjects.',
+    dadi2019: 'Benchmark of connectome-based prediction pipelines: tangent space works best.',
+    richardson2018: 'The open dataset (OpenNeuro ds000228) used in the real-data demo: 122 children and 33 adults watching a short film.',
+    seitzman2020: 'The atlas from which the 40 regions of the real-data demo were taken.',
+  }}
+/>

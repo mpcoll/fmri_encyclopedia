@@ -1,0 +1,262 @@
+---
+description: Summarizing connectomes as graphs - thresholds (proportional or absolute), binary or weighted edges, clustering, path length, efficiency, modularity and small-worldness - and why every measure depends on density and on head motion, shown on 155 real runs.
+status: draft
+updated: 2026-12-10
+---
+import GraphTheoryDemo from '../../../components/demos/connectivity/GraphTheoryDemo.tsx';
+import GraphMotionDemo from '../../../components/demos/connectivity/GraphMotionDemo.tsx';
+
+<TLDR>
+Graph theory treats regions as **nodes** and connectivity values as **edges**, and summarizes the network with
+measures of segregation (**clustering**, **modularity**), integration (**path length**, **efficiency**) and
+centrality (**degree**, hubs) <Cite id="bullmore2009,rubinov2010" />. Turning a correlation matrix into a graph
+needs choices: which edges to keep (a **threshold**), whether to keep their weights, and what to do with negative
+values. Every graph measure depends on the number of edges, so groups whose graphs differ in density, or in mean
+connectivity under a fixed threshold, will differ in "topology" for that reason alone <Cite id="vanwijk2010" />.
+Graph measures also inherit the motion artifact of the connectivity they are computed from.
+</TLDR>
+
+## Intuition
+
+### From a matrix to a graph
+
+A functional connectome is a full matrix: every pair of regions has a value. Most graph measures were designed
+for sparse networks, so the matrix is usually thresholded:
+
+- An **absolute threshold** keeps edges with r above a fixed value. Each person's graph then has a different
+  number of edges, and the number follows their mean connectivity.
+- A **proportional threshold** keeps the same fraction of the strongest edges in everyone (a fixed **density**).
+  It equalizes the number of edges, but in a person with weak connectivity it keeps weak, noisy edges.
+
+Edges can then be **binary** (present or absent) or **weighted** (keep their strength). Negative edges are
+usually discarded, or analysed separately, because most measures assume positive weights.
+
+### What the measures capture
+
+- **Degree and strength**: how many (or how strong) edges a node has; hubs have many.
+- **Clustering coefficient**: the fraction of a node's neighbours that are also connected to each other
+  (triangles). High clustering means local, segregated processing <Cite id="watts1998" />.
+- **Characteristic path length**: the average number of steps (or, in weighted graphs, the summed lengths, often
+  1/weight) along the shortest path between two nodes. **Global efficiency** is the average inverse path length,
+  which also handles disconnected nodes.
+- **Modularity Q**: how much more densely nodes connect within communities than expected from their degrees
+  <Cite id="newman2006" />. Communities can be imposed (a-priori networks) or searched for (e.g., Louvain).
+- **Small-worldness**: clustering much higher than in random graphs with the same degrees, with path length
+  almost as short <Cite id="watts1998" />. The random graphs are made by rewiring edges while keeping each node's
+  degree <Cite id="maslov2002" />.
+
+<Demo title="Graph measures of the real group connectome" caption="The group-mean connectome of 155 real runs (40 regions, after confound regression). At 10 % density, clustering is four times that of degree-preserving random graphs (0.47 against 0.11) and path length is only somewhat longer (3.06 against 2.42): a small world, σ = 3.4. But only 72 % of region pairs are connected at all. Slide the density: at 5 %, only 37 % of pairs are connected and σ rises to 4.6; at 20 %, σ is 1.8; at 50 %, clustering approaches the random value (0.71 against 0.62) and σ falls to 1.1. Louvain modularity falls from 0.61 at 5 % to 0.16 at 50 %, and the modularity of the five a-priori networks from 0.24 to 0.08. Colour the regions by Louvain module: at 10 % the eight modules with more than one region follow the networks only in part. Switch to an absolute threshold: r > 0.3 keeps 28 % of the edges, r > 0.5 only 4 %, leaving 10 % of pairs connected. Weighted measures are on a different scale (clustering 0.31 at 10 %).">
+  <GraphTheoryDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **There is no right density.** Every measure changes smoothly with density, and the qualitative description
+  (how small-world, how modular) depends on where you look.
+- **Sparse graphs fall apart.** Below about 10 % density, a quarter or more of the region pairs have no path at
+  all, and path length is averaged over whatever remains connected.
+- **Small-worldness is cheap.** Almost any spatially organized, clustered network exceeds random graphs; σ > 1 by
+  itself says little.
+
+### Graph measures across people
+
+Comparing graphs between people or groups adds a problem: anything that changes the overall level of connectivity
+changes the graph. Head motion, age, arousal and denoising all do.
+
+<Demo title="Each participant's graph against motion, age and mean connectivity" caption="One graph per participant. With an absolute threshold (r > 0.3), density ranges from 14 % to 88 % across participants and follows their mean connectivity (r = 0.98); efficiency follows density almost perfectly (r = 0.98) and clustering closely (r = 0.92), so these measures mostly restate mean connectivity. With a proportional threshold (20 %), density is equal by design, but the modularity of the five networks still falls with head motion (r = −0.49; −0.44 among children alone) and rises with age (r = 0.42); motion and age are themselves correlated (r = −0.28). Among children alone, modularity and age are only weakly related (r = 0.18). With drift removal only, the relation with motion is stronger (r = −0.60); adding global signal regression does not remove it (r = −0.51).">
+  <GraphMotionDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Absolute thresholds measure mean connectivity.** Under a fixed r threshold, differences in clustering or
+  efficiency between people largely restate differences in how strongly their regions correlate overall.
+- **Proportional thresholds do not remove motion.** Motion lowers modularity even at fixed density, here more
+  strongly than age does once motion is considered.
+- **Development and motion are entangled.** Children move more; a group difference in modularity between children
+  and adults is partly a difference in motion.
+
+<TheMath>
+For an undirected graph with adjacency matrix $\mathbf{A}$ ($A_{ij} \in \{0, 1\}$, or weights $w_{ij}$), $n$
+nodes and degree $k_i = \sum_j A_{ij}$:
+
+**Density** $\;D = \dfrac{\sum_{i<j} A_{ij}}{n(n-1)/2}$.
+
+**Clustering coefficient** of node $i$:
+
+$$
+C_i = \frac{\sum_{j,h} A_{ij}A_{ih}A_{jh}}{k_i(k_i - 1)} ,
+$$
+
+the fraction of pairs of its neighbours that are connected; the weighted version replaces the product by
+$(\hat w_{ij}\hat w_{ih}\hat w_{jh})^{1/3}$ with weights scaled by the largest one <Cite id="onnela2005" />.
+
+**Path length and efficiency.** With $d_{ij}$ the shortest-path distance (number of edges, or the sum of
+$1/w$ along the path),
+
+$$
+L = \frac{1}{n(n-1)} \sum_{i \ne j} d_{ij}, \qquad E = \frac{1}{n(n-1)} \sum_{i \ne j} \frac{1}{d_{ij}} ,
+$$
+
+with $1/d_{ij} = 0$ for disconnected pairs; $L$ is undefined unless pairs without a path are excluded.
+
+**Modularity** of a partition into communities $c_i$, with $m$ edges <Cite id="newman2006" />:
+
+$$
+Q = \frac{1}{2m} \sum_{ij} \left( A_{ij} - \frac{k_i k_j}{2m} \right) \delta(c_i, c_j) .
+$$
+
+**Small-world index** $\;\sigma = \dfrac{C / C_{\text{rand}}}{L / L_{\text{rand}}}$, with random graphs that keep
+every node's degree <Cite id="maslov2002" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="vanwijk2010" title="Comparing networks of different size and density">
+
+#### The study
+
+Van Wijk and colleagues examined how graph measures depend on the number of nodes N and the average degree k, and
+compared approaches meant to make networks of different size and density comparable: fixed thresholds, fixed
+average degree or edge density, weighted graphs, normalization by random surrogate networks, and methods from the
+social sciences such as exponential random graph models and motif counting.
+
+#### What they found
+
+Graph measures were influenced by N and k in a way that depends on the (usually unknown) network topology, so
+direct comparisons between networks with different N or k can give spurious results. Fixing N and k with a
+threshold removes the size and density effect but can force non-significant connections into the graph or leave
+significant ones out. Normalizing by random surrogates could even increase the sensitivity of the clustering
+coefficient and the small-world index to differences in N and k. None of the methods investigated allowed a
+reliable, fully unbiased comparison, although some performed better than others <Cite id="vanwijk2010" />.
+
+#### Why it matters for this method
+
+Any comparison of graph measures between people or groups must state how density was handled, and show that the
+result does not depend on that choice.
+
+</ClassicResult>
+
+<Choosing>
+- **Comparing groups or individuals**: proportional thresholds over a range of densities (for example 5–30 %),
+  with results shown across the range, or weighted measures without a threshold; check that mean connectivity
+  and motion do not explain the differences.
+- **Describing one network**: report several densities; prefer efficiency to path length for sparse graphs.
+- **Community structure**: modularity maximization (Louvain, Leiden) run many times, with a consensus partition;
+  compare with a-priori networks.
+- **A question about specific connections**: test the edges themselves (for example with network-based
+  statistics) rather than summarizing them as graph measures.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Threshold** | Proportional, over a range of densities | Absolute thresholds let density vary with mean connectivity. |
+| **Binary or weighted** | Both, or weighted measures as a check | Binary graphs discard strength; weighted measures depend on how weights map to distances. |
+| **Negative edges** | Discard, or analyse separately, and say so | Their meaning depends on global signal regression. |
+| **Random reference** | Degree-preserving rewiring, many graphs | Normalization does not remove density effects <Cite id="vanwijk2010" />. |
+| **Disconnected nodes** | Efficiency rather than path length; report the fraction connected | Path length over the connected part hides fragmentation. |
+| **Motion** | Strict denoising; mean FD as covariate; groups matched on motion | Graph measures inherit motion artifacts. |
+</Decisions>
+
+<Pitfalls>
+- **Comparing graphs of different density.** Every measure depends on it <Cite id="vanwijk2010" />.
+- **Absolute thresholds across groups.** A group with higher mean connectivity has denser graphs and different
+  "topology" for that reason alone.
+- **Reading small-worldness as a discovery.** Correlation networks are clustered almost by construction, because
+  correlations are transitive.
+- **Ignoring motion.** Modularity and efficiency track mean FD even at fixed density.
+- **Over-interpreting single Louvain runs.** The algorithm is stochastic; partitions vary from run to run and with
+  density.
+- **Treating correlation graphs like anatomical ones.** An edge in a correlation graph can be indirect (see
+  [connectivity estimators](../fc-estimators/)), so path length does not describe actual routes of communication.
+</Pitfalls>
+
+<Reporting>
+Report the atlas and number of nodes, the connectivity estimator, the threshold type and range of densities or
+values, binary or weighted analysis and the weight-to-length mapping, how negative edges were treated, the
+software and measure definitions (for example the Brain Connectivity Toolbox <Cite id="rubinov2010" /> or
+NetworkX), the random reference model, community detection settings and repetitions, and how motion and mean
+connectivity were accounted for.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import networkx as nx
+import numpy as np
+import pandas as pd
+from networkx.algorithms.community import louvain_communities, modularity
+
+participants = pd.read_csv("connC_participants.tsv", sep="\t")
+regions = pd.read_csv("connC_regions.tsv", sep="\t")
+mats = np.array([np.corrcoef(pd.read_csv(f"connC_{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy().T)
+                 for s in participants.participant_id])
+n = mats.shape[1]
+iu = np.triu_indices(n, 1)
+networks = [set(np.flatnonzero(regions.network == net)) for net in regions.network.unique()]
+
+
+def proportional(W, density):
+    """Binary graph keeping the strongest `density` fraction of positive edges."""
+    k = int(round(density * len(iu[0])))
+    cut = np.sort(W[iu])[::-1][k - 1]
+    A = (W >= cut) & (W > 0)
+    np.fill_diagonal(A, False)
+    return nx.from_numpy_array(A.astype(int))
+
+
+def absolute(W, r):
+    A = W > r
+    np.fill_diagonal(A, False)
+    return nx.from_numpy_array(A.astype(int))
+
+
+def summary(G):
+    giant = G.subgraph(max(nx.connected_components(G), key=len))
+    return {"density": nx.density(G), "clustering": nx.average_clustering(G),
+            "path_length": nx.average_shortest_path_length(giant), "efficiency": nx.global_efficiency(G),
+            "Q_networks": modularity(G, networks) if G.number_of_edges() else np.nan}
+
+
+# Group-mean matrix at several densities, with degree-preserving random graphs for comparison
+group = np.tanh(np.arctanh(np.clip(mats, -0.999, 0.999)).mean(0))
+for d in [0.1, 0.2, 0.3]:
+    G = proportional(group, d)
+    s = summary(G)
+    R = G.copy()
+    nx.double_edge_swap(R, nswap=10 * R.number_of_edges(), max_tries=10 ** 5, seed=0)
+    q = modularity(G, louvain_communities(G, seed=0))
+    print(f"density {d:.0%}: clustering {s['clustering']:.2f} (random {nx.average_clustering(R):.2f}), "
+          f"path length {s['path_length']:.2f}, efficiency {s['efficiency']:.2f}, Louvain Q {q:.2f}, networks Q {s['Q_networks']:.2f}")
+
+# Per participant: an absolute threshold lets density vary; network measures then follow mean connectivity
+fd = participants.mean_fd.to_numpy()
+mean_r = mats[:, iu[0], iu[1]].mean(1)
+for name, make in [("proportional 20%", lambda W: proportional(W, 0.2)), ("absolute r > 0.2", lambda W: absolute(W, 0.2))]:
+    df = pd.DataFrame([summary(make(W)) for W in mats])
+    print(f"{name}: density {df.density.min():.2f}-{df.density.max():.2f}; "
+          f"r(efficiency, mean r) = {np.corrcoef(df.efficiency, mean_r)[0, 1]:.2f}; "
+          f"r(Q_networks, FD) = {np.corrcoef(df.Q_networks, fd)[0, 1]:.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['bullmore2009', 'rubinov2010', 'vanwijk2010', 'watts1998', 'newman2006', 'maslov2002', 'onnela2005', 'richardson2018', 'seitzman2020']}
+  notes={{
+    bullmore2009: 'Review of graph-theoretical analysis of structural and functional brain networks.',
+    rubinov2010: 'Definitions and interpretation of network measures, and the Brain Connectivity Toolbox.',
+    vanwijk2010: 'Why graphs of different size and density cannot simply be compared.',
+    watts1998: 'Small-world networks: high clustering with short paths.',
+    newman2006: 'Modularity and community detection.',
+    maslov2002: 'Degree-preserving rewiring, the usual random reference.',
+    onnela2005: 'The weighted clustering coefficient used in the demo.',
+    richardson2018: 'The open dataset (OpenNeuro ds000228): 122 children and 33 adults watching a short film.',
+    seitzman2020: 'The atlas from which the 40 regions were taken.',
+  }}
+/>

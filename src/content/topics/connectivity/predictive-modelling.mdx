@@ -1,0 +1,235 @@
+---
+description: Connectome-based prediction of individual traits - cross-validated models from functional connectivity, the head-motion confound, leakage through feature selection, error bars and the sample sizes brain-wide association studies need - shown on 155 real runs.
+status: draft
+updated: 2026-12-10
+---
+import PredictionDemo from '../../../components/demos/connectivity/PredictionDemo.tsx';
+
+<TLDR>
+Connectome-based prediction trains a model to map each person's connectivity matrix to a trait (age, cognition,
+symptoms) and tests it on people it has not seen <Cite id="dosenbach2010,shen2017" />. Its value rests entirely on
+the test: **every step that learns from data, including feature selection and confound removal, must be fitted
+inside the cross-validation loop**, or the accuracy is inflated. **Head motion** is the main confound: it changes
+connectivity and is related to age, symptoms and many traits. Accuracy estimates from a hundred people have wide
+error bars <Cite id="varoquaux2018" />, and associations between brain measures and complex traits are small
+enough that reproducible brain-wide association studies need thousands of participants <Cite id="marek2022" />.
+Simple linear models on well-estimated connectomes (tangent space) are hard to beat <Cite id="dadi2019" />.
+</TLDR>
+
+## Intuition
+
+### From connectomes to predictions
+
+Each participant contributes one vector: the upper triangle of their connectivity matrix (780 edges for 40
+regions, about 80,000 for 400). With far more edges than participants, the model must be regularized (ridge,
+lasso, support vector machines) or the edges first reduced. Connectome-based predictive modeling, for example,
+selects edges correlated with the trait, sums them, and fits a linear model on that sum <Cite id="shen2017" />.
+
+### Cross-validation is the experiment
+
+The model is trained on some participants and evaluated on the others, in turn (k-fold cross-validation, see
+[cross-validation](../../analysis/cross-validation/)). The held-out predictions are compared with the truth (r, R²,
+mean absolute error, or accuracy for groups). For the estimate to be honest, the held-out participants must
+play no part in anything that is fitted: not in choosing edges, not in regressing out confounds, not in the
+reference of a tangent embedding, not in choosing the penalty. Selecting the edges most correlated with the
+target on the whole sample, and then cross-validating, produces "predictions" even from noise
+<Cite id="kriegeskorte2009" />.
+
+### What is being predicted
+
+A model that predicts age from connectivity may be predicting head motion, which differs with age, or
+anything else that differs with age and changes the connectome (arousal, scan quality). Two checks help: predict
+the trait from the confound alone, and remove the confound from the features within each training fold.
+
+<Demo title="Predicting age, group and head motion from 155 real connectomes" caption="Kernel ridge regression on all 780 edges, 10-fold cross-validation. Children's age (3–12 years) is predicted with r = 0.53 (mean error 1.6 years, R² 0.28); in the whole sample, which includes adults, r = 0.70, and children are told from adults with a balanced accuracy of 0.82. But the same connectomes predict mean FD just as well (r = 0.70). Is age prediction motion prediction? Mean FD alone predicts age in the whole sample (r = 0.23) but not in children (r = 0.00), and removing FD from the edges inside each training fold barely changes children's age prediction (0.52) but lowers it in the whole sample (0.63). Pick the top 20 edges inside each fold: r = 0.44. Shuffle the target, so that there is nothing to find: all edges give r = −0.03, edges picked inside each fold r = −0.23 (cross-validation of noise is biased below zero), but edges picked on everyone before cross-validation give r = 0.33. The learning curve shows how much a single estimate can vary: with 20 training children the median r is 0.34 (range 0.16 to 0.53 over 20 random splits); with 100, the median is 0.56 but the 22 remaining test children give anything from 0.18 to 0.78. Raise λ to 100 and the prediction collapses (r = 0.09); at 1000 r is negative (−0.26), because predictions shrink to the training mean, which is anti-correlated with the held-out values.">
+  <PredictionDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Prediction is not explanation.** The connectome predicts age and head motion about equally well; the
+  model's accuracy alone cannot say which it uses.
+- **Leakage creates accuracy from nothing.** Edges chosen on the whole sample predict a shuffled target; the same
+  procedure inside the folds does not.
+- **Small test sets give unstable scores.** The spread of r across random splits is as large as the differences
+  between methods that papers often report <Cite id="varoquaux2018" />.
+
+<TheMath>
+**Ridge (kernel) regression.** With $\mathbf{X}$ the $n \times p$ matrix of edges (centred on the training set)
+and $\mathbf{y}$ the trait,
+
+$$
+\hat{\boldsymbol{\beta}} = \arg\min_{\boldsymbol\beta} \|\mathbf{y} - \mathbf{X}\boldsymbol{\beta}\|^2 + \lambda\|\boldsymbol{\beta}\|^2
+= \mathbf{X}^\top(\mathbf{X}\mathbf{X}^\top + \lambda\mathbf{I})^{-1}\mathbf{y} ,
+$$
+
+so with $p \gg n$ only the $n \times n$ kernel $\mathbf{K} = \mathbf{X}\mathbf{X}^\top$ is needed; a new person
+$\mathbf{x}$ is predicted as $\hat y = \mathbf{x}^\top\hat{\boldsymbol\beta}$ plus the training mean.
+
+**Scores.** On held-out predictions, $r = \operatorname{corr}(\hat{\mathbf{y}}, \mathbf{y})$ and
+
+$$
+R^2 = 1 - \frac{\sum_i (y_i - \hat y_i)^2}{\sum_i (y_i - \bar y)^2} ,
+$$
+
+which can be negative, and is not $r^2$ for cross-validated predictions.
+
+**Confound removal within folds.** For a confound $\mathbf{c}$ (mean FD), fit $x_{ij} = a_j + b_j c_i$ on the
+training participants for every edge $j$, and subtract $a_j + b_j c_i$ from training and test participants alike.
+
+**Error bars.** For a test set of $n$ participants, the standard error of an accuracy near $a$ is about
+$\sqrt{a(1-a)/n}$, about ±10 % for 100 samples <Cite id="varoquaux2018" />; across folds of the same data,
+scores are not independent, so the standard error over folds underestimates the uncertainty.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="dosenbach2010" title="Predicting brain maturity from five minutes of rest">
+
+#### The study
+
+Dosenbach and colleagues used support vector machine-based multivariate pattern analysis on resting-state
+functional connectivity to predict the maturity of individual brains, from 5 minutes of data in 238 scans of
+typically developing volunteers aged 7 to 30 years.
+
+#### What they found
+
+The predictions defined a functional connectivity maturation index. The resulting functional maturation curve
+accounted for 55 % of the variance in the sample and followed a non-linear, asymptotic growth curve. The greatest
+relative contribution to predicting maturity came from the weakening of short-range functional connections
+between the adult brain's major functional networks <Cite id="dosenbach2010" />.
+
+#### Why it matters for this method
+
+It showed that connectivity carries enough information to make predictions about individuals, not only group
+averages. Short-range connections are also those most affected by head motion, which differs with age
+<Cite id="power2012" />, so later work had to separate development from motion; the demo shows the same
+question on a smaller scale.
+
+</ClassicResult>
+
+<Choosing>
+- **Default pipeline**: a good parcellation (functional atlases worked best in a large benchmark), tangent-space or
+  correlation connectomes, and a linear model with an L2 penalty tuned by nested cross-validation
+  <Cite id="dadi2019" />.
+- **Interpretable networks**: connectome-based predictive modeling, with edge selection inside the folds
+  <Cite id="shen2017" />.
+- **Identification rather than prediction**: fingerprinting (matching a person's connectomes across sessions)
+  measures individual specificity, not a trait <Cite id="finn2015" />.
+- **Small samples (under a few hundred)**: report error bars and a permutation test, and treat the result as
+  preliminary <Cite id="varoquaux2018,marek2022" />.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Validation** | Repeated k-fold (5 or 10) or a held-out sample; nested for tuning | Leave-one-out has high variance; a single split is unstable. |
+| **Features** | All edges with regularization, or selection inside the folds | Selection outside the folds leaks. |
+| **Model** | Linear (ridge, logistic regression, linear SVM) | Non-linear models rarely help with hundreds of participants. |
+| **Confounds** | Mean FD, age, sex, site removed inside the folds; motion-matched samples | Removing a confound that is related to the target also removes signal. |
+| **Score** | R² and mean absolute error, not only r; balanced accuracy for groups | r ignores bias and scale. |
+| **Significance** | Permutation test of the whole pipeline | Parametric tests on fold scores are invalid. |
+</Decisions>
+
+<Pitfalls>
+- **Feature selection, scaling or confound regression on the whole sample.** Even selection alone predicts pure
+  noise.
+- **Tuning on the test set.** Choosing λ, the atlas or the pipeline from cross-validated scores and reporting the
+  best is selection on the outcome; nest it or hold out data.
+- **Reporting r on held-out predictions as variance explained.** Use R², which can be negative.
+- **Ignoring motion.** A connectome that predicts a trait may be predicting motion; check prediction from
+  motion alone and with motion removed.
+- **Families and sites.** Related participants or scans from the same site in training and test folds inflate
+  accuracy; split by family and site.
+- **Expecting replication from small samples.** Brain-wide associations with complex traits are small, and
+  typical sample sizes give inflated effects and replication failures <Cite id="marek2022" />.
+</Pitfalls>
+
+<Reporting>
+Report the sample size and its characteristics, the parcellation and connectivity estimator, the model and
+hyperparameters, the cross-validation scheme (folds, repetitions, nesting, how families and sites were split),
+every step fitted inside the folds, the confounds and how they were handled, the scores (R², mean absolute
+error, r; balanced accuracy for groups) with their spread across repetitions, the permutation test, and,
+ideally, performance in an independent sample.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.connectome import ConnectivityMeasure
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.feature_selection import SelectKBest, f_regression
+from sklearn.linear_model import RidgeCV
+from sklearn.model_selection import KFold, cross_val_predict, permutation_test_score
+from sklearn.pipeline import make_pipeline
+
+participants = pd.read_csv("connC_participants.tsv", sep="\t")
+series = [pd.read_csv(f"connC_{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy() for s in participants.participant_id]
+age = participants.age.to_numpy()
+fd = participants.mean_fd.to_numpy()
+X = ConnectivityMeasure(kind="correlation", vectorize=True, discard_diagonal=True).fit_transform(series)
+X = np.arctanh(X)  # Fisher z
+cv = KFold(10, shuffle=True, random_state=0)
+ridge = RidgeCV(alphas=np.logspace(-2, 4, 13))  # inner leave-one-out choice of the penalty
+
+
+class Deconfound(BaseEstimator, TransformerMixin):
+    """Regress a confound (last column of X) out of every feature, fitted on the training fold only."""
+
+    def fit(self, X, y=None):
+        C = np.c_[np.ones(len(X)), X[:, -1]]
+        self.beta_ = np.linalg.lstsq(C, X[:, :-1], rcond=None)[0]
+        return self
+
+    def transform(self, X):
+        return X[:, :-1] - np.c_[np.ones(len(X)), X[:, -1]] @ self.beta_
+
+
+def score(model, X, y):
+    pred = cross_val_predict(model, X, y, cv=cv)
+    return np.corrcoef(pred, y)[0, 1]
+
+
+print(f"age from connectome:          r = {score(ridge, X, age):.2f}")
+print(f"age from mean FD alone:       r = {score(ridge, fd[:, None], age):.2f}")
+print(f"age, FD regressed in folds:   r = {score(make_pipeline(Deconfound(), ridge), np.c_[X, fd], age):.2f}")
+print(f"mean FD from connectome:      r = {score(ridge, X, fd):.2f}")
+
+# Leakage: choosing edges on everyone before cross-validation, with targets that have no relation to the data
+leaky, honest = [], []
+for seed in range(20):
+    noise = np.random.default_rng(seed).permutation(age)
+    edges = SelectKBest(f_regression, k=10).fit(X, noise).get_support()
+    leaky.append(score(ridge, X[:, edges], noise))
+    honest.append(score(make_pipeline(SelectKBest(f_regression, k=10), ridge), X, noise))
+print(f"shuffled age, 20 shuffles: mean r = {np.mean(leaky):.2f} with edges chosen on everyone, "
+      f"{np.mean(honest):.2f} with edges chosen in each training fold")
+
+# Permutation test of the cross-validated score
+r2, perm, p = permutation_test_score(ridge, X, age, cv=cv, n_permutations=200, scoring="r2", random_state=0)
+print(f"cross-validated R2 = {r2:.2f}, permutation p = {p:.3f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['dosenbach2010', 'shen2017', 'finn2015', 'dadi2019', 'marek2022', 'varoquaux2018', 'varoquaux2017', 'kriegeskorte2009', 'power2012', 'richardson2018']}
+  notes={{
+    dosenbach2010: 'Support vector machine-based pattern analysis of resting-state connectivity predicts individual brain maturity.',
+    shen2017: 'Protocol for connectome-based predictive modeling (CPM).',
+    finn2015: 'Connectomes identify individuals and predict fluid intelligence.',
+    dadi2019: 'More than 240 prediction pipelines benchmarked across six cohorts.',
+    marek2022: 'Brain-wide association studies need thousands of participants to be reproducible.',
+    varoquaux2018: 'Cross-validation error bars are large with small samples.',
+    varoquaux2017: 'Practical guidelines for cross-validating brain decoders.',
+    kriegeskorte2009: 'Circular analysis: selecting and testing on the same data.',
+    power2012: 'Motion inflates short-distance and weakens long-distance correlations.',
+    richardson2018: 'The open dataset (OpenNeuro ds000228) used in the demo: 122 children aged 3–12 and 33 adults watching a short film.',
+  }}
+/>
