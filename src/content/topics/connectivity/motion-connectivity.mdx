@@ -1,0 +1,270 @@
+---
+description: Why head motion is the dominant confound in functional connectivity - its distance-dependent signature (more short-range, less long-range correlation), why it survives realignment and regression, how it is confounded with age, diagnosis and behaviour, and how to check for it with QC-FC, distance dependence and high- versus low-motion comparisons.
+status: draft
+updated: 2026-12-10
+---
+import RestMotionFcDemo from '../../../components/demos/connectivity/RestMotionFcDemo.tsx';
+
+<TLDR>
+Head motion changes the BOLD signal in ways that realignment and regression of the motion estimates do not
+fully undo, and because these changes are shared by nearby voxels, they create **spurious but systematic
+correlations**: participants who move more show **stronger short-range** and **weaker long-range**
+connectivity <Cite id="power2012,vandijk2012,satterthwaite2012" />. Motion differs between groups
+(children, older adults, patients) and correlates with traits such as intelligence, reading ability and
+weight <Cite id="siegel2017" />, so it can produce or hide group differences and brain–behaviour
+correlations. Good practice combines prevention, denoising (motion parameter expansion, tissue or
+component regressors, censoring, and sometimes global signal regression), and **checks**: the correlation
+of connectivity with mean framewise displacement across participants (**QC-FC**), its dependence on
+distance, and comparisons of high- and low-motion participants matched on everything else
+<Cite id="ciric2017,parkes2018,power2015" />.
+</TLDR>
+
+## Intuition
+
+### Why a millimetre matters
+
+Realignment moves every volume back into register, but motion also changes the signal itself: spins move
+between slices and through the excitation field, the head moves relative to the receive coils and the
+field inhomogeneity, and the signal can take several volumes to recover after an abrupt movement. These
+changes survive realignment and the regression of motion estimates, and they are spatially structured
+<Cite id="power2012,power2015" />. Because connectivity is a correlation, any shared artifact adds
+correlation. Nearby regions share more of it than distant ones, so motion inflates short-range
+connectivity more than long-range connectivity, and it can decrease long-range correlations
+<Cite id="power2012,vandijk2012" />.
+
+### From individuals to groups
+
+The artifact matters most when motion differs systematically between the people being compared. In more
+than a thousand adults, more motion meant weaker default-mode and frontoparietal coupling and stronger
+local coupling, and groups that differed only subtly in motion could appear to differ in connectivity
+<Cite id="vandijk2012" />. In 456 children and adolescents, age was strongly related to motion; motion
+affected every connectivity measure examined, and controlling for it substantially weakened the apparent
+increase of within-network connectivity with age <Cite id="satterthwaite2012" />. Applying motion
+censoring to their own developmental data led Power and colleagues to modify their previous conclusions
+about brain development <Cite id="power2012" />. Motion is also a trait: in the Human Connectome Project,
+23 of 122 behavioural, demographic and physiological measures correlated with head motion, and data
+cleaning substantially altered previously reported connectivity–behaviour relationships
+<Cite id="siegel2017" />.
+
+<Demo title="High- versus low-motion participants in real data" caption="The 155 real participants (ds000228, watching a film) are split at the median of their mean framewise displacement, and each connection's mean Fisher-z correlation in the high-motion half minus the low-motion half is plotted against the distance between the two regions. With drift terms only, the high-motion half has stronger short connections (Δ = 0.16 below 50 mm) and almost unchanged long ones (0.03 above 100 mm): Δ correlates −0.47 with distance. But the high-motion half is also younger (8.4 vs 12.7 years). Within children only, the pattern is the same (r = −0.48), and splitting the children on motion adjusted for age, so that both halves have the same mean age (6.8 vs 6.6 years), keeps it (r = −0.49): the pattern comes from motion, not from age. With 24P + WM/CSF the short-range excess halves (0.09) but the distance dependence does not change (r = −0.48); 36P and GSR reduce the short-range excess further (0.07 to 0.08) but leave r near −0.45. In the 33 adults, who move less, the effect is smaller (r = −0.23 with drift terms only).">
+  <RestMotionFcDemo client:visible />
+</Demo>
+
+### Checking your own data
+
+Three diagnostics, used together, reveal residual motion artifact after denoising (see
+[nuisance regression](../../preprocessing/nuisance-regression/) and
+[compare denoising](../../preprocessing/compare-denoising/) for real-data benchmarks):
+
+- **QC-FC**: for each connection, the correlation across participants between connectivity and mean
+  framewise displacement. After good denoising, the share of connections with significant QC-FC should be
+  close to what chance predicts <Cite id="ciric2017,parkes2018" />.
+- **Distance dependence**: the correlation between QC-FC (or the high-minus-low difference, as in the demo)
+  and the distance between regions. A negative value is the fingerprint of motion
+  <Cite id="power2012,ciric2017" />.
+- **High- versus low-motion comparisons**: compare matched subsets that differ in motion but not in the
+  variable of interest, as in the age-adjusted split in the demo <Cite id="satterthwaite2012" />.
+
+A fourth check is simply to report and compare the motion of the groups, and to test whether the main
+result survives stricter motion control: excluding high-motion participants, censoring
+([censoring](../../preprocessing/censoring/)), or adding mean FD as a covariate.
+
+### What helps
+
+No single step removes motion artifact, and improved confound regression attenuates it substantially but
+not completely <Cite id="satterthwaite2013" />. Two benchmarks of confound-regression pipelines delineate
+the trade-offs. Regressing the motion parameters and the mean white-matter and CSF signals, with or without
+expansion terms, is not sufficient; aCompCor may only be viable in low-motion data; censoring performs well,
+though much of its benefit comes from excluding high-motion participants, and it costs degrees of freedom;
+ICA-AROMA performs well at a lower cost in data <Cite id="parkes2018" />. Global signal regression minimizes
+the relationship between connectivity and motion but leaves, or exacerbates, its dependence on distance
+<Cite id="ciric2017,parkes2018" />, and it changes the meaning of correlations (see
+[global signal regression](../../preprocessing/global-signal/)). Censoring removes the volumes during and
+after large movements <Cite id="power2014" />. Prevention helps everyone: padding,
+instructions, feedback, mock-scanner training, and movies for young children <Cite id="vanderwal2015" />.
+
+<TheMath>
+**Framewise displacement** (Power et al., 2012) sums the absolute volume-to-volume changes of the six
+realignment parameters, converting rotations (in radians) to millimetres on a sphere of radius 50 mm:
+
+$$
+\mathrm{FD}_t = |\Delta d_{x,t}| + |\Delta d_{y,t}| + |\Delta d_{z,t}| + 50\,(|\Delta \alpha_t| + |\Delta \beta_t| + |\Delta \gamma_t|).
+$$
+
+**QC-FC.** With participants $s = 1, \dots, S$, connectivity $z_{s,e}$ of connection $e$ and mean
+framewise displacement $\overline{\mathrm{FD}}_s$,
+
+$$
+\mathrm{QCFC}_e = \operatorname{corr}_s\!\left(z_{s,e},\ \overline{\mathrm{FD}}_s\right),
+$$
+
+often as a partial correlation controlling for age and sex.
+
+**Distance dependence** is $\operatorname{corr}_e(\mathrm{QCFC}_e, d_e)$, where $d_e$ is the Euclidean
+distance between the two regions' centres.
+
+**High-minus-low difference** (the demo). With $H$ and $L$ the participants above and below the median of
+mean FD (or of mean FD residualized on age),
+
+$$
+\Delta_e = \frac{1}{|H|}\sum_{s \in H} z_{s,e} - \frac{1}{|L|}\sum_{s \in L} z_{s,e}, \qquad z = \operatorname{atanh}(r),
+$$
+
+and the demo reports $\operatorname{corr}_e(\Delta_e, d_e)$ and the mean $\Delta_e$ of short ($< 50$ mm)
+and long ($> 100$ mm) connections.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="power2012" title="Spurious but systematic correlations from motion">
+
+#### The study
+
+Power and colleagues examined resting-state functional connectivity data after the usual compensation for
+motion: spatial realignment and regression of the motion estimates. They tracked how the signal changed at
+the moments participants moved, and how these changes affected correlations across the brain.
+
+#### What they found
+
+Subject motion produced substantial changes in the time courses despite realignment and regression, and
+these changes caused systematic but spurious correlation structures throughout the brain: many
+long-distance correlations were decreased by motion and many short-distance correlations were increased.
+Common processing steps neither prevented nor adequately countered these changes. The authors proposed two
+indices of data quality, framewise displacement and DVARS, and a simple method to reduce motion effects by
+removing the affected volumes. Applying it to their own data modified their previous conclusions about
+brain development.
+
+#### Why it matters for this method
+
+The paper, with two contemporaneous reports <Cite id="vandijk2012,satterthwaite2012" />, showed that motion
+is not just noise but a source of systematic bias, especially in developmental and clinical comparisons. It
+called for revisiting earlier work that had not controlled for transient movements, and its quality indices
+are now reported by standard pipelines.
+
+</ClassicResult>
+
+<Choosing>
+- **Your groups differ in motion** (children vs adults, patients vs controls): match or adjust for motion,
+  use a stringent pipeline (censoring or ICA-AROMA, with or without GSR), and show that the result holds in
+  a motion-matched subset.
+- **You correlate connectivity with behaviour**: test whether the behaviour correlates with motion, and
+  whether the result survives stricter cleaning <Cite id="siegel2017" />.
+- **You compare denoising pipelines**: use QC-FC, distance dependence, network identifiability and degrees
+  of freedom lost together <Cite id="ciric2017,parkes2018" />; see
+  [compare denoising](../../preprocessing/compare-denoising/).
+- **You cannot censor** (time-series methods that need continuous data, such as some
+  [dynamic connectivity](../dynamic-fc/) analyses): consider ICA-AROMA or interpolation, and report the
+  choice.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Motion summary** | Mean FD (Power) per participant and group | Different FD definitions differ in scale; state which. |
+| **Exclusion** | A threshold on mean FD and on the number of volumes left after censoring, fixed in advance | Excluding many participants of one group biases the sample. |
+| **Confound model** | 24P + aCompCor or WM/CSF, with censoring; consider GSR | More regressors cost degrees of freedom <Cite id="ciric2017,parkes2018" />. |
+| **Censoring** | FD > 0.2 to 0.5 mm, with neighbours and short segments | Shortens and fragments the data <Cite id="power2014" />. |
+| **Group model** | Mean FD as a covariate, in addition to cleaning | A covariate removes linear effects only, and can remove real effects if motion correlates with the variable of interest. |
+| **Checks** | QC-FC, distance dependence, motion-matched subsets | Diagnostics need enough participants to be informative. |
+</Decisions>
+
+<Pitfalls>
+- **Assuming realignment or regression of six motion parameters removes the artifact.** It does not
+  <Cite id="power2012" />.
+- **Comparing groups that differ in motion without checking.** Developmental and clinical effects can be
+  motion effects <Cite id="vandijk2012,satterthwaite2012" />.
+- **Adding mean FD as a covariate and stopping there.** Motion effects are not linear in mean FD, and a
+  covariate does not remove within-scan artifact.
+- **Ignoring that motion is a trait.** Behavioural measures correlate with motion, so
+  connectivity–behaviour correlations can be mediated by it <Cite id="siegel2017" />.
+- **Excluding or censoring only some participants or groups**, or with thresholds chosen after seeing the
+  results.
+- **Reading a lower test–retest reliability after denoising as worse data.** Motion artifact is reliable
+  <Cite id="noble2019" />.
+</Pitfalls>
+
+<Reporting>
+Report the motion summary (mean FD definition) per group and its test, exclusion and censoring criteria and
+how many participants and volumes they removed per group, the confound model, QC-FC and distance-dependence
+results after denoising, whether motion was a covariate, and whether the main result holds in a
+motion-matched subset or with stricter cleaning.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from scipy import stats
+from nilearn.signal import clean
+
+tr = 2.0
+regions = pd.read_csv("connA_atlas-toy24_regions.tsv", sep="\t")
+xyz = regions[["x", "y", "z"]].to_numpy()
+iu = np.triu_indices(len(regions), 1)
+dist = np.linalg.norm(xyz[:, None] - xyz[None], axis=-1)[iu]
+parts = pd.read_csv("connA_participants.tsv", sep="\t")
+
+
+def confound_model(conf, model):
+    cos = conf.filter(like="cosine").to_numpy()
+    if model == "drift":
+        return cos
+    p6 = conf[["trans_x", "trans_y", "trans_z", "rot_x", "rot_y", "rot_z"]].to_numpy()
+    d = np.vstack([np.zeros(6), np.diff(p6, axis=0)])
+    X = [cos, p6, d, p6 ** 2, d ** 2, conf[["white_matter", "csf"]].to_numpy()]
+    if model == "36P-like":
+        X.append(conf[["global_signal"]].to_numpy())
+    return np.hstack(X)
+
+
+def connectivity(model):
+    Z, fd = [], []
+    for sub in parts["participant_id"]:
+        ts = pd.read_csv(f"connA_{sub}_task-rest_atlas-toy24_timeseries.tsv", sep="\t").to_numpy()
+        conf = pd.read_csv(f"connA_{sub}_task-rest_desc-confounds_timeseries.tsv", sep="\t", na_values="n/a")
+        cleaned = clean(ts, confounds=confound_model(conf, model), standardize="zscore_sample", detrend=False, t_r=tr)
+        Z.append(np.arctanh(np.clip(np.corrcoef(cleaned.T)[iu], -0.999, 0.999)))
+        fd.append(conf["framewise_displacement"].mean())  # pandas skips the first (n/a) value
+    return np.array(Z), np.array(fd)
+
+
+age = parts["age"].to_numpy()
+for model in ["drift", "24P+2P", "36P-like"]:
+    Z, fd = connectivity(model)
+    # QC-FC: partial correlation of each edge with mean FD, controlling for age
+    A = np.c_[np.ones_like(age), age]
+    res = lambda y: y - A @ np.linalg.lstsq(A, y, rcond=None)[0]
+    fd_r = res(fd)
+    qcfc = np.array([stats.pearsonr(res(Z[:, e]), fd_r) for e in range(Z.shape[1])])
+    # High- minus low-motion halves (median split on mean FD)
+    high = fd >= np.median(fd)
+    delta = Z[high].mean(0) - Z[~high].mean(0)
+    print(f"{model:9s} mean FD r(age) {stats.pearsonr(age, fd)[0]:+.2f} | QC-FC p<0.05: {np.mean(qcfc[:, 1] < 0.05):.0%} "
+          f"| QC-FC vs distance r {np.corrcoef(qcfc[:, 0], dist)[0, 1]:+.2f} "
+          f"| delta short {delta[dist < 50].mean():+.3f}, long {delta[dist > 100].mean():+.3f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['power2012', 'vandijk2012', 'satterthwaite2012', 'siegel2017', 'power2015', 'power2014', 'satterthwaite2013', 'ciric2017', 'parkes2018', 'vanderwal2015', 'noble2019', 'richardson2018']}
+  notes={{
+    power2012: 'The classic result above: motion increases short-range and decreases long-range correlations.',
+    vandijk2012: 'Motion biases connectivity in 1000 adults, mimicking group differences.',
+    satterthwaite2012: 'Motion affects every connectivity measure in youth, and is confounded with age.',
+    siegel2017: 'Motion correlates with behaviour and biases connectivity–behaviour relationships.',
+    power2015: 'Review of progress and open issues in motion correction for resting-state fMRI.',
+    power2014: 'Methods to detect, characterize and remove motion artifact, including censoring.',
+    satterthwaite2013: 'An improved confound-regression framework and its evaluation.',
+    ciric2017: 'Benchmark of confound-regression strategies with QC-FC and distance dependence.',
+    parkes2018: 'Benchmark of motion-correction strategies for efficacy, reliability and sensitivity.',
+    vanderwal2015: 'Movies to lower head motion in the scanner.',
+    noble2019: 'Artifact correction lowers reliability because artifacts are reliable.',
+    richardson2018: 'The ds000228 dataset used in the demo.',
+  }}
+/>

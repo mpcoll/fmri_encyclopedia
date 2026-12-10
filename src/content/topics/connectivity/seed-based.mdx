@@ -1,0 +1,209 @@
+---
+description: Seed-based correlation - choosing a seed region, correlating its mean time series with every voxel, Fisher transformation and group analysis, and how confound regression, global signal regression and motion change the maps.
+status: draft
+updated: 2026-12-10
+---
+import RestSeedMapDemo from '../../../components/demos/connectivity/RestSeedMapDemo.tsx';
+
+<TLDR>
+**Seed-based correlation** is the simplest and most transparent connectivity analysis: average the cleaned
+time series of a **seed** region, correlate it with the time series of every voxel, and map the
+correlations. It was the method of the first resting-state study <Cite id="biswal1995" /> and of the first
+maps of the default-mode network at rest <Cite id="greicius2003" />. The result depends on the seed (its
+location, size and the tissue it contains) and above all on the **preprocessing**: motion and
+physiological signals shared across the brain make every map more positive, and removing them, especially
+with global signal regression, shifts the whole distribution and can produce negative correlations whose
+interpretation is debated <Cite id="fox2005,murphy2009,fox2009" />. For group analyses, the maps are
+Fisher-transformed and entered into a standard voxel-wise model, with motion checked as for any
+connectivity measure (see [motion and connectivity](../motion-connectivity/)).
+</TLDR>
+
+## Intuition
+
+### One region's view of the brain
+
+A seed map answers a focused question: which voxels fluctuate together with this region? It requires a
+hypothesis about where to look, which makes it easy to interpret and to relate to prior work, but it shows
+only the networks that pass through the seed <Cite id="cole2010" />. Data-driven methods such as
+[group ICA](../ica-networks/) find many networks at once without a seed; matrices between regions of a
+[parcellation](../parcellations/) summarize all pairs.
+
+### Choosing the seed
+
+Seeds come from an atlas, from a task activation in an independent localizer, from coordinates in the
+literature, or from the participant's own anatomy. Averaging over several voxels (a sphere of a few
+millimetres, or a parcel) gives a more reliable seed series than a single voxel, and restricting the
+average to grey matter avoids diluting it with white-matter or CSF signal. A seed that straddles two
+functional areas gives a mixture of both maps. Seeds defined from the same data, for example at the peak of
+a group difference, make any later test on that connection circular (see
+[circular analysis](../../statistics/circularity/)).
+
+<Demo title="Seed maps on real scans" caption="Click anywhere on the slice, or pick a seed (one slice of three real runs from ds000228; the participants watched a film). In the adult with little motion, after regressing 24 motion terms and the white-matter and CSF signals, the left superior temporal seed correlates mostly with its neighbours and only weakly with the mirror position in the right hemisphere (r = 0.08); in the child with moderate motion the two sides correlate strongly (0.56). The left caudate correlates with the right caudate in all three participants (0.44, 0.60 and 0.73). Preprocessing changes the maps: in the child who moved a lot, the medial prefrontal seed correlates above 0.3 with 45 % of the slice as preprocessed, 23 % after 24P + WM/CSF and 11 % after adding GSR, which also makes 9 % of the voxels negative and turns its correlation with the posterior midline from 0.07 to −0.15. Denoising can also reveal coupling: in the child with moderate motion, the posterior midline and medial prefrontal seeds correlate −0.07 as preprocessed and 0.43 after 24P + WM/CSF.">
+  <RestSeedMapDemo client:visible />
+</Demo>
+
+### What the preprocessing does to a seed map
+
+Before cleaning, every voxel shares slow drifts, motion and physiological fluctuations, so seed maps are
+broadly positive. Regressing motion parameters and white-matter and CSF signals removes much of this
+shared variance (see [nuisance regression](../../preprocessing/nuisance-regression/)). Global signal
+regression goes further: it removes the mean over the brain, after which a seed's correlations with the
+other voxels must sum to a negative value, and their distribution is centred on zero
+<Cite id="murphy2009" />. The anticorrelation between the default-mode network and task-positive regions
+<Cite id="fox2005" /> was a reproducible consequence of global signal removal, and its meaning has been
+debated. Murphy and colleagues concluded that global signal regression was most likely the cause of the
+anticorrelations <Cite id="murphy2009" />. Fox and colleagues found that the global signal is indeed global,
+that removing it improved the detection of system-specific correlations and their correspondence with
+anatomy, and that several properties of the anticorrelated networks, including their presence before
+global regression, are not attributable to it <Cite id="fox2009" />. See
+[global signal regression](../../preprocessing/global-signal/).
+
+### From individual maps to group results
+
+Each participant's correlation map is transformed with Fisher's $z = \operatorname{atanh}(r)$ so that it is
+approximately normal, then entered into a group model like any first-level map (see
+[group-level models](../../statistics/group-glm/)), with corrections for multiple comparisons. Because the
+number of volumes and their autocorrelation differ between participants, z maps are not standardized test
+statistics; comparisons are between participants, at the group level.
+
+<TheMath>
+**Seed series.** With cleaned series $\mathbf{y}_v$ (centred) of the seed voxels $v \in S$,
+$\mathbf{s} = \tfrac{1}{|S|}\sum_{v \in S} \mathbf{y}_v$.
+
+**Seed map.** For every voxel $u$,
+
+$$
+r_u = \frac{\mathbf{y}_u^{\top}\mathbf{s}}{\lVert \mathbf{y}_u \rVert\,\lVert \mathbf{s} \rVert}, \qquad z_u = \operatorname{atanh}(r_u).
+$$
+
+**Confound regression.** With confound matrix $X$ (motion, tissue signals, drift terms),
+$\mathbf{y} \leftarrow (I - X(X^{\top}X)^{-1}X^{\top})\,\mathbf{y}$ for the seed and every voxel. Equivalently,
+the seed map is a partial correlation given the confounds.
+
+**Why GSR centres the map.** If the global signal $\mathbf{g} = \tfrac{1}{V}\sum_u \mathbf{y}_u$ is
+regressed out of every voxel, then $\sum_u \mathbf{y}_u = \mathbf{0}$ afterwards, and so
+$\sum_u \mathbf{y}_u^{\top}\mathbf{s} = 0$ for any seed: weighted by each voxel's standard deviation, the
+correlations of a seed with all voxels (itself included) sum to zero. Because the seed's own voxels
+correlate positively with it, the correlations with the other voxels must sum to a negative value
+<Cite id="murphy2009" />.
+
+**Group analysis.** Participant maps $z_u^{(p)}$ enter a voxel-wise GLM, for example a one-sample t-test
+of $z_u$ against 0, or a comparison of groups with mean FD as a covariate.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="greicius2003" title="The default-mode network at rest">
+
+#### The study
+
+Regions including the posterior cingulate cortex (PCC) and the ventral anterior cingulate cortex (vACC)
+are consistently more active at rest than during cognitive tasks, which suggested that they form a network
+supporting a default mode of brain function. Greicius and colleagues defined PCC and vACC regions from
+their decreased activity during a working-memory task, and used them as seeds for functional connectivity
+analyses of resting data, of a simple visual task, and of the working-memory task.
+
+#### What they found
+
+At rest, the PCC was strongly coupled with the vACC and several other regions implicated in the default
+mode network. Connectivity maps during the visual processing task were virtually identical to those at
+rest. Three lateral prefrontal regions that were more active during the working-memory task correlated
+negatively with the PCC at rest, suggesting a mechanism for attenuating default-mode activity during
+cognitive processing.
+
+#### Why it matters for this method
+
+This was the first resting-state connectivity analysis of the default mode, and it provided compelling
+evidence that the default-mode regions form a cohesive network. It showed the strength of seed-based
+analysis: a seed chosen from a task finds the network the seed belongs to, in data without any task.
+
+</ClassicResult>
+
+<Choosing>
+- **You have a hypothesis about one region** (a lesion site, a stimulation target, a task-defined area):
+  seed-based correlation.
+- **You want many networks without choosing seeds**: [group ICA](../ica-networks/).
+- **You want all pairwise connections, for network measures or prediction**: a
+  [parcellation](../parcellations/) and a [connectivity estimator](../fc-estimators/).
+- **You want direct rather than shared connections**: partial correlation (see
+  [connectivity estimators](../fc-estimators/)).
+- **You want task-dependent changes in coupling with the seed**: [PPI](../ppi/).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Seed definition** | Independent: atlas, localizer or literature coordinates | Seeds from the same data make later tests circular. |
+| **Seed size** | A sphere of 4 to 8 mm radius or a parcel, restricted to grey matter | Larger seeds are more reliable but less specific. |
+| **Confounds** | Motion parameter expansion, WM/CSF or aCompCor, censoring | See [compare denoising](../../preprocessing/compare-denoising/). |
+| **Global signal** | Report results with and without GSR, or justify the choice | GSR shifts correlations and introduces negative values <Cite id="murphy2009,fox2009" />. |
+| **Temporal filter** | High-pass (drift terms); band-pass 0.01 to 0.1 Hz is common | Band-pass filtering reduces degrees of freedom. |
+| **Statistics** | Fisher z, voxel-wise group GLM with correction for multiple comparisons | Mean FD as a covariate; check motion effects. |
+</Decisions>
+
+<Pitfalls>
+- **Interpreting negative correlations after GSR as anticorrelated networks** without showing they survive
+  without GSR, or acknowledging that GSR can introduce them <Cite id="murphy2009" />.
+- **A seed contaminated by white matter, CSF or a neighbouring area**, especially with large seeds or
+  poor registration.
+- **Comparing groups that differ in motion**: short-range connectivity around the seed rises with motion
+  <Cite id="power2012,vandijk2012" />.
+- **Circular seed selection**: choosing the seed or target from the same contrast that is then tested.
+- **Calling a seed map a network**: it shows the voxels correlated with one seed, including through
+  indirect and shared influences.
+- **Movie or task data treated as rest**: regions that respond to the same stimulus correlate partly
+  because of the stimulus.
+</Pitfalls>
+
+<Reporting>
+Report how the seed was defined (atlas, coordinates, size, tissue restriction, space), the preprocessing and
+confound model (including GSR), any temporal filtering and censoring, the correlation and transformation,
+the group model with its covariates (including motion), and the correction for multiple comparisons. Show
+the seed's location on the maps.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from nilearn.interfaces.fmriprep import load_confounds
+from nilearn.maskers import NiftiMasker, NiftiSpheresMasker
+
+bold = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+tr = 2.0
+seed_xyz = [(0, -32, 16)]  # posterior midline (MNI, mm; inside this small example brain)
+
+for strategy, label in [(("motion", "wm_csf", "high_pass"), "24P + WM/CSF"),
+                        (("motion", "wm_csf", "global_signal", "high_pass"), "+ GSR")]:
+    conf, sample_mask = load_confounds(bold, strategy=strategy, motion="full", wm_csf="basic", global_signal="basic")
+    seed_masker = NiftiSpheresMasker(seed_xyz, radius=6, mask_img=mask, standardize="zscore_sample", t_r=tr)
+    brain_masker = NiftiMasker(mask_img=mask, standardize="zscore_sample", t_r=tr)
+    seed = seed_masker.fit_transform(bold, confounds=conf, sample_mask=sample_mask)  # time x 1
+    brain = brain_masker.fit_transform(bold, confounds=conf, sample_mask=sample_mask)  # time x voxels
+    r = (brain * seed).sum(0) / (len(seed) - 1)  # Pearson r (both z-scored with the n - 1 convention)
+    z = np.arctanh(np.clip(r, -0.999, 0.999))
+    print(f"{label:13s} median r {np.median(r):+.2f} | voxels r > 0.3: {np.mean(r > 0.3):.0%}, r < -0.2: {np.mean(r < -0.2):.0%}")
+    brain_masker.inverse_transform(z)  # Fisher z map for the group analysis (save with .to_filename)
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['greicius2003', 'biswal1995', 'fox2005', 'murphy2009', 'fox2009', 'cole2010', 'power2012', 'vandijk2012', 'richardson2018']}
+  notes={{
+    greicius2003: 'The classic result above: the default-mode network from PCC and vACC seeds at rest.',
+    biswal1995: 'The first seed-based resting-state map, in the motor system.',
+    fox2005: 'Anticorrelated task-positive and default networks from seeds.',
+    murphy2009: 'Global signal regression mathematically introduces negative correlations.',
+    fox2009: 'The global signal and anticorrelated networks: a response and further analyses.',
+    cole2010: 'Review of seed-based correlation and ICA, with their pitfalls.',
+    power2012: 'Motion inflates short-range correlations.',
+    vandijk2012: 'Motion biases seed-based connectivity in large samples.',
+    richardson2018: 'The ds000228 dataset used in the demo.',
+  }}
+/>

@@ -379,6 +379,8 @@ a.card:hover {
 .demo-readout b { color: var(--text); font-family: var(--font-mono); font-weight: 500; }
 .demo-seg {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;

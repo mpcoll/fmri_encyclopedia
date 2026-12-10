@@ -1,0 +1,263 @@
+---
+description: Resting-state fMRI - the slow, spontaneous BOLD fluctuations that are correlated within functional systems, what they reflect (neuronal activity, physiology and motion), how eyes open, closed or fixating changes them, how long to scan, and when a movie is a better "rest".
+status: draft
+updated: 2026-12-10
+---
+import RestSpectraDemo from '../../../components/demos/connectivity/RestSpectraDemo.tsx';
+import RestScanLengthDemo from '../../../components/demos/connectivity/RestScanLengthDemo.tsx';
+
+<TLDR>
+In **resting-state fMRI** participants lie in the scanner without a task, and the analysis looks at the
+**spontaneous fluctuations** of the BOLD signal. These fluctuations are slow (mostly below 0.1 Hz) and are
+correlated between regions that work together: the first demonstration found that the regions of the
+sensorimotor cortex activated by hand movement also fluctuate together at rest <Cite id="biswal1995" />. The resulting **functional connectivity**
+reveals large-scale networks, including the default-mode network <Cite id="greicius2003,fox2005" />, with
+little demand on the participant <Cite id="fox2007" />. The signal also contains motion, breathing and
+heart-rate effects, which must be removed (see [nuisance regression](../../preprocessing/nuisance-regression/)
+and [motion and connectivity](../motion-connectivity/)). Connectivity estimates are noisy: reliability keeps
+improving up to about 9 to 13 minutes of data <Cite id="birn2013" />, and the average test–retest
+reliability of single connections is poor <Cite id="noble2019" />. Whether eyes are open, closed or
+fixating changes the networks and their reliability <Cite id="patriat2013" />, many participants fall
+asleep <Cite id="tagliazucchi2014" />, and for children or patients a low-demand movie can reduce head
+motion <Cite id="vanderwal2015" />.
+</TLDR>
+
+## Intuition
+
+### The brain is never idle
+
+Even with no task, the BOLD signal in every voxel keeps fluctuating on a time scale of tens of seconds. What made these fluctuations interesting is that they are not independent: voxels in the same
+functional system rise and fall together. Regions of the sensorimotor cortex activated by hand movement have correlated slow fluctuations at rest,
+with each other and with other motor regions <Cite id="biswal1995" />, and seeding the posterior cingulate
+recovers the default-mode network <Cite id="greicius2003" />. Studied this way, spontaneous activity has
+given insight into the brain's intrinsic functional architecture, into variability in behaviour and into
+possible correlates of neurological and psychiatric disease <Cite id="fox2007" />.
+
+### Slow fluctuations, but not only neural ones
+
+Functional connectivity is carried mostly by frequencies below 0.1 Hz: in the auditory, visual and
+sensorimotor cortices, more than 90 % of the correlation came from this range, and cardiac and respiratory
+noise contributed less than 10 % <Cite id="cordes2001" />. Grey matter has more slow fluctuation than white
+matter <Cite id="zuo2010" />. Slow does not mean neural, however. Head motion, slow changes in breathing
+depth and heart rate, and scanner drift also produce slow signal changes that are shared across the brain
+<Cite id="birn2006,chang2009" />, and the shared part is the most difficult to remove (see
+[global signal regression](../../preprocessing/global-signal/)).
+
+<Demo title="Spontaneous fluctuations in a real scan" caption="Power spectra of the grey matter, white matter and CSF in one slice of three real runs (ds000228; the participants watched a short film). As preprocessed, grey matter has the largest share of its power below 0.1 Hz in all three participants (narrowly in the child with moderate motion, 65 against 64 %): 78 % in the adult, against 68 % in white matter and 62 % in CSF, where a flat spectrum would put 39 %. Regressing out 24 motion terms and the white-matter and CSF signals removes part of the slow power: the grey-matter share falls to 62 % in the adult and from 65 % to 44 % in the child with moderate motion. Only 20 to 45 voxels of this slice are CSF, so its curve is noisy, and after regression the ordering of the tissues is no longer consistent. The tissue-mean signals on the right show how much the whole slice fluctuates together">
+  <RestSpectraDemo client:visible />
+</Demo>
+
+### Eyes open, closed, or fixating
+
+"Rest" is not one condition. In a comparison within the same 25 participants, connectivity differed
+between eyes closed, eyes open and fixation: auditory connectivity was stronger with eyes closed, the visual
+network was most reliable with eyes open, and fixating gave the most reliable connectivity overall
+<Cite id="patriat2013" />. Eyes closed also invites sleep: in more than a thousand typical resting-state
+scans, a third of the participants lost wakefulness within three minutes, which changed their connectivity
+<Cite id="tagliazucchi2014" />. Keeping the same instruction for everyone, preferring fixation, and
+monitoring wakefulness (an eye camera, or asking afterwards) avoid confounding group differences with
+differences in state.
+
+### Rest versus movies
+
+Low-demand movies have become an alternative to rest, especially in children. In adults and in children
+aged 3 to 7, head motion was lower while watching movies than at rest, and an abstract, non-narrative movie
+(Inscapes) gave connectivity more similar to rest than narrative movies did <Cite id="vanderwal2015" />.
+Networks measured during tasks and rest are largely the same: across highly sampled individuals, network
+organization was dominated by stable group and individual features, with much smaller contributions from
+the task state or the day <Cite id="gratton2018" />. A movie is still a task, though. Regions driven by the
+film correlate partly because of the film (see [naturalistic paradigms](../../analysis/naturalistic/)), so
+connectivity from movies and from rest should not be mixed or compared as if they were the same condition.
+The real data on this site come from such a movie: children aged 3 to 12 and adults watching a short
+animated film <Cite id="richardson2018" />.
+
+### How long to scan
+
+A correlation between two noisy, autocorrelated series is itself noisy, and the noise shrinks only slowly
+with more data. Reliability of resting connectivity improved from 5 to 13 minutes of data, and the gains
+across sessions diminished after about 9 to 12 minutes <Cite id="birn2013" />. In a meta-analysis of a
+decade of test–retest studies, the mean intraclass correlation of single connections was 0.29, rated poor;
+reliability was higher with more data within a session, with eyes open and awake, and without artifact
+correction, partly because artifact is itself reliable <Cite id="noble2019" />. Mapping an individual's own
+networks precisely takes far longer: tens of minutes to hours <Cite id="laumann2015" />. See
+[reliability](../../statistics/reliability/).
+
+<Demo title="How stable is connectivity after a few minutes?" caption="For each of 155 real participants, connectivity between 40 regions is computed from the first minutes of their run and correlated with their connectivity from the last 2.7 minutes. With 24 motion terms and the white-matter and CSF signals regressed out, the individual similarity rises from 0.34 with 20 seconds of data to 0.65 with 2.8 minutes and is still rising; the group-mean matrix is already similar after 20 seconds (0.91) and reaches 0.97. With drift terms only, the individual similarity is lower (0.27 to 0.55). Group averages need little data per person; individual connectomes need much more. With only the 33 adults, the group matrix is less stable (0.84 to 0.94): group averages also need participants. The two halves come from one session of film watching, so this measures within-session stability, and stable artifacts inflate it">
+  <RestScanLengthDemo client:visible />
+</Demo>
+
+<TheMath>
+**Spectrum.** For a series $y_t$ of $n$ volumes sampled every TR seconds, the discrete Fourier transform
+gives power at frequencies $f_k = k / (n\,\mathrm{TR})$, $k = 1, \dots, n/2$, up to the Nyquist frequency
+$1/(2\,\mathrm{TR})$ (0.25 Hz for TR = 2 s):
+
+$$
+P(f_k) = \left| \frac{1}{n} \sum_{t=0}^{n-1} (y_t - \bar y)\, e^{-2\pi i k t / n} \right|^2 .
+$$
+
+The demo reports the share $\sum_{f_k < 0.1} P(f_k) / \sum_k P(f_k)$, averaged over the voxels of a tissue.
+
+**Functional connectivity** between two regions is usually the Pearson correlation of their (cleaned)
+series, Fisher-transformed for averaging and testing: $z = \operatorname{atanh}(r)$.
+
+**Sampling error.** For independent samples, $\operatorname{Var}(z) \approx 1/(n-3)$. BOLD series are
+autocorrelated, so the effective number of independent samples is smaller than $n$; with autocorrelations
+$\rho_x(k)$ and $\rho_y(k)$ of the two series, a common approximation is
+
+$$
+n_{\mathrm{eff}} \approx \frac{n}{1 + 2\sum_{k\ge1} \rho_x(k)\,\rho_y(k)} .
+$$
+
+Low-pass filtering (keeping only 0.01 to 0.1 Hz, say) increases the autocorrelation and so reduces
+$n_{\mathrm{eff}}$ further. The standard error of $z$ therefore falls only as $1/\sqrt{n_{\mathrm{eff}}}$:
+quadrupling the scan time halves it.
+
+**Within-session stability** in the demo is the correlation, across the 780 connections, between a
+participant's connectivity from the first $m$ volumes and from the last 80 volumes; the group version
+correlates the group-mean (Fisher z) matrices.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="biswal1995" title="The motor cortex fluctuates together at rest">
+
+#### The study
+
+Biswal and colleagues acquired a time course of 512 echo-planar images, one every 250 ms, in the resting
+brain. They first identified the regions of the sensorimotor cortex activated by hand movement with a
+standard fMRI task, then examined the slow fluctuations of the resting signal in those regions.
+
+#### What they found
+
+Every pixel's resting signal fluctuated, with a physiological origin. The time courses of low-frequency
+fluctuations (below 0.1 Hz) were highly correlated within the hand-movement regions, and also with
+time courses in several other regions associated with motor function. The authors concluded that the
+correlation of low-frequency fluctuations, which may arise from fluctuations in blood oxygenation or flow,
+is a manifestation of functional connectivity of the brain.
+
+#### Why it matters for this method
+
+This was the first evidence that resting-state fMRI carries information about functional systems without
+any task. It founded resting-state functional connectivity, and its approach, correlating a seed region's
+slow fluctuations with the rest of the brain, is still used (see
+[seed-based correlation](../seed-based/)).
+
+</ClassicResult>
+
+<Choosing>
+- **You want large-scale networks, or a measure that any participant can provide** (children, patients,
+  people who cannot do a task): resting state, eyes open with fixation, with a long enough scan.
+- **Your participants move a lot** (young children, some patient groups): consider a low-demand movie
+  such as Inscapes <Cite id="vanderwal2015" />, and analyse it as a movie, not as rest.
+- **You want individual differences** (brain–behaviour correlations, prediction): plan much more data per
+  person and many participants (see [predicting traits](../predictive-modelling/)).
+- **You want task-specific changes in coupling**: [PPI](../ppi/) or [beta series](../beta-series/) in
+  task data.
+- **You want regional amplitude rather than coupling**: [local measures](../local-measures/) such as
+  ALFF and ReHo.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Condition** | Eyes open, fixating a cross; same for everyone | Eyes closed changes networks and invites sleep <Cite id="patriat2013,tagliazucchi2014" />. |
+| **Duration** | At least 10 minutes; much more for individual-level analyses | Reliability keeps rising beyond 10 minutes <Cite id="birn2013,noble2019" />. |
+| **Sampling** | Short TR (multiband) to resolve and filter out cardiac and respiratory noise | Faster sampling lowers SNR per volume. |
+| **Physiology** | Record respiration and pulse | Without them, breathing and heart-rate effects can only be estimated from the images <Cite id="birn2006,chang2009" />. |
+| **Wakefulness** | Eye tracking, or a post-scan question | Unmonitored sleep varies between participants and groups <Cite id="tagliazucchi2014" />. |
+| **Motion** | Padding, instructions, mock scanner; a movie for young children | Movies change what is measured <Cite id="vanderwal2015" />. |
+| **Denoising** | Motion parameter expansion, tissue signals or aCompCor, and censoring; then check QC-FC | See [compare denoising](../../preprocessing/compare-denoising/). |
+</Decisions>
+
+<Pitfalls>
+- **Treating slow fluctuations as neural.** Motion, breathing and heart rate also produce slow, widespread
+  signal changes <Cite id="birn2006,power2012" />.
+- **Comparing groups that differ in motion or wakefulness.** Patients, children and older adults move more
+  and may sleep more; their connectivity differences can come from either
+  <Cite id="vandijk2012,tagliazucchi2014" />.
+- **Short scans for individual differences.** Five minutes gives noisy, unreliable individual connectivity
+  <Cite id="birn2013,noble2019" />.
+- **Reading reliability as validity.** Artifacts are reliable too; removing them can lower test–retest
+  reliability while making the measure more valid <Cite id="noble2019" />.
+- **Mixing rest and movie data**, or eyes-open and eyes-closed scans, as if they measured the same state.
+- **Calling task-free film viewing "rest".** The film drives shared signals in sensory and social regions.
+</Pitfalls>
+
+<Reporting>
+Report the instruction (eyes open, closed or fixating; any movie), the scan duration and number of volumes
+retained after censoring, the TR and acceleration, whether physiology and wakefulness were monitored, the
+preprocessing and denoising (with motion summaries per group and QC-FC benchmarks), any temporal filter, and
+how connectivity was computed (regions or seeds, estimator, Fisher transform).
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from nilearn.maskers import NiftiLabelsMasker, NiftiMasker
+from nilearn.interfaces.fmriprep import load_confounds
+
+bold = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+atlas = "sub-all_space-MNI152NLin2009cAsym_atlas-toy_dseg.nii.gz"
+tr = 2.0
+
+# Confounds: 24 motion terms, mean WM and CSF, cosine drift terms
+conf, sample_mask = load_confounds(bold, strategy=("motion", "wm_csf", "high_pass"), motion="full", wm_csf="basic")
+
+
+def power_share(Y, tr, fmax=0.1):
+    """Share of each column's power (f > 0) below fmax."""
+    P = np.abs(np.fft.rfft(Y - Y.mean(0), axis=0)) ** 2
+    f = np.fft.rfftfreq(len(Y), tr)
+    return P[(f > 0) & (f < fmax)].sum(0) / P[f > 0].sum(0)
+
+
+# Spectra by tissue (tissue probability maps on the same grid as the BOLD run, thresholded at 0.5)
+masker = NiftiMasker(mask_img=mask, standardize=None, t_r=tr).fit()
+raw = masker.transform(bold)
+clean = masker.transform(bold, confounds=conf) + raw.mean(0)  # cleaning removes the mean; put it back
+for tissue in ["GM", "WM", "CSF"]:
+    inside = masker.transform(f"sub-01_label-{tissue}_probseg.nii.gz").ravel() > 0.5
+    print(f"{tissue} ({inside.sum()} voxels): power below 0.1 Hz "
+          f"{power_share(raw[:, inside], tr).mean():.0%} as preprocessed, {power_share(clean[:, inside], tr).mean():.0%} cleaned")
+
+# Within-session stability: connectivity from the first m volumes vs the last 60
+masker = NiftiLabelsMasker(labels_img=atlas, standardize="zscore_sample", t_r=tr)
+ts = masker.fit_transform(bold, confounds=conf)
+iu = np.triu_indices(ts.shape[1], 1)
+ref = np.corrcoef(ts[-60:].T)[iu]
+for m in [15, 30, 60, len(ts) - 60]:
+    r = np.corrcoef(np.corrcoef(ts[:m].T)[iu], ref)[0, 1]
+    print(f"first {m} volumes ({m * tr / 60:.1f} min): r with reference = {r:.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['biswal1995', 'fox2007', 'greicius2003', 'fox2005', 'cordes2001', 'zuo2010', 'patriat2013', 'tagliazucchi2014', 'vanderwal2015', 'gratton2018', 'birn2013', 'noble2019', 'laumann2015', 'birn2006', 'chang2009', 'power2012', 'vandijk2012', 'richardson2018']}
+  notes={{
+    biswal1995: 'The classic result above: correlated slow fluctuations in the resting motor cortex.',
+    fox2007: 'Review of spontaneous BOLD fluctuations and what they reveal.',
+    greicius2003: 'The default-mode network in resting-state connectivity.',
+    fox2005: 'Intrinsic, anticorrelated networks at rest.',
+    cordes2001: 'Low frequencies carry most of the resting-state correlation.',
+    zuo2010: 'Grey matter has larger low-frequency amplitude than white matter; reliability of amplitude measures.',
+    patriat2013: 'Eyes open, closed and fixating compared for connectivity and reliability.',
+    tagliazucchi2014: 'A third of participants fall asleep within three minutes of a typical resting scan.',
+    vanderwal2015: 'Inscapes: a movie that lowers motion and gives connectivity close to rest.',
+    gratton2018: 'Networks are dominated by stable group and individual factors, not task state.',
+    birn2013: 'Reliability as a function of scan length.',
+    noble2019: 'Meta-analysis of test–retest reliability of functional connectivity.',
+    laumann2015: 'Precision mapping of one highly sampled brain.',
+    birn2006: 'Breathing-related fluctuations in resting data.',
+    chang2009: 'Heart-rate-related fluctuations in the BOLD signal.',
+    power2012: 'Motion produces spurious but systematic correlations.',
+    vandijk2012: 'Motion biases connectivity in 1000 participants.',
+    richardson2018: 'The ds000228 dataset used in the demos (children and adults watching a film).',
+  }}
+/>

@@ -1,0 +1,235 @@
+---
+description: Local resting-state measures - the amplitude of low-frequency fluctuations (ALFF), fractional ALFF (fALFF) and regional homogeneity (ReHo) - how each is computed, what they are sensitive to (grey matter, vessels and CSF, motion), and how to standardize, compare and report them.
+status: draft
+updated: 2026-12-10
+---
+import RestLocalMeasuresDemo from '../../../components/demos/connectivity/RestLocalMeasuresDemo.tsx';
+
+<TLDR>
+Local measures summarize each voxel's resting signal on its own or with its immediate neighbours, without
+choosing seeds or regions. **ALFF** (amplitude of low-frequency fluctuations) is the mean amplitude of a
+voxel's signal between 0.01 and 0.08 Hz <Cite id="zang2007" />. **fALFF** divides the low-frequency part
+by the whole spectrum, which suppresses the large non-specific fluctuations near vessels and CSF
+<Cite id="zou2008" />. **ReHo** (regional homogeneity) is Kendall's coefficient of concordance between a
+voxel's time series and its neighbours' <Cite id="zang2004" />. All three are easy to compute and give one
+map per participant for voxel-wise group comparisons, but they mix neural and non-neural fluctuations:
+ALFF is high in grey matter <Cite id="zuo2010" /> but also near large vessels and CSF, and head motion
+changes all three <Cite id="satterthwaite2012,yan2013" />. Maps are usually standardized per participant
+(divided by the brain mean or z-scored) before group analysis, and the effect of motion must be checked as
+for connectivity (see [motion and connectivity](../motion-connectivity/)).
+</TLDR>
+
+## Intuition
+
+### Amplitude: how much does a voxel fluctuate?
+
+The spectrum of a resting time series (see [resting-state fMRI](../resting-state/)) shows how much of its
+variance falls at each frequency. ALFF keeps only the low-frequency band where resting-state fluctuations
+concentrate, and averages the amplitude there <Cite id="zang2007" />. It is a simple index of the intensity
+of regional spontaneous activity, and it is higher in grey matter than in white matter
+<Cite id="zuo2010" />. But anything that fluctuates slowly raises it: pulsating vessels and CSF, breathing,
+and motion. Because the raw BOLD signal has arbitrary units, ALFF is usually expressed relative to the
+voxel's mean signal (as here, in percent) or standardized by the mean over the brain.
+
+### Fraction: how much of the fluctuation is slow?
+
+fALFF divides the low-frequency amplitude by the amplitude over all frequencies
+<Cite id="zou2008" />. A voxel near a vessel fluctuates strongly at all frequencies, so its ALFF is high but
+its fALFF is not. Introducing fALFF, Zou and colleagues found that default-mode regions had higher fALFF than
+the rest of the brain and that the non-specific signal of the cisterns was suppressed. The price is that
+fALFF also depends on the high-frequency part of the spectrum in its denominator, which carries noise of
+its own, so reporting both measures is common.
+
+### Homogeneity: do neighbours agree?
+
+ReHo ranks each voxel's time series and those of its neighbours (26 in 3D, 27 voxels in all) and computes
+Kendall's W: 1 if all rise and fall together, near 0 if they are unrelated <Cite id="zang2004" />. It
+measures very local synchrony, so it depends strongly on spatial smoothness: smoothing before ReHo inflates
+it, which is why ReHo is usually computed on unsmoothed data and smoothed afterwards. Motion and other
+artifacts that affect neighbouring voxels together also increase it.
+
+<Demo title="ALFF, fALFF and ReHo on real scans" caption="The three measures computed in the browser on one slice of three real runs (ds000228; the participants watched a film). As preprocessed, ALFF is highest along the midline, where the ventricles and the CSF and vessels between the hemispheres lie, and in scattered voxels at the edge of the brain; grey matter (0.15 % in the adult) exceeds white matter (0.11 %). fALFF compresses these differences (GM 0.34, WM 0.31, CSF 0.33 in the adult), and the midline no longer stands out. Motion inflates the amplitude and local synchrony: the child who moved a lot has more than twice the adult's grey-matter ALFF (0.33 %) and a higher ReHo (0.42 vs 0.32), while fALFF changes little (0.35 vs 0.34). Regressing out 24 motion terms and the white-matter and CSF signals lowers ALFF in all three participants (in the high-motion child from 0.33 to 0.21 %) and lowers ReHo, but the high-motion child still stands out.">
+  <RestLocalMeasuresDemo client:visible />
+</Demo>
+
+### Motion and other confounds
+
+Head motion affects local measures as it affects connectivity. In 456 children and adolescents, motion had
+marked effects on ALFF and fALFF as on seed-based and network measures <Cite id="satterthwaite2012" />.
+Residual relationships between motion and voxel-wise resting measures remained after every correction
+approach tested, so motion should also be a covariate at the group level; standardizing each participant's
+map (mean-centring and variance normalization) reduced these relationships <Cite id="yan2013" />. The same
+study found that motion compromised the test–retest reliability of most measures, with the exception of
+frequency-based ones, in particular ALFF <Cite id="yan2013" />.
+
+<TheMath>
+**Amplitude spectrum.** For a voxel series $y_t$, $t = 0, \dots, n-1$, sampled every TR seconds, let
+$A(f_k) = \left| \tfrac{1}{n} \sum_t (y_t - \bar y)\, e^{-2\pi i k t/n} \right|$ at $f_k = k/(n\,\mathrm{TR})$.
+
+**ALFF** is the mean amplitude in the band $B = [0.01, 0.08]$ Hz,
+
+$$
+\mathrm{ALFF} = \frac{1}{|B|} \sum_{f_k \in B} A(f_k),
+$$
+
+here doubled to count both halves of the spectrum and expressed in percent of $\bar y$. Group analyses
+usually divide each participant's map by its mean over the brain (mALFF) or z-score it.
+
+**fALFF** is the band's share of the whole spectrum,
+
+$$
+\mathrm{fALFF} = \frac{\sum_{f_k \in B} A(f_k)}{\sum_{k \ge 1} A(f_k)} .
+$$
+
+Zou et al. (2008) describe it in terms of the power spectrum; this page, like ALFF, uses amplitudes, and
+software packages differ, so state which.
+
+**ReHo.** For $K$ voxels (the voxel and its neighbours) with time series ranked $R_{j,t}$ within each
+voxel, $R_t = \sum_j R_{j,t}$ and $\bar R = K(n+1)/2$,
+
+$$
+W = \frac{12 \sum_t (R_t - \bar R)^2}{K^2 (n^3 - n)} ,
+$$
+
+which ranges from 0 (no agreement) to 1 (identical rankings). With $K = 27$ in 3D; the demo, with one
+slice, uses the 9 in-plane voxels.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="zang2007" title="ALFF in children with ADHD">
+
+#### The study
+
+Zang and colleagues introduced the amplitude of low-frequency (0.01 to 0.08 Hz) fluctuation as a marker of
+baseline brain function and applied it to resting-state fMRI of 13 boys with attention deficit
+hyperactivity disorder (ADHD), aged about 13, compared with age-matched controls.
+
+#### What they found
+
+The boys with ADHD had lower ALFF in the right inferior frontal cortex, the bilateral cerebellum and the
+vermis, and higher ALFF in the right anterior cingulate cortex, the left sensorimotor cortex and the
+bilateral brainstem. The authors suggested that altered spontaneous neuronal activity in these regions may
+be part of the pathophysiology of ADHD.
+
+#### Why it matters for this method
+
+The study established ALFF as a voxel-wise, seed-free index of regional spontaneous activity that can be
+compared between groups, and ALFF has since been used widely in clinical studies. Its small sample, and the
+absence at the time of the motion checks that later work showed to be necessary for local measures
+<Cite id="satterthwaite2012,yan2013" />, are reasons to read such early group differences with caution.
+
+</ClassicResult>
+
+The other two measures came from the same group: ReHo, which found higher regional homogeneity in the
+primary motor cortex during finger movement than at rest <Cite id="zang2004" />, and fALFF, introduced to
+suppress non-specific fluctuations in the cisterns <Cite id="zou2008" />.
+
+<Choosing>
+- **You want a seed-free, voxel-wise summary of resting activity** for a group comparison: ALFF and fALFF
+  (report both), or ReHo.
+- **Your regions of interest are near vessels or ventricles**: prefer fALFF, or check that ALFF effects are
+  not driven by vascular or CSF signal.
+- **You care about reliability**: ALFF was among the measures whose test–retest reliability motion
+  compromised least <Cite id="yan2013" />, and its high-amplitude regions are reliable across time
+  <Cite id="zuo2010" />; longer scans help (see [resting-state fMRI](../resting-state/)).
+- **You want to know which regions interact**: use [seed-based correlation](../seed-based/) or
+  [parcellations](../parcellations/) and a [connectivity estimator](../fc-estimators/) instead.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Band** | 0.01 to 0.08 Hz (or 0.01 to 0.1 Hz) | Sub-bands (slow-4, slow-5) have distinct spatial profiles <Cite id="zuo2010" />. |
+| **Temporal filtering** | Compute ALFF and fALFF on unfiltered (but detrended, denoised) data | Band-pass filtering first makes fALFF meaningless. |
+| **Spatial smoothing** | ReHo on unsmoothed data, then smooth the map; ALFF either way | Smoothing first inflates ReHo. |
+| **Neighbourhood (ReHo)** | 27 voxels | 7 or 19 voxels give different values; state which. |
+| **Standardization** | Divide by the brain mean, or z-score, per participant | Reduces motion and scanner effects <Cite id="yan2013" />, but removes global differences. |
+| **Motion** | Denoise, then add mean FD as a covariate | Residual motion effects remain after correction <Cite id="yan2013" />. |
+</Decisions>
+
+<Pitfalls>
+- **Reading high ALFF as high neural activity.** Vessels, CSF and motion raise it too.
+- **Comparing groups that differ in motion** without checking: motion changes ALFF, fALFF and ReHo
+  <Cite id="satterthwaite2012,yan2013" />.
+- **Band-pass filtering before computing fALFF**, which removes the denominator's high frequencies.
+- **Smoothing before ReHo**, which inflates it and blurs differences.
+- **Comparing raw (unstandardized) maps** across scanners or sessions, where the signal scale differs.
+- **Interpreting a change in ALFF or ReHo as a change in connectivity.** They describe local amplitude and
+  synchrony, not interactions between regions.
+</Pitfalls>
+
+<Reporting>
+Report the frequency band, whether the data were filtered, detrended or denoised before the measure, the
+amplitude or power definition of fALFF, the ReHo neighbourhood and when smoothing was applied, the
+standardization of the maps, the motion summary per group and whether it was a covariate, and the software
+and version.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from scipy.stats import rankdata
+from nilearn.interfaces.fmriprep import load_confounds
+from nilearn.maskers import NiftiMasker
+
+bold = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+tr, band = 2.0, (0.01, 0.08)
+
+# Denoise (24 motion terms, WM/CSF, cosine drifts) but do not band-pass filter: fALFF needs all frequencies
+conf, _ = load_confounds(bold, strategy=("motion", "wm_csf", "high_pass"), motion="full", wm_csf="basic")
+masker = NiftiMasker(mask_img=mask, standardize=None, t_r=tr).fit()
+raw = masker.transform(bold)
+Y = masker.transform(bold, confounds=conf)  # time x voxels, mean removed
+
+# ALFF and fALFF from the amplitude spectrum
+amp = np.abs(np.fft.rfft(Y, axis=0)) / len(Y)
+f = np.fft.rfftfreq(len(Y), tr)
+inband = (f >= band[0]) & (f <= band[1])
+alff = 2 * amp[inband].mean(0) / raw.mean(0) * 100  # % of the voxel mean
+falff = amp[inband].sum(0) / amp[f > 0].sum(0)
+malff = alff / alff.mean()  # standardized by the brain mean, as usual for group analysis
+
+
+def kendall_w(ts):
+    """Kendall's W of the columns of ts (time x K)."""
+    R = np.apply_along_axis(rankdata, 0, ts).sum(1)
+    n, K = ts.shape
+    return 12 * ((R - R.mean()) ** 2).sum() / (K ** 2 * (n ** 3 - n))
+
+
+# ReHo with 27-voxel neighbourhoods, on unsmoothed data
+vol = masker.inverse_transform(Y).get_fdata()  # x, y, z, time
+inside = masker.mask_img_.get_fdata() > 0
+reho = np.full(inside.shape, np.nan)
+for i, j, k in zip(*np.nonzero(inside)):
+    sl = (slice(max(i - 1, 0), i + 2), slice(max(j - 1, 0), j + 2), slice(max(k - 1, 0), k + 2))
+    nb = vol[sl][inside[sl]]  # K x time
+    if len(nb) == 27:
+        reho[i, j, k] = kendall_w(nb.T)
+
+print(f"ALFF {np.median(alff):.3f} %, mALFF {np.median(malff):.2f}, fALFF {np.median(falff):.2f}, "
+      f"ReHo {np.nanmedian(reho):.2f} ({np.isfinite(reho).sum()} voxels with a full neighbourhood)")
+malff_img = masker.inverse_transform(malff)  # a map for the group analysis (save with .to_filename)
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['zang2007', 'zou2008', 'zang2004', 'zuo2010', 'yan2013', 'satterthwaite2012', 'richardson2018']}
+  notes={{
+    zang2007: 'The classic result above: ALFF introduced and applied to children with ADHD.',
+    zou2008: 'fALFF: the low-frequency share of the spectrum, suppressing non-specific signal in the cisterns.',
+    zang2004: 'ReHo: Kendall’s W between a voxel and its neighbours.',
+    zuo2010: 'Amplitude of low-frequency fluctuations is higher in grey matter and reliable; sub-bands differ.',
+    yan2013: 'Motion affects voxel-wise resting measures; standardization and group-level covariates help.',
+    satterthwaite2012: 'Motion affects ALFF and fALFF as well as connectivity in youth.',
+    richardson2018: 'The ds000228 dataset used in the demo.',
+  }}
+/>
