@@ -1,0 +1,150 @@
+---
+description: Canonical HRF, derivative models and FIR side by side on responses with shifted latency or width - detection power, amplitude bias and variance, group statistics and latency estimates - and how to choose.
+status: draft
+updated: 2026-12-10
+---
+import HrfArenaDemo from '../../../components/demos/analysis/HrfArenaDemo.tsx';
+import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+
+<TLDR>
+The **canonical HRF** is the most powerful model when the response has the canonical shape, and the
+easiest to take to the group level, but it underestimates amplitudes when the latency or width differs.
+**Derivative models** absorb small shifts; their benefit depends on how the amplitude is summarized: the
+canonical β alone stays biased, while a combined amplitude <Cite id="calhoun2004" /> or an F test uses
+both columns. **FIR** makes no shape assumption and estimates latency, at the cost of many parameters,
+low detection power and peak-based amplitudes that are biased upwards even when there is no response.
+Every model trades bias against variance and interpretability, and none recovers amplitude, latency
+and width independently and without bias <Cite id="lindquist2009" />.
+</TLDR>
+
+## What differs
+
+<div class="compare-table">
+
+| | Canonical | + temporal derivative | + both derivatives | FIR |
+|---|---|---|---|---|
+| **Columns per condition** | 1 | 2 | 3 | 10–15 |
+| **Shape assumption** | fixed | small latency shifts | small latency and width changes | none |
+| **Power, canonical response** | highest | slightly lower (F test lower still) | lower | lowest |
+| **Amplitude with a shifted response** | biased down | biased down (β only) or less biased (combined) | less biased | unbiased in expectation per bin |
+| **Latency estimate** | none | from β ratio, small shifts | small shifts and widths | yes, at the bin resolution |
+| **Group-level summary** | β | β or combined amplitude | combined amplitude or F | a window average or peak (biased) |
+| **Typical use** | detection in standard designs | uncertain latency | uncertain latency and duration | response shape is the question |
+
+</div>
+
+## The arena
+
+<Demo title="Five ways to model the HRF" caption="Each card fits the same simulated participants with one model. With a canonical response, every model estimates the amplitude within about 6 % (the peak-based ones slightly high), and the canonical model detects the response in a single participant most often: 71 %, against 17 % for FIR. Shift the response by 2 s: the canonical estimate falls to about 70 %; the derivative model's canonical β recovers part of a late response but does worse for an early one, and the boosted amplitude overshoots late responses and undershoots early ones; the three-column model and FIR stay near the true amplitude. Increase the latency variability between participants: the canonical group t falls while the flexible models hold. Set the effect size to zero: the canonical and derivative βs average zero, but the peak of the fitted shape and the largest FIR bin are positive in every participant, and the group test is significant in every group without any response at all.">
+  <HrfArenaDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Bias against variance.** Flexible models remove the bias of a wrong shape but estimate more
+  parameters from the same data, so single-participant detection falls.
+- **Which summary goes to the group level.** A model is only as good as the number taken from it: the
+  canonical β of a derivative model inherits the canonical model's bias, and the peak of a noisy curve
+  is biased upwards.
+- **Early and late responses are not symmetric.** A first-order correction recovers late responses
+  better than early ones in this simulation; check the size of the shift you need to absorb.
+- **Variability between participants.** Increase it and the canonical model's group t falls, because
+  amplitude estimates now vary with each participant's latency.
+- **A high group t is not always good news.** The peak-based summaries have the highest group t
+  partly because they are biased upwards; the null setting shows how much of it is bias.
+
+## Beyond the model
+
+- **Real noise is autocorrelated and includes drift**, which this simulation omits; FIR and derivative
+  models are more sensitive to both because they have more columns that can absorb slow fluctuations.
+- **Event duration and nonlinearity.** Long or overlapping events change the response shape in ways
+  the derivatives do not represent; see [linearity](../../foundations/linearity/).
+- **Slice timing.** Without slice-timing correction, latency differs by up to one TR across slices; the
+  temporal derivative partly absorbs it (see [slice-timing correction](../../preprocessing/slice-timing/)).
+- **Constrained and fitted models** (FLOBS, inverse-logit, participant-specific HRFs) sit between the
+  canonical HRF and FIR and are not shown here.
+
+## What the literature says
+
+Comparing seven HRF models in simulations and data, Lindquist and colleagues found it surprisingly hard
+to recover true task-related changes in amplitude, latency and duration, with substantial differences
+between models in power and bias and in their tendency to attribute a change in one parameter, such as
+duration, to another, such as amplitude <Cite id="lindquist2009" />. Empirical HRFs varied more across
+participants than across regions; latency errors of 1 s biased amplitude estimates and the temporal
+derivative reduced but did not remove the errors <Cite id="handwerker2004" />. Testing a combination of
+the canonical and derivative βs, rather than the canonical β alone, removed latency-induced amplitude
+bias in simulations and increased group-level amplitudes in a 100-participant study, most where
+responses were delayed <Cite id="calhoun2004" />. In the central sulcus, response shapes varied
+substantially between participants and less between scans of the same participant <Cite id="aguirre1998" />.
+
+## Decision guide
+
+<Demo title="Which HRF model?" caption="A starting point; the choice should be made before seeing the results.">
+  <DecisionGuide
+    client:visible
+    start="q1"
+    nodes={{
+      q1: {
+        q: 'What is the question?',
+        options: [
+          { label: 'Is there a response? (detection, contrasts between conditions)', to: 'q2' },
+          { label: 'What does the response look like? (latency, duration, components)', to: 'r_fir' },
+          { label: 'Do two groups differ in amplitude?', to: 'r_groups' },
+        ],
+      },
+      q2: {
+        q: 'Could the latency or shape differ from the canonical HRF?',
+        options: [
+          { label: 'No: standard cortex, healthy adults, slice timing corrected', to: 'r_can' },
+          { label: 'Somewhat: long TR, no slice-timing correction, subcortical regions', to: 'r_td' },
+          { label: 'Yes, substantially, or events of uncertain duration', to: 'r_tdd' },
+        ],
+      },
+      r_can: {
+        result: 'Canonical HRF',
+        href: '../hrf-modeling/',
+        body: 'The most power per parameter and a single β per condition for the group analysis.',
+        caveats: ['Amplitudes are underestimated where the response is shifted.'],
+      },
+      r_td: {
+        result: 'Canonical + temporal derivative',
+        href: '../hrf-modeling/',
+        body: 'Absorbs shifts of about a second or two; take a combined amplitude or an F test to the group level.',
+        caveats: ['The canonical β alone stays biased for shifted responses.'],
+      },
+      r_tdd: {
+        result: 'Canonical + temporal and dispersion derivatives, or FIR',
+        href: '../hrf-modeling/',
+        body: 'More flexible shapes; summarize with an F test or a combined amplitude.',
+        caveats: ['Lower power per parameter.', 'Peak of the fitted shape is biased upwards.'],
+        alternatives: [{ label: 'FIR', href: '../hrf-modeling/', why: 'if the shape itself matters.' }],
+      },
+      r_fir: {
+        result: 'FIR (or a fitted HRF model)',
+        href: '../hrf-modeling/',
+        body: 'Estimate the response bin by bin with a jittered design; pre-specify the windows used for inference.',
+        caveats: ['Do not take the largest bin as the amplitude.', 'Needs many events and jitter.'],
+      },
+      r_groups: {
+        result: 'A flexible model or participant-specific HRFs',
+        href: '../roi-analysis/',
+        body: 'Groups can differ in haemodynamics (age, disease, medication); a fixed shape turns latency differences into amplitude differences.',
+        caveats: ['Report latency as well as amplitude.'],
+      },
+    }}
+  />
+</Demo>
+
+## Key references
+
+<References
+  ids={['lindquist2009', 'handwerker2004', 'calhoun2004', 'friston1998', 'aguirre1998', 'glover1999']}
+  notes={{
+    lindquist2009: 'Seven HRF models compared for power, bias and confusability of amplitude, latency and duration.',
+    handwerker2004: 'HRF variability across participants and regions, and its effect on GLM estimates.',
+    calhoun2004: 'Removing latency-induced amplitude bias with a combined derivative amplitude.',
+    friston1998: 'Basis functions, including derivatives, for event-related responses.',
+    aguirre1998: 'Variability of the HRF within and between participants.',
+    glover1999: 'Deconvolution and the Glover HRF.',
+  }}
+/>

@@ -1,0 +1,213 @@
+---
+description: Region-of-interest analysis - defining ROIs anatomically or functionally, avoiding circular selection, extracting signal and converting betas to percent signal change.
+status: draft
+updated: 2026-12-10
+---
+import RoiDemo from '../../../components/demos/analysis/RoiDemo.tsx';
+import RoiPscDemo from '../../../components/demos/analysis/RoiPscDemo.tsx';
+
+<TLDR>
+An **ROI analysis** averages the signal or the effect estimates over a predefined set of voxels and
+tests the average, instead of testing every voxel <Cite id="poldrack2007" />. It reduces the multiple
+comparisons problem to one test per region, increases sensitivity by averaging, and allows
+participant-specific regions defined by a [functional localizer](../../design-acquisition/localizers/).
+ROIs can be **anatomical** (atlas or individual anatomy) or **functional** (defined by an independent
+contrast). The cardinal rule is **independence**: an ROI selected with the same data and contrast that
+is then tested in it gives inflated, sometimes entirely spurious effects <Cite id="kriegeskorte2009,vul2009" />.
+Use a separate localizer run, a different contrast that is orthogonal to the test, or leave-one-out
+selection <Cite id="esterman2010" />, and report how the ROI was defined before looking at the results.
+</TLDR>
+
+## Intuition
+
+### Why use ROIs
+
+A voxelwise analysis tests hundreds of thousands of voxels and corrects for all of them; an ROI analysis
+tests a handful of regions chosen in advance. When the hypothesis is about a specific region, such as
+the fusiform face area or the amygdala, the ROI test is far more sensitive, and averaging over voxels
+reduces noise. Functional ROIs defined in each participant follow individual anatomy, which group
+templates blur <Cite id="saxe2006,fedorenko2010" />.
+
+### Three ways to define an ROI
+
+- **Anatomical**: from an atlas in template space or from each participant's own segmentation or
+  parcellation. Independent of the functional data, but an anatomical region may contain only a small
+  responsive part, which dilutes the average <Cite id="poldrack2007" />.
+- **Functional, independent**: from a localizer run or a contrast orthogonal to the one tested (for
+  example faces > objects to define the FFA, then a test of famous versus unfamiliar faces in it)
+  <Cite id="saxe2006" />.
+- **Functional, from the same data**: selecting voxels where the effect of interest is strongest and
+  then measuring that effect there. This is **circular**: the selection favours voxels whose noise happens
+  to be positive, so the measured effect is biased upwards, even with no true effect
+  <Cite id="kriegeskorte2009,vul2009" />.
+
+<Demo title="Circular and independent ROIs" caption="A region of 200 voxels, 40 of which carry an effect, analysed in 200 simulated studies. The anatomical ROI is unbiased for the region but diluted: its mean is a fifth of the effect, and only about a quarter of studies detect it. The circular ROI, the 20 voxels with the highest t in the same data, reports 0.54 for a true effect of 0.3, and is significant in every study. Set the true effect to zero: the circular ROI still reports about 0.4 and is significant in every study, while the anatomical ROI and the independent localizer are significant in about 5 % of studies, as they should be. Leave-one-participant-out is unbiased but, in this simulation, its test is somewhat liberal (about 10 % of null studies significant with 20 voxels), because the left-out estimates are not fully independent. Larger functional ROIs reduce the circular bias but do not remove it.">
+  <RoiDemo client:visible />
+</Demo>
+
+### Extracting and scaling the signal
+
+The ROI value is usually the mean β (or contrast) over the ROI's voxels, per participant, then tested
+across participants. Alternatives are the first principal component, the median, or a time course for
+event-related averaging. To report effects in **percent signal change (PSC)**, the β must be scaled by
+the height of the regressor it multiplies, which depends on the HRF normalization of the software, on
+the event duration, and on the event spacing. Dividing the β by the baseline gives a number in the
+regressor's units, not the size of the response.
+
+<Demo title="Percent signal change depends on the scaling" caption="The same noise-free signal and the same fitted β, converted to percent in three ways. With 1-s events, β divided by the baseline says 1 %, while the response to one event is 0.33 %, three times smaller; with 20-s blocks it says 1 % while the block response peaks at 1.5 %. Multiplying by the peak of the whole regressor is right for isolated events but too large when responses overlap (0.41 % with an event every 4 s). Multiplying by the peak of the regressor for a single isolated event gives the response to one event in every case.">
+  <RoiPscDemo client:visible />
+</Demo>
+
+<TheMath>
+**ROI estimate.** For participant $j$ and ROI voxels $V$, the ROI effect is
+$\bar b_j = |V|^{-1} \sum_{v \in V} \hat\beta_{jv}$, tested with a one-sample $t$ across participants.
+
+**Selection bias.** If voxels are selected because $\hat\beta_v = \beta_v + \varepsilon_v$ exceeds a
+threshold $u$ in the same data, then
+
+$$
+\mathbb{E}[\hat\beta_v \mid \hat\beta_v > u] = \beta_v + \mathbb{E}[\varepsilon_v \mid \beta_v + \varepsilon_v > u] > \beta_v ,
+$$
+
+and the bias is largest for weak true effects and strict thresholds. With independent data
+$\hat\beta'_v = \beta_v + \varepsilon'_v$, the noise of the test is independent of the selection, so
+$\mathbb{E}[\hat\beta'_v \mid \hat\beta_v > u] = \mathbb{E}[\beta_v \mid \hat\beta_v > u]$: unbiased for the voxels selected.
+
+**Percent signal change.** For a regressor $x$ and the baseline $b_0$ (the β of the constant), the
+response to a single isolated event is
+
+$$
+\mathrm{PSC} = 100 \cdot \frac{\hat\beta\, h_\text{iso}}{b_0}, \qquad h_\text{iso} = \max_t\, x_\text{iso}(t) ,
+$$
+
+where $x_\text{iso}$ is the regressor for one event of the same duration, built the same way.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="vul2009" title="Puzzlingly high correlations">
+
+#### The study
+
+Vul and colleagues noticed that high-profile fMRI studies of emotion, personality and social cognition
+often reported very high correlations (for example above 0.8) between brain activation and personality
+measures, higher than the limited reliability of both kinds of measure should allow. They surveyed the
+authors of 55 such articles about how the correlations had been computed.
+
+#### What they found
+
+More than half acknowledged computing a separate correlation for each voxel and reporting the mean of
+only the voxels that exceeded a threshold. This non-independent analysis inflates correlations while
+yielding reassuring-looking scatterplots, and it produced the vast majority of the implausibly high
+correlations in the sample. In some cases, the authors argued, other analysis problems had probably
+created entirely spurious correlations.
+
+#### Why it matters for this method
+
+Together with a broader analysis of circular analysis in systems neuroscience
+<Cite id="kriegeskorte2009" />, the paper made the independence of selection and test a standard
+requirement for ROI analyses, and established remedies: independent localizers, split data,
+cross-validation and leave-one-participant-out selection <Cite id="esterman2010" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Anatomical ROIs** for structures with clear boundaries (amygdala, hippocampus, striatum) and when no
+  localizer is available; prefer individual segmentations to atlases in template space.
+- **Functional ROIs from a localizer** for functionally defined regions (FFA, PPA, language network),
+  defined in each participant <Cite id="saxe2006,fedorenko2010" />.
+- **Orthogonal contrasts** within the same data: select with the main effect, test an interaction
+  orthogonal to it, after checking that the two are independent for the design.
+- **Leave-one-participant-out or split-half** when no independent localizer exists
+  <Cite id="esterman2010" />.
+- **Whole-brain analysis** alongside, to show what the ROI analysis misses.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Definition** | Independent localizer or anatomy, specified before analysis | Localizers cost scan time; atlases blur individual anatomy. |
+| **Functional ROI size** | Fixed number of top voxels or a sphere around the localizer peak | Thresholded ROIs vary in size across participants. |
+| **Summary** | Mean β over voxels | The peak voxel is noisier and biased if selected on the same data. |
+| **Smoothing** | None or light (ROI averaging already reduces noise) | Smoothing mixes in signal from outside the ROI. |
+| **Units** | PSC scaled by an isolated-event regressor | Software defaults differ; report the scaling. |
+</Decisions>
+
+<Pitfalls>
+- **Circular selection** (the same data and contrast for selection and test), including selecting by a
+  correlation with behaviour and reporting that correlation (see [circularity](../../statistics/circularity/)).
+- **Non-orthogonal "independent" contrasts**, such as selecting with A > baseline and testing A > B,
+  which are correlated when B is weaker than A.
+- **Peak-voxel effect sizes** from a whole-brain map, which are inflated by selection.
+- **Unreported ROI flexibility**: trying several ROI definitions and reporting the one that works.
+- **Dividing β by the baseline and calling it percent signal change**, which depends on the regressor's
+  scaling and differs between software packages.
+- **ROIs defined in template space for small, variable regions**, where atlas boundaries miss
+  individual anatomy.
+</Pitfalls>
+
+<Reporting>
+Report how each ROI was defined (atlas and version, localizer contrast and threshold, sphere radius or
+number of voxels, space), whether it was defined before analysis, how independence of selection and test
+was ensured, how the signal was summarized, how betas were converted to percent signal change, and the
+whole-brain results for comparison <Cite id="poldrack2008" />.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import FirstLevelModel, compute_regressor
+from nilearn.maskers import NiftiSpheresMasker
+
+bold = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+events = pd.read_csv("sub-01_task-faces_run-1_events.tsv", sep="\t")
+tr, n_scans = 2.0, 150
+
+glm = FirstLevelModel(t_r=tr, mask_img=mask, hrf_model="glover", high_pass=1 / 128, signal_scaling=False)
+glm.fit(bold, events=events)
+
+# ROI defined independently (here a sphere at an example coordinate; in practice, from a localizer run)
+roi = NiftiSpheresMasker([(20, -20, 0)], radius=8, mask_img=mask)
+beta = roi.fit_transform(glm.compute_contrast("faces", output_type="effect_size")).item()
+baseline = roi.fit_transform(glm.compute_contrast("constant", output_type="effect_size")).item()
+
+# Percent signal change: scale the beta by the peak of the regressor for one isolated event
+duration = events.loc[events.trial_type == "faces", "duration"].iloc[0]
+frame_times = np.arange(n_scans) * tr
+iso, _ = compute_regressor(np.array([[10.0], [duration], [1.0]]), "glover", frame_times)
+psc = 100 * beta * iso.max() / baseline
+print(f"beta {beta:.2f}, baseline {baseline:.1f}, PSC for one {duration:.0f}-s block: {psc:.2f} %")
+
+# Leave one participant out (with per-participant effect maps as arrays: participants x voxels)
+rng = np.random.default_rng(0)
+effects = rng.normal(0, 1, (16, 200)); effects[:, :40] += 0.3
+loso = []
+for s in range(len(effects)):
+    others = np.delete(effects, s, axis=0)
+    t = others.mean(0) / (others.std(0, ddof=1) / np.sqrt(len(others)))
+    selected = np.argsort(t)[-20:]               # top 20 voxels, chosen without participant s
+    loso.append(effects[s, selected].mean())     # measured in participant s only
+print("LOSO ROI effect:", np.mean(loso).round(3))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['poldrack2007', 'kriegeskorte2009', 'vul2009', 'esterman2010', 'saxe2006', 'fedorenko2010', 'poldrack2008']}
+  notes={{
+    poldrack2007: 'Three approaches to ROI analysis, with their strengths and assumptions.',
+    kriegeskorte2009: 'Circular analysis ("double dipping") across systems neuroscience.',
+    vul2009: 'The classic result above: inflated brain–behaviour correlations from non-independent selection.',
+    esterman2010: 'Leave-one-participant-out selection to avoid non-independence.',
+    saxe2006: 'The case for functional localizers.',
+    fedorenko2010: 'Participant-specific functional ROIs for language.',
+    poldrack2008: 'Guidelines for reporting an fMRI study, including ROI definitions.',
+  }}
+/>

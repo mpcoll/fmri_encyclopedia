@@ -1,0 +1,220 @@
+---
+description: How the GLM models the shape of the haemodynamic response - the canonical HRF, temporal and dispersion derivatives, finite impulse response (FIR) and other basis sets - and what each costs and gains when the true response differs from the assumed one.
+status: draft
+updated: 2026-12-10
+---
+import HrfModelingDemo from '../../../components/demos/analysis/HrfModelingDemo.tsx';
+
+<TLDR>
+A GLM regressor is the stimulus timing convolved with an assumed **haemodynamic response function
+(HRF)**. The **canonical HRF** fixes the response shape and estimates one amplitude per condition,
+which is efficient when the assumption holds. Real responses differ in latency and width between
+participants and regions by a second or more <Cite id="handwerker2004,aguirre1998" />. **Basis sets**
+relax the assumption: the canonical HRF plus its **temporal derivative** absorbs small latency shifts
+and adding the **dispersion derivative** absorbs width changes <Cite id="friston1998" />. A **finite
+impulse response (FIR)** model estimates the response at each time bin with no assumed shape
+<Cite id="glover1999" />. Flexibility buys robustness and shape estimates at the cost of more parameters,
+lower power per parameter and a harder group-level summary <Cite id="lindquist2009" />.
+</TLDR>
+
+## Intuition
+
+### One shape, one number
+
+The [design matrix](../design-matrix/) turns each condition into a predicted time course: event onsets
+and durations, convolved with the HRF. With a fixed canonical shape, the GLM estimates one β per
+condition, the scaling of that shape. Every parameter counts towards the test, and the β passes
+straight to the group analysis. The price is **mismodelling**: if the voxel's response peaks at 7 s
+instead of 5 s, the canonical regressor fits it only partly, the β underestimates the amplitude, and
+the unfitted part stays in the residuals and inflates the error.
+
+### Bending the shape with derivatives
+
+A response shifted by a small amount $\delta$ is approximately the canonical HRF minus $\delta$ times
+its derivative (a first-order Taylor expansion). Adding the **temporal derivative** as a second column
+lets the GLM fit shifts of about ±1–2 s; the **dispersion derivative**, the change of the HRF with its
+width, does the same for responses that are wider or narrower <Cite id="friston1998" />. The response
+is now described by two or three βs: the canonical β alone underestimates shifted responses, so
+either test the columns jointly with an F test, or combine them into one amplitude
+<Cite id="calhoun2004" />.
+
+### No shape at all: FIR
+
+An FIR model has one column per time bin after the event (for example 12 bins of 2 s), each an
+indicator of "this scan falls *k* bins after an onset". The βs trace the average response of the
+condition, of any shape, like selective averaging but valid for overlapping events
+<Cite id="dale1997,glover1999" />. It needs enough events and jitter for the bins to be separable (see
+[design efficiency](../../design-acquisition/design-efficiency/)), and its noisy bin estimates make
+peak-based amplitudes biased upwards.
+
+<Demo title="Fitting a delayed response with four models" caption="The true response (dashed) is delayed by 1.5 s. The canonical HRF fits it at its fixed latency, underestimates its amplitude (80 %) and leaves a third of the signal in the residuals; adding the temporal derivative moves the fitted peak and recovers most of the amplitude; FIR traces the shape every 2 s. Move the latency to ±3 s: the temporal derivative alone falls behind, because a first-order correction only works for small shifts, while the three-column model still recovers most of the amplitude and FIR follows the shape. Widen the response: the dispersion derivative helps, but no model with a fixed shape captures all of a much wider response. Switch to one noisy run: every estimate moves, and the FIR bins scatter around the true curve.">
+  <HrfModelingDemo client:visible />
+</Demo>
+
+### Other basis sets
+
+- **Informed basis sets** constrain the shape to plausible HRFs, for example FLOBS in FSL, which
+  derives a few basis functions from a large set of physiologically plausible responses.
+- **Fitted HRF models** estimate latency, width and amplitude directly with nonlinear functions such
+  as the inverse-logit model, which separates these parameters better than derivative bases
+  <Cite id="lindquist2009" />.
+- **Data-driven HRFs**, for example libraries of empirical shapes used to choose the best HRF for
+  each voxel before single-trial estimation (see [single-trial estimates](../single-trial/)).
+
+<TheMath>
+**Convolution model.** For event onsets $t_i$ (stick functions $s(t)$), a regressor is
+
+$$
+x(t) = (s * h)(t) = \sum_i h(t - t_i) ,
+$$
+
+with $h$ the HRF. Nilearn and SPM use a difference of two gamma densities with a peak near 5–6 s.
+
+**Derivative basis.** A Taylor expansion of a response shifted by $\delta$ and scaled by $\beta$ gives
+
+$$
+\beta\, h(t - \delta) \approx \beta\, h(t) - \beta \delta\, h'(t) ,
+$$
+
+so with columns $h$ and $h'$ the fitted coefficients are $\beta_1 \approx \beta$ and $\beta_2 \approx
+-\beta\delta$. The latency can be estimated from the ratio $\beta_2 / \beta_1$, and an amplitude that is
+less sensitive to the shift is $\operatorname{sign}(\beta_1) \sqrt{\beta_1^2 + \beta_2^2}$, with the
+regressors normalized <Cite id="calhoun2004" />.
+
+**FIR.** With bins of width $\Delta$, column $k$ is $x_k(t) = \sum_i \mathbf{1}[\, t_i + k\Delta \le t < t_i
++ (k+1)\Delta \,]$, and $\hat\beta_k$ estimates the mean response $k\Delta$ after onset. Testing "any
+response" is an F test on all $K$ bins:
+
+$$
+F = \frac{\hat{\boldsymbol\beta}^\top \big[ \mathbf{C}(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{C}^\top \big]^{-1} \hat{\boldsymbol\beta}}{K\, \hat\sigma^2} \sim F(K,\, n - p) .
+$$
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="handwerker2004" title="The HRF varies more between people than between regions">
+
+#### The study
+
+Handwerker, Ollinger and D'Esposito estimated HRFs empirically in primary motor and visual cortex
+and in the frontal and supplementary eye fields of 20 participants. They then simulated rapid and
+widely spaced event-related designs, analysed with the canonical HRF, an empirically derived HRF, and
+the canonical HRF with its temporal derivative, to see how HRF variability affects GLM results.
+
+#### What they found
+
+The HRF varied more across participants than across regions, and the time to peak was correlated
+between several pairs of regions within a participant. Small HRF mismatches did not cause false
+negatives, but larger ones within the observed range, such as a 2.5-s error in time to onset, did.
+Errors in time to onset as small as 1 s already biased the parameter estimates, and therefore
+random-effects analyses across participants. Including the temporal derivative or decreasing the
+sampling rate improved results but did not remove the errors caused by HRF misestimates.
+
+#### Why it matters for this method
+
+The canonical HRF is an assumption that holds only approximately. Its failures show up less as missed
+activations within a participant than as biased amplitudes, which are what the group analysis
+compares. This motivates derivatives, flexible bases and participant-specific HRFs.
+
+</ClassicResult>
+
+<Choosing>
+- **Canonical HRF**: the default for detecting activation in well-characterized cortex with standard
+  designs; the most power per parameter and the simplest group analysis.
+- **Add the temporal derivative** when latencies may differ (slice timing not corrected, long TR,
+  regions or populations with different haemodynamics, such as older adults or patients); test
+  amplitudes with a combined estimate or an F test, not the canonical β alone.
+- **Add the dispersion derivative** when response widths may differ, for example with events of
+  uncertain duration.
+- **FIR** when the response shape is the question (latency, duration, early versus late components),
+  with enough events, jitter and a planned summary for the group analysis.
+- **Participant-specific HRF** from a separate localizer when amplitudes in a region are compared
+  between groups with different haemodynamics.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Basis set** | Canonical HRF (Nilearn `hrf_model="spm"` or `"glover"`) | Fewer parameters; biased if the shape differs. |
+| **Derivatives** | `"spm + derivative"` when latency may vary | One more column per condition; the canonical β alone stays biased. |
+| **FIR length and bins** | 20–24 s in bins of one TR | Longer windows and finer bins cost parameters and power. |
+| **Group-level summary** | Canonical β, derivative-boosted amplitude, or a pre-specified FIR window | Peak-based summaries of noisy estimates are biased upwards. |
+| **Inference** | t test for one column; F test for basis sets | F tests are two-sided and do not give a signed effect. |
+</Decisions>
+
+<Pitfalls>
+- **Testing only the canonical β of a derivative model.** It is no less biased than the canonical
+  model alone for shifted responses; use an F test or a combined amplitude.
+- **Taking the peak of FIR estimates as the amplitude.** The maximum of noisy bins is biased upwards
+  even with no response at all; pre-specify a window and average it.
+- **Comparing amplitudes between groups with different HRFs** (ageing, vascular disease, medication)
+  with the canonical HRF, which turns latency differences into amplitude differences.
+- **Interpreting latency differences as neural timing.** HRF latency varies across regions for
+  vascular reasons; compare latencies within a region across conditions.
+- **FIR with an unjittered, fixed-interval design**, where the bins are confounded with each other and
+  the estimates are unstable.
+</Pitfalls>
+
+<Reporting>
+Report the HRF model (canonical shape and software, with or without derivatives), the FIR window and
+bin width if used, how amplitudes were summarized for the group analysis (canonical β, combined
+amplitude, F test, FIR window), and whether slice-timing correction was applied, which interacts with
+latency modelling.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import FirstLevelModel
+
+bold = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+events = pd.read_csv("sub-01_task-faces_run-1_events.tsv", sep="\t")
+
+# Same data, three HRF models
+models = {
+    "canonical": dict(hrf_model="spm"),
+    "with derivatives": dict(hrf_model="spm + derivative + dispersion"),
+    "FIR, 12 bins": dict(hrf_model="fir", fir_delays=list(range(12))),
+}
+fits = {}
+for name, kw in models.items():
+    glm = FirstLevelModel(t_r=2.0, mask_img=mask, smoothing_fwhm=None, high_pass=1 / 128, **kw)
+    glm.fit(bold, events=events)
+    fits[name] = glm
+    print(name, "->", glm.design_matrices_[0].shape[1], "columns")
+
+# Canonical: one t contrast. Basis sets: an F contrast on all columns of the condition.
+z_can = fits["canonical"].compute_contrast("faces", stat_type="t", output_type="z_score")
+dm = fits["with derivatives"].design_matrices_[0]
+F = np.array([[1.0 if c == col else 0.0 for c in dm.columns] for col in ["faces", "faces_derivative", "faces_dispersion"]])
+z_der = fits["with derivatives"].compute_contrast(F, stat_type="F", output_type="z_score")
+
+# FIR: the estimated time course of the faces response in the most responsive voxel
+dm_fir = fits["FIR, 12 bins"].design_matrices_[0]
+cols = [c for c in dm_fir.columns if c.startswith("faces_delay_")]
+betas = [fits["FIR, 12 bins"].compute_contrast(c, output_type="effect_size") for c in cols]
+peak = np.unravel_index(np.argmax(z_can.get_fdata()), z_can.shape)
+print("FIR estimate (every 2 s):", np.round([b.get_fdata()[peak] for b in betas], 2))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['friston1998', 'handwerker2004', 'aguirre1998', 'glover1999', 'calhoun2004', 'lindquist2009', 'dale1997']}
+  notes={{
+    friston1998: 'Event-related responses modelled with basis functions, including temporal derivatives.',
+    handwerker2004: 'The classic result above: HRF variability and its effect on GLM results.',
+    aguirre1998: 'Variability of the HRF across participants and sessions.',
+    glover1999: 'The Glover HRF and deconvolution of event-related responses.',
+    calhoun2004: 'Combining canonical and derivative betas into one amplitude.',
+    lindquist2009: 'Systematic comparison of HRF models for amplitude, latency and duration.',
+    dale1997: 'Selective averaging of rapidly presented trials, the idea behind FIR.',
+  }}
+/>

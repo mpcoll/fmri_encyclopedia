@@ -1,0 +1,200 @@
+---
+description: fMRI adaptation (repetition suppression) as a tool to probe what neural populations within a voxel represent - the logic, designs and analysis, and why inferring neuronal selectivity from adaptation requires care.
+status: draft
+updated: 2026-12-10
+---
+import AdaptationDemo from '../../../components/demos/analysis/AdaptationDemo.tsx';
+
+<TLDR>
+The BOLD response to a stimulus is reduced when it, or something similar, is repeated: **repetition
+suppression** or **fMRI adaptation (fMR-A)**. If a region's response recovers when a stimulus property
+changes, the neurons are assumed to be sensitive to that property; if it stays adapted, they are
+assumed to be invariant to it <Cite id="grillspector2001" />. This lets fMRI probe selectivity below the
+resolution of a voxel, for example the viewpoint invariance of object representations
+<Cite id="grillspector1999" />. The inference rests on assumptions about how neurons adapt that are not
+always true: adaptation can be more selective than the neurons' responses <Cite id="sawamura2006" />, it
+can arise upstream, and it is modulated by expectation <Cite id="summerfield2008" />. Treat adaptation as
+evidence about representations, not a direct measure of tuning <Cite id="krekelberg2006" />.
+</TLDR>
+
+## Intuition
+
+### Tagging a population within a voxel
+
+A voxel contains hundreds of thousands of neurons. If half prefer faces seen from the left and half
+from the right, the voxel responds equally to both, and a standard contrast cannot tell whether the
+region distinguishes viewpoints. Adaptation sidesteps this: show a face, then the same face from the
+same or a different viewpoint. If the neurons that respond to the second view are the ones adapted by
+the first, the response stays low; if different neurons respond, it recovers
+<Cite id="grillspector2001" />. Recovery from adaptation is read as the region telling the two stimuli
+apart.
+
+### Designs
+
+- **Blocked adaptation**: blocks of the same stimulus repeated versus blocks of different stimuli, the
+  original fMR-A design <Cite id="grillspector1999" />.
+- **Event-related pairs**: pairs of stimuli (S1–S2) that are identical, differ along the dimension of
+  interest, or differ completely, with the S2 response compared across pair types; the interval between
+  S1 and S2 is short, and pairs are separated by jittered gaps.
+- **Continuous carry-over designs**: long, counterbalanced sequences in which every stimulus follows
+  every other equally often, so the response to each stimulus can be modelled as a function of its
+  dissimilarity to the previous one.
+
+<Demo title="What release from adaptation says about tuning" caption="A voxel of neurons tuned to one feature, adapted by S1 and tested with S2. Under fatigue, each neuron adapts in proportion to its response to S1: the voxel recovers gradually, with half release at about 50° for neurons whose tuning falls to half at 35°, so the recovery curve is wider than the tuning of single neurons (by about √2). Switch to stimulus-specific adaptation, in which adaptation also requires S2 to resemble S1, as macaque recordings suggest: half release falls to about 17°, narrower than the tuning. The same neurons give recovery curves differing threefold in width, so the width of the release cannot be read as the width of neuronal tuning. Add invariant neurons: the response to a very different S2 recovers only to 70 % under fatigue, a partial recovery that could equally come from partly invariant neurons. The adaptation strength changes the depth of suppression, not the width of the release.">
+  <AdaptationDemo client:visible />
+</Demo>
+
+### What can go wrong with the inference
+
+- **Adaptation selectivity is not response selectivity.** In macaque inferior temporal cortex, two
+  different images that drove a neuron equally adapted it less than a repeated image, and images that
+  did not drive a neuron did not adapt it: adaptation was more stimulus-specific than the neurons'
+  responses <Cite id="sawamura2006" />. Release from adaptation can then reflect a stimulus change that
+  the neurons' firing does not distinguish.
+- **Inherited adaptation.** Suppression can arise in earlier areas and be passed on, so it shows where
+  information about the change is present, not necessarily where it is computed
+  <Cite id="krekelberg2006" />.
+- **Several mechanisms.** Fatigue, sharpening of the population response and facilitation of
+  processing predict different patterns, and the BOLD signal does not distinguish them directly
+  <Cite id="grillspector2006" />.
+- **Expectation and attention.** Repetition suppression was smaller when repetitions were improbable,
+  suggesting that part of it reflects fulfilled perceptual expectations rather than local adaptation
+  <Cite id="summerfield2008" />; repeated stimuli are also less surprising and may draw less attention.
+
+<TheMath>
+**A population model.** Let neuron $i$ have tuning $f_i(\theta)$ and adapt with gain $g_i$. The voxel's
+response to S2 at feature value $\theta_2$, after S1 at $\theta_1$, is proportional to
+
+$$
+R(\theta_2 \mid \theta_1) = \sum_i g_i(\theta_1, \theta_2)\, f_i(\theta_2) .
+$$
+
+**Fatigue** sets $g_i = 1 - k\, f_i(\theta_1)$. With Gaussian tuning of width $\sigma$ and preferences
+spread evenly, the suppressed part is proportional to $\sum_i f_i(\theta_1) f_i(\theta_2) \propto
+\exp\!\big(-\Delta^2 / 4\sigma^2\big)$, a Gaussian of width $\sqrt{2}\,\sigma$ in $\Delta = \theta_2 - \theta_1$:
+release from adaptation is broader than single-neuron tuning.
+
+**Stimulus-specific adaptation** adds a dependence on the stimuli themselves, for example
+$g_i = 1 - k\, f_i(\theta_1)\, s(\Delta)$ with a similarity function $s$; release is then governed by $s$ as
+well as by the tuning.
+
+**Analysis.** Each pair type (repeat, change along the dimension, different) is a condition in the GLM;
+the adaptation effect is a contrast such as $\beta_\text{different} - \beta_\text{repeat}$, and release is
+$(\beta_\text{change} - \beta_\text{repeat}) / (\beta_\text{different} - \beta_\text{repeat})$, usually in a
+region of interest.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="grillspector1999" title="Viewpoint and size invariance in the lateral occipital complex">
+
+#### The study
+
+Grill-Spector and colleagues used fMR adaptation, the reduction of the fMRI signal with repeated
+presentation of identical images, to study the invariance of object-selective cortex, the lateral
+occipital complex (LOC). They first varied how often identical images were repeated, then presented the
+same object under different viewing conditions: changes of size, position, illumination and viewpoint.
+
+#### What they found
+
+The LOC signal fell monotonically as repetition frequency increased. Adaptation persisted across changes
+in size and position (more invariance) but less across changes in illumination and viewpoint. The
+effect revealed two putative subdivisions: a caudal-dorsal part (LO), which recovered substantially from
+adaptation under all transformations, and a posterior fusiform part (PF/LOa), which adapted more
+strongly.
+
+#### Why it matters for this method
+
+The study introduced fMR-A as a way to measure properties of neuronal populations below the voxel scale,
+and a decade of adaptation studies of faces, objects, numbers and actions followed its logic
+<Cite id="grillspector2001" />. Later single-cell work tested its assumptions and found that they do not
+always hold <Cite id="sawamura2006,krekelberg2006" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Use adaptation** to ask whether a region distinguishes stimuli that it responds to equally, when
+  multivariate decoding is not possible or as converging evidence (see [decoding](../decoding/) and
+  [RSA](../rsa/)).
+- **Prefer event-related or carry-over designs**, which control order and expectation better than
+  blocks.
+- **Control expectation**: keep the probability of a repetition constant across conditions, or
+  manipulate it explicitly.
+- **Include a full-release condition** (completely different stimuli) to scale partial recovery, and a
+  behavioural task orthogonal to the dimension of interest.
+- **Interpret conservatively**: adaptation shows that information about the change reaches the region,
+  not the tuning of its neurons.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Design** | Event-related pairs or continuous carry-over | Blocks give larger effects but confound adaptation with expectation and attention. |
+| **S1–S2 interval** | Short (hundreds of ms) with jittered gaps between pairs | Longer intervals reduce adaptation; short gaps make pairs inseparable. |
+| **Analysis** | One regressor per pair type; ROI defined independently | Voxelwise maps of adaptation are noisy. |
+| **Release measure** | Scaled between repeat and full-change conditions | Unscaled differences mix release with overall responsiveness. |
+| **Task** | Orthogonal to the adapted dimension | A task on the dimension itself changes attention between conditions. |
+</Decisions>
+
+<Pitfalls>
+- **Reading release from adaptation as neuronal tuning width.** The mapping depends on the adaptation
+  mechanism, which is unknown.
+- **Confounding repetition with expectation** by making repetitions more frequent in some conditions.
+- **Attention differences** between repeated and novel stimuli, which can mimic or mask adaptation.
+- **Selecting the ROI with the adaptation contrast itself** and then reporting adaptation in it (see
+  [ROI analysis](../roi-analysis/)).
+- **Assuming suppression is computed locally** rather than inherited from earlier areas.
+</Pitfalls>
+
+<Reporting>
+Report the design (blocked, event-related or carry-over), the stimuli and the dimension changed, the
+S1–S2 interval and the timing between pairs, the probability of repetitions, the task, how the ROI was
+defined, the contrasts and release measure, and which adaptation mechanism the interpretation assumes.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import FirstLevelModel
+from nilearn.maskers import NiftiSpheresMasker
+
+# Event-related adaptation pairs: same image, same identity from a new viewpoint, or a different identity.
+rng = np.random.default_rng(1)
+pair_types = rng.permutation(np.repeat(["repeat", "new_view", "different"], 8))
+onsets = 6 + np.cumsum(rng.choice([8, 10, 12], size=len(pair_types)))
+onsets = onsets[onsets < 260]
+events = pd.DataFrame({"onset": onsets, "duration": 1.0, "trial_type": pair_types[: len(onsets)]})
+
+bold = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+glm = FirstLevelModel(t_r=2.0, mask_img=mask, hrf_model="spm", high_pass=1 / 128)
+glm.fit(bold, events=events)
+
+# Adaptation effect (different > repeat) and release for viewpoint changes, in an ROI defined elsewhere
+# (here a sphere at an example coordinate; in practice, from an independent localizer).
+roi = NiftiSpheresMasker([(20, -20, 0)], radius=8, mask_img=mask)
+beta = {c: roi.fit_transform(glm.compute_contrast(c, output_type="effect_size")).item()
+        for c in ["repeat", "new_view", "different"]}
+release = (beta["new_view"] - beta["repeat"]) / (beta["different"] - beta["repeat"])
+print({k: round(v, 3) for k, v in beta.items()}, "release:", round(release, 2))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['grillspector1999', 'grillspector2001', 'grillspector2006', 'krekelberg2006', 'sawamura2006', 'summerfield2008']}
+  notes={{
+    grillspector1999: 'The classic result above: invariance of the lateral occipital complex measured with fMR adaptation.',
+    grillspector2001: 'The fMR-A paradigm and its logic.',
+    grillspector2006: 'Three neural models of repetition effects: fatigue, sharpening and facilitation.',
+    krekelberg2006: 'A comparison of single-cell and fMRI adaptation, and the care its interpretation requires.',
+    sawamura2006: 'Single-neuron adaptation is more selective than single-neuron responses.',
+    summerfield2008: 'Repetition suppression depends on whether repetitions are expected.',
+  }}
+/>

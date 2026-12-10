@@ -1,0 +1,221 @@
+---
+description: Model-based fMRI - using the trial-by-trial variables of a computational model, such as reward prediction errors, as GLM regressors - how to build the regressors, fit the model parameters, and avoid mistaking correlated variables for the computation.
+status: draft
+updated: 2026-12-10
+---
+import ModelBasedDemo from '../../../components/demos/analysis/ModelBasedDemo.tsx';
+
+<TLDR>
+In **model-based fMRI**, a computational model of the task, such as a reinforcement-learning model,
+is fitted to behaviour, and its hidden trial-by-trial variables, such as expected value or **reward
+prediction error**, become [parametric modulators](../parametric-modulation/) in the GLM
+<Cite id="odoherty2007" />. Regions whose activity tracks a variable are taken to implement or
+represent that computation <Cite id="odoherty2003" />. The approach is powerful but needs care: model
+variables are often strongly correlated with simpler quantities (a prediction error with the reward
+itself), the fMRI fit is often insensitive to the model's parameters, and a significant regressor does
+not show that the region computes the variable. Fit and validate the model on behaviour first, then
+test what distinguishes the model from its alternatives <Cite id="wilson2019" />.
+</TLDR>
+
+## Intuition
+
+### From a model to a regressor
+
+A learning model turns the sequence of stimuli, choices and outcomes into hidden variables. In the
+**Rescorla–Wagner** model, the value $V$ of a cue is updated after each outcome $r$ by a fraction
+$\alpha$, the learning rate, of the **prediction error** $\delta = r - V$. Each trial now has a number
+for $V$ at the cue and for $\delta$ at the outcome. In the GLM, these numbers modulate the height of
+the event regressor at those times, after mean-centring, alongside the unmodulated event regressors
+(see [parametric modulation](../parametric-modulation/)). A region whose activity follows $\delta$
+trial by trial has a positive effect of the modulator.
+
+### Where do the parameters come from?
+
+The model's free parameters, such as the learning rate and, for choices, the softmax inverse
+temperature, are usually fitted to each participant's behaviour by maximum likelihood, or estimated
+hierarchically across participants and then fixed in the fMRI analysis <Cite id="odoherty2007" />.
+Fitting them to the fMRI data instead is possible but circular unless done on independent data, and
+the fMRI fit is often surprisingly flat across parameter values, because the regressors for different
+learning rates are highly correlated.
+
+<Demo title="A prediction-error regressor and what it can and cannot tell" caption="A learner's value (green) and prediction errors (red) across 80 trials with a reversal. When the voxel encodes prediction errors with a learning rate of 0.3, the PE regressor fits best at that rate, but its t changes little between learning rates of 0.1 and 0.8 (about 5.6 to 6.1), so the fMRI data say little about the learning rate. A reward-only regressor also fits well, because prediction errors and rewards correlate at about 0.8. Switch the voxel to encode reward only: the PE regressor is still strongly significant, with the best fit at the smallest learning rate, where the PE is nearly the reward itself. Splitting the PE into its reward and expected-value components separates the two cases: a true prediction-error voxel shows a positive reward effect and a negative value effect, a reward voxel only the first.">
+  <ModelBasedDemo client:visible />
+</Demo>
+
+### Distinguishing the computation from its correlates
+
+A prediction error is reward minus expectation. Showing that a region tracks the prediction error, and
+not just the reward, requires showing both components with opposite signs: activity rising with the
+reward received and falling with the reward expected <Cite id="odoherty2007" />. The same logic applies
+to other model variables: identify which simpler quantities the variable is correlated with in the task
+(reward, choice, reaction time, surprise, stimulus features), and design the task or the analysis so
+they can be separated. Model comparison on the neural data, by fitting competing models' regressors
+and comparing their fits, is a further check.
+
+### Validate the model on behaviour
+
+A model variable is only as meaningful as the model. Before the fMRI analysis, check that the model
+fits behaviour better than plausible alternatives, that its parameters can be recovered from simulated
+data generated with known values, and that simulated behaviour from the fitted model reproduces the key
+features of the real data <Cite id="wilson2019" />.
+
+<TheMath>
+**Rescorla–Wagner learning.** With value $V_t$ before trial $t$, reward $r_t$ and learning rate $\alpha$,
+
+$$
+\delta_t = r_t - V_t, \qquad V_{t+1} = V_t + \alpha\, \delta_t .
+$$
+
+**Choice model (when there are choices).** A softmax with inverse temperature $\beta$,
+$P(\text{choose } a) = e^{\beta V_a} / \sum_b e^{\beta V_b}$, links values to choices; $\alpha$ and $\beta$ are
+fitted by maximizing $\sum_t \log P(c_t)$.
+
+**Parametric regressors.** For outcome onsets $t_k$ and mean-centred prediction errors
+$\tilde\delta_k = \delta_k - \bar\delta$,
+
+$$
+x_\delta(t) = \sum_k \tilde\delta_k\, h(t - t_k) ,
+$$
+
+entered with the unmodulated outcome regressor $\sum_k h(t - t_k)$. Because $\delta_k = r_k - V_k$, the
+model with separate reward and value modulators, $\beta_r \tilde r + \beta_V \tilde V$, contains the
+prediction-error model as the special case $\beta_r = -\beta_V$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="odoherty2003" title="Temporal-difference prediction errors in the human striatum">
+
+#### The study
+
+Temporal-difference learning predicts a prediction-error signal that, before learning, responds when a
+reward is delivered and, after learning, shifts to the onset of the cue that predicts it. O'Doherty and
+colleagues scanned participants with event-related fMRI during appetitive conditioning with a pleasant
+taste reward, and regressed the BOLD signal on the prediction error of a temporal-difference model.
+
+#### What they found
+
+Responses in the ventral striatum and orbitofrontal cortex correlated significantly with the
+temporal-difference prediction error, suggesting that, during appetitive conditioning, computations
+described by temporal-difference learning are expressed in the human brain.
+
+#### Why it matters for this method
+
+It was one of the first studies to use the hidden variable of a learning model, rather than a task
+condition, as the regressor, linking a computational theory developed for dopamine neurons to human
+fMRI. It established the template, model fitted, variable convolved and regressed, followed by
+thousands of model-based studies <Cite id="odoherty2007" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Use model-based regressors** when the hypothesis is about a computation with a quantitative model
+  that fits behaviour (learning, decision making, perception under uncertainty).
+- **Fit parameters to behaviour**, per participant or hierarchically; use group-level parameters when
+  individual estimates are unreliable.
+- **Test the components** of composite variables (reward and expectation for a prediction error) to
+  distinguish the computation from its correlates.
+- **Compare models** on behaviour first, and on the neural data if competing models make different
+  predictions there.
+- **Prefer designs** in which the model variable is decorrelated from simpler quantities, for example
+  probabilistic rewards with changing contingencies.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Parameter source** | Fitted to behaviour (hierarchical or per participant) | Fitting to fMRI is circular without independent data. |
+| **Modulator scaling** | Mean-centred within run | Without centring, the modulator absorbs the mean event response. |
+| **Unmodulated regressors** | Always included for each event type | Omitting them lets the modulator capture the mean response. |
+| **Correlated modulators** | Enter together; do not orthogonalize by default | Orthogonalizing assigns shared variance arbitrarily <Cite id="mumford2015" />. |
+| **Composite variables** | Test their components separately as well | Requires designs where the components are not collinear. |
+</Decisions>
+
+<Pitfalls>
+- **Treating a significant model variable as proof of the computation.** Prediction errors, values and
+  rewards are correlated; test the components and alternatives.
+- **Fitting the learning rate to the fMRI data** and reporting the fit on the same data.
+- **Assuming the fMRI data constrain the parameters.** Regressors for different parameter values are
+  highly correlated, so the fit is flat; parameter recovery should be checked on behaviour.
+- **Serial orthogonalization** of model variables, which changes the meaning of every regressor but the
+  first <Cite id="mumford2015" />.
+- **Cue and outcome too close in time**, so their regressors (and the value and prediction-error
+  modulators) cannot be separated; jitter the cue–outcome interval.
+- **Ignoring model misfit**, such as participants who did not learn, whose model variables are noise.
+</Pitfalls>
+
+<Reporting>
+Report the model and its equations, how parameters were estimated (method, per participant or
+hierarchical, priors), the parameter estimates and model-comparison results, how parameter recovery
+and model validation were checked, the modulators (centring, scaling, orthogonalization), the
+correlations between regressors, and any tests of the components of composite variables.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from scipy.optimize import minimize_scalar
+from nilearn.glm.first_level import FirstLevelModel
+
+# 1. Behaviour: rewards on each trial of a conditioning task (here simulated) and a Rescorla-Wagner model
+rng = np.random.default_rng(0)
+n_trials = 24
+p_reward = np.r_[np.full(12, 0.8), np.full(12, 0.2)]
+reward = (rng.random(n_trials) < p_reward).astype(float)
+
+def rescorla_wagner(r, alpha, v0=0.5):
+    v, values, pes = v0, [], []
+    for x in r:
+        values.append(v); pes.append(x - v); v += alpha * (x - v)
+    return np.array(values), np.array(pes)
+
+# With choices, alpha (and the softmax temperature) would be fitted by maximum likelihood, e.g.:
+# minimize_scalar(lambda a: -loglik(a), bounds=(0.01, 1), method="bounded")
+alpha = 0.3
+V, pe = rescorla_wagner(reward, alpha)
+
+# 2. Events with parametric modulation: unmodulated cue and outcome, plus mean-centred modulators
+onsets = 8 + 12 * np.arange(n_trials)
+events = pd.concat([
+    pd.DataFrame({"onset": onsets, "duration": 1, "trial_type": "cue", "modulation": 1.0}),
+    pd.DataFrame({"onset": onsets + 4, "duration": 1, "trial_type": "outcome", "modulation": 1.0}),
+    pd.DataFrame({"onset": onsets + 4, "duration": 1, "trial_type": "outcome_pe", "modulation": pe - pe.mean()}),
+])
+print("correlation of PE and reward:", np.corrcoef(pe, reward)[0, 1].round(2))
+
+# 3. First-level GLM (the faces run stands in for a learning run here)
+bold = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+glm = FirstLevelModel(t_r=2.0, mask_img=mask, hrf_model="spm", high_pass=1 / 128)
+glm.fit(bold, events=events)
+z_pe = glm.compute_contrast("outcome_pe", output_type="z_score")
+
+# 4. The PE split into its components: reward and (negative) expected value at the outcome
+events_split = pd.concat([
+    events[events.trial_type != "outcome_pe"],
+    pd.DataFrame({"onset": onsets + 4, "duration": 1, "trial_type": "outcome_reward", "modulation": reward - reward.mean()}),
+    pd.DataFrame({"onset": onsets + 4, "duration": 1, "trial_type": "outcome_value", "modulation": V - V.mean()}),
+])
+glm_split = FirstLevelModel(t_r=2.0, mask_img=mask, hrf_model="spm", high_pass=1 / 128).fit(bold, events=events_split)
+z_r = glm_split.compute_contrast("outcome_reward", output_type="z_score")
+z_v = glm_split.compute_contrast("outcome_value", output_type="z_score")
+print("design columns:", list(glm_split.design_matrices_[0].columns[:4]))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['odoherty2003', 'odoherty2007', 'wilson2019', 'mumford2015']}
+  notes={{
+    odoherty2003: 'The classic result above: temporal-difference prediction errors in striatum and orbitofrontal cortex.',
+    odoherty2007: 'A review of the model-based fMRI approach, its applications to reward and decision making, and its limitations.',
+    wilson2019: 'Ten rules for fitting, validating and comparing computational models of behaviour.',
+    mumford2015: 'Why orthogonalizing correlated regressors rarely helps.',
+  }}
+/>
