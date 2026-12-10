@@ -1,0 +1,248 @@
+---
+description: Representational similarity analysis (RSA) - summarizing a region's activity patterns by the dissimilarities between conditions, comparing these representational dissimilarity matrices with models, other regions, other people and other species, and doing so with unbiased distances, appropriate rank correlations and a noise ceiling.
+status: draft
+updated: 2026-12-10
+---
+import RsaDemo from '../../../components/demos/analysis/RsaDemo.tsx';
+
+<TLDR>
+**Representational similarity analysis (RSA)** characterizes a brain region by how differently it
+responds to each pair of conditions, collected in a **representational dissimilarity matrix (RDM)**
+<Cite id="kriegeskorte2008" />. Because an RDM is indexed by conditions, not voxels, it can be compared
+directly with RDMs predicted by computational models, with behavioural similarity judgements, with
+other regions, and across participants, measurement methods and species
+<Cite id="kriegeskorte2008b,kriegeskorte2013" />. Good practice is to use **cross-validated distances**,
+which noise does not inflate and which have a meaningful zero <Cite id="walther2016" />; to compare
+RDMs with a rank correlation that does not favour models predicting ties (**Kendall's τA**) or with
+appropriately weighted fits; to test models by bootstrapping or permuting over participants and
+stimuli; and to report the **noise ceiling**, the best fit any model could achieve given the data's
+variability <Cite id="nili2014" />.
+</TLDR>
+
+## Intuition
+
+### Abstracting from voxels to geometry
+
+Two people's ventral temporal cortex do not share voxels, and a deep network's units do not correspond
+to voxels at all. What they can share is a **representational geometry**: which stimuli are treated as
+similar and which as different. RSA computes, for every pair of conditions, a distance between the
+activity patterns they evoke. The resulting RDM is a summary of the information the region carries,
+and it can be compared with any other source of RDMs <Cite id="kriegeskorte2008,kriegeskorte2013" />.
+
+### Testing models
+
+A **model RDM** states a hypothesis about the geometry: all animate stimuli alike and different from
+inanimate ones; four separate categories; similarity of low-level image features; the internal
+representations of a computational model. Each model RDM is compared with the data RDM, typically for
+each participant, and the comparison is tested across participants (and, ideally, stimuli).
+
+### The noise ceiling
+
+Even a perfect model cannot fit noisy data perfectly. The **noise ceiling** estimates the best fit
+possible given the variability between participants: the upper bound correlates each participant's RDM
+with the group mean including them, the lower bound with the group mean of the others
+<Cite id="nili2014" />. A model below the lower bound leaves systematic, shared structure unexplained;
+a model within the ceiling cannot be distinguished from the truth with these data.
+
+<Demo title="Models, distances and the noise ceiling" caption="In ventral temporal cortex the hierarchical model (animacy + categories) fits best but stays below the noise ceiling: it misses the exemplar-level differences that all participants share. In early visual cortex the low-level model wins. Raise the noise and the ceiling falls towards the best model: at the highest noise level the hierarchical model is nearly within it, and the data could no longer reveal what it misses. Switch to 'no stimulus information': the correlation and Euclidean distances stay large (pure noise makes patterns look different) while the cross-validated distance falls to about zero, and no model fits.">
+  <RsaDemo client:visible />
+</Demo>
+
+### Choosing a distance
+
+- **Correlation distance** (1 − Pearson r) ignores the mean and scale of each pattern, so it is
+  insensitive to overall activation differences, and it is distorted by noise.
+- **Euclidean or Mahalanobis distance** is sensitive to all pattern differences but positively biased:
+  noise adds to every distance.
+- **Cross-validated distances** (the cross-validated Mahalanobis distance, "crossnobis", after
+  multivariate noise normalization) multiply pattern differences estimated in independent runs, so
+  noise cancels on average. They are unbiased, have an interpretable zero (no information), and are
+  more reliable than classification accuracy or correlation distance <Cite id="walther2016" />.
+
+### RSA, decoding and encoding
+
+The three approaches are closely related: all depend on the second moment of the activity profiles
+across conditions, which determines the representational geometry and thus what can be decoded
+<Cite id="diedrichsen2017" />. [Decoding](../decoding/) asks whether one distinction is present; RSA
+characterizes all pairwise distinctions at once; [encoding models](../encoding-models/) predict each
+voxel's response from stimulus features.
+
+<TheMath>
+**RDM.** For conditions $i, j$ with patterns $\mathbf{b}_i, \mathbf{b}_j \in \mathbb{R}^P$ (P voxels),
+
+$$
+d^{\mathrm{corr}}_{ij} = 1 - r(\mathbf{b}_i, \mathbf{b}_j), \qquad d^{\mathrm{euc}}_{ij} = \tfrac{1}{P}\|\mathbf{b}_i - \mathbf{b}_j\|^2 .
+$$
+
+**Bias.** If each estimate is $\mathbf{b}_i = \boldsymbol{\mu}_i + \boldsymbol{\varepsilon}_i$ with noise
+variance $\sigma^2$ per voxel, then $\mathbb{E}[d^{\mathrm{euc}}_{ij}] = \tfrac{1}{P}\|\boldsymbol{\mu}_i - \boldsymbol{\mu}_j\|^2 + 2\sigma^2$.
+
+**Cross-validated distance.** With estimates from independent runs $m \neq n$,
+
+$$
+\hat d_{ij} = \frac{1}{M(M-1)} \sum_{m \ne n} \frac{1}{P} \left(\mathbf{b}_i^{(m)} - \mathbf{b}_j^{(m)}\right)^{\!\top} \left(\mathbf{b}_i^{(n)} - \mathbf{b}_j^{(n)}\right),
+$$
+
+whose expectation is $\tfrac{1}{P}\|\boldsymbol{\mu}_i - \boldsymbol{\mu}_j\|^2$ because the noise in different
+runs is independent. Prewhitening the patterns with the noise covariance (estimated from the GLM
+residuals) gives the crossnobis distance.
+
+**Kendall's τA.** For vectors $a, b$ of length $n$ (the RDMs' upper triangles),
+
+$$
+\tau_A = \frac{2}{n(n-1)} \sum_{k<l} \operatorname{sign}(a_k - a_l)\, \operatorname{sign}(b_k - b_l),
+$$
+
+where tied pairs count as zero, so models that predict many ties are not favoured <Cite id="nili2014" />.
+
+**Noise ceiling.** With participant RDMs $\mathbf{d}_s$ and group mean $\bar{\mathbf{d}}$,
+upper $= \tfrac{1}{S}\sum_s \tau(\mathbf{d}_s, \bar{\mathbf{d}})$ and lower $= \tfrac{1}{S}\sum_s \tau(\mathbf{d}_s, \bar{\mathbf{d}}_{-s})$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="kriegeskorte2008b" title="The same object code in human and monkey IT">
+
+#### The study
+
+Kriegeskorte and colleagues presented monkeys and humans with the same images of real-world objects
+and measured the response pattern elicited by each image in inferior temporal (IT) cortex: with
+single-cell recordings in monkeys and fMRI in humans. To relate the representations between the
+species and to computational models, they compared response-pattern dissimilarity matrices.
+
+#### What they found
+
+IT response patterns formed category clusters that matched between the species. The clusters
+corresponded to animate and inanimate objects, with faces and bodies forming subclusters within the
+animate objects. Within each category, IT distinguished individual exemplars, and the within-category
+exemplar similarities also matched between the species.
+
+#### Why it matters for this method
+
+The study showed RSA's central advantage: dissimilarity matrices can be compared across measurement
+methods and species that share no common units, revealing a shared code that combines a categorical and
+a continuous representation of objects.
+
+</ClassicResult>
+
+The framework itself was set out the same year <Cite id="kriegeskorte2008" />, which proposed RDMs as
+a way to relate brain-activity measurements, behaviour and computational models, demonstrated on early
+visual cortex and the fusiform face area.
+
+<Choosing>
+- **You want to test computational models (including deep networks) against brain data**: RSA, with
+  cross-validated distances and a noise ceiling.
+- **You want to compare regions, people, species or methods (fMRI, MEG, electrophysiology)**: RSA.
+- **You want to test one distinction**: [decoding](../decoding/) or a single cross-validated distance.
+- **You want to know which stimulus features drive each voxel**: [encoding models](../encoding-models/).
+- **You want to compare people's idiosyncratic geometries**: inter-subject RSA (see
+  [naturalistic paradigms](../naturalistic/)).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Pattern estimates** | Run-wise betas per condition (or per stimulus), unsmoothed | Single trials are noisier; smoothing changes the geometry. |
+| **Noise normalization** | Multivariate, using the GLM residual covariance (shrinkage) | Univariate normalization is simpler but less reliable <Cite id="walther2016" />. |
+| **Distance** | Cross-validated Mahalanobis (crossnobis) | Correlation distance is common but biased and ignores mean differences. |
+| **RDM comparison** | Kendall's τA for categorical models; Pearson or weighted fits for continuous models | Spearman and τB favour models with ties. |
+| **Inference** | Across participants (signed-rank or bootstrap); bootstrap stimuli to generalize to new stimuli | Fixed stimuli limit generalization. |
+| **Model comparison** | Pairwise tests between models, plus the noise ceiling | Comparing p-values of separate tests is not a comparison. |
+</Decisions>
+
+<Pitfalls>
+- **Interpreting distances that noise inflates.** Without cross-validation, noisier conditions look more
+  distinct; the zero point is meaningless <Cite id="walther2016" />.
+- **Temporal confounds.** Conditions presented close in time, or in the same run, have correlated
+  estimates; compute distances across runs.
+- **Favouring tied models** with Spearman correlation or τB <Cite id="nili2014" />.
+- **Claiming a model is best without comparing models directly**, or without showing where the
+  noise ceiling lies.
+- **Ignoring stimulus generalization**: a fit with one stimulus set may not hold for others.
+- **Smoothing or averaging across voxels before RSA**, which changes the geometry.
+</Pitfalls>
+
+<Reporting>
+Report the pattern estimates (GLM, conditions, runs), the region or searchlight, the noise normalization,
+the distance measure and whether it was cross-validated, the RDM comparison statistic, the inference
+procedure (participants, stimuli or both), the noise ceiling, and direct comparisons between models.
+Show the data RDM and the model RDMs.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from itertools import combinations
+from nilearn.maskers import NiftiMasker
+
+roi = "sub-all_space-MNI152NLin2009cAsym_label-VT_mask.nii.gz"
+masker = NiftiMasker(mask_img=roi, standardize=None).fit()
+
+
+def tau_a(a, b):
+    """Kendall's tau-a: ties count as neither concordant nor discordant."""
+    da = np.sign(a[:, None] - a[None, :])
+    db = np.sign(b[:, None] - b[None, :])
+    n = len(a)
+    return (da * db)[np.triu_indices(n, 1)].sum() / (n * (n - 1) / 2)
+
+
+def crossval_rdm(patterns, cond, run):
+    """Cross-validated squared Euclidean distance between conditions (patterns: trials x voxels)."""
+    labels = sorted(set(cond))
+    runs = sorted(set(run))
+    B = np.stack([[patterns[(cond == c) & (run == r)].mean(0) for c in labels] for r in runs])  # runs x conds x voxels
+    rdm = []
+    for i, j in combinations(range(len(labels)), 2):
+        diff = B[:, i] - B[:, j]                       # runs x voxels
+        prods = diff @ diff.T / diff.shape[1]          # all pairs of runs
+        rdm.append(prods[~np.eye(len(runs), dtype=bool)].mean())
+    return np.array(rdm), labels
+
+
+rdms = []
+for sub in ["01", "02", "03", "04", "05"]:
+    info = pd.read_csv(f"sub-{sub}_task-categories_desc-runbetas_conditions.tsv", sep="\t")
+    X = masker.transform(f"sub-{sub}_task-categories_space-MNI152NLin2009cAsym_desc-runbetas_stat.nii.gz")
+    rdm, labels = crossval_rdm(X, info["stimulus"].to_numpy(), info["run"].to_numpy())
+    rdms.append(rdm)
+rdms = np.array(rdms)
+
+# Model RDMs (upper triangles, same pair order)
+cat = {s: s.rstrip("0123456789") for s in labels}
+animate = {"face": 1, "body": 1, "object": 0, "scene": 0}
+pairs = list(combinations(labels, 2))
+models = {
+    "animacy": np.array([animate[cat[a]] != animate[cat[b]] for a, b in pairs], float),
+    "category": np.array([cat[a] != cat[b] for a, b in pairs], float),
+}
+
+group = rdms.mean(0)
+upper = np.mean([tau_a(r, group) for r in rdms])
+lower = np.mean([tau_a(r, (group * len(rdms) - r) / (len(rdms) - 1)) for r in rdms])
+print(f"noise ceiling: {lower:.2f} - {upper:.2f}; mean distance {group.mean():.3f}")
+for name, m in models.items():
+    fits = np.array([tau_a(r, m) for r in rdms])
+    print(f"{name}: tau-a {fits.mean():.2f} (per participant: {np.round(fits, 2)})")
+# For crossnobis with noise normalization, inference and model comparison, see rsatoolbox.
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['kriegeskorte2008', 'kriegeskorte2008b', 'nili2014', 'walther2016', 'diedrichsen2017', 'kriegeskorte2013']}
+  notes={{
+    kriegeskorte2008: 'The framework: RDMs as a bridge between brain activity, behaviour and models.',
+    kriegeskorte2008b: 'The classic result above: matching object representations in human and monkey IT.',
+    nili2014: 'Toolbox, Kendall τA and the noise ceiling.',
+    walther2016: 'Reliability of dissimilarity measures; the case for cross-validated distances.',
+    diedrichsen2017: 'RSA, encoding and pattern component models in one framework.',
+    kriegeskorte2013: 'Review of representational geometry across cognition and computation.',
+  }}
+/>

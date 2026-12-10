@@ -1,0 +1,209 @@
+---
+description: Naturalistic paradigms - movies, stories and other continuous stimuli without a trial structure, and how to analyze them with inter-subject correlation (ISC), inter-subject functional correlation (ISFC), encoding models and inter-subject RSA, including the statistics appropriate for autocorrelated time series.
+status: draft
+updated: 2026-12-10
+---
+import NaturalisticDemo from '../../../components/demos/analysis/NaturalisticDemo.tsx';
+
+<TLDR>
+Naturalistic paradigms present continuous, complex stimuli such as **movies, stories and music**. They
+engage many processes at once, keep participants engaged and reduce head motion, but they lack the
+trial structure a GLM needs. The workhorse analysis is **inter-subject correlation (ISC)**: using the
+time course of one brain as a model for another, with no explicit model of the stimulus
+<Cite id="hasson2004,nastase2019" />. Regions that respond reliably to the stimulus are correlated across
+people; idiosyncratic activity, physiological noise and motion are not. Manipulating the stimulus (for
+example, scrambling a story at the scale of words, sentences or paragraphs) reveals which regions follow
+which time scale <Cite id="lerner2011" />. ISC values are autocorrelated and not independent across pairs,
+so inference uses **circular-shift or phase-randomization nulls** and bootstrapping over participants
+<Cite id="nastase2019" />. Complementary approaches are [encoding models](../encoding-models/),
+inter-subject functional correlation <Cite id="simony2016" />, inter-subject RSA for individual
+differences <Cite id="finn2020" />, and [functional alignment](../functional-alignment/).
+</TLDR>
+
+## Intuition
+
+### Using brains as models of each other
+
+In a conventional experiment, the predicted response comes from a design matrix. During a movie, the
+"design" is too rich to write down. But if several people watch the same movie, the stimulus-driven part of
+each person's response is the same, while everything else (spontaneous activity, physiological noise,
+head motion, scanner noise) differs. Correlating one person's time series with others' isolates the shared,
+stimulus-locked component <Cite id="hasson2004" />.
+
+### What ISC measures and what it does not
+
+ISC measures **reliability**: how much of a region's activity is driven by the stimulus in the same way in
+everyone <Cite id="hasson2010" />. A region can respond strongly but idiosyncratically and show low ISC,
+or respond weakly but consistently and show high ISC. ISC says nothing about **what** drives the response;
+that requires annotations of the stimulus, encoding models, or the "reverse correlation" of finding the
+moments when a region's shared response peaks <Cite id="hasson2004" />.
+
+### Temporal receptive windows
+
+Scrambling a story at different scales keeps the words but destroys coherence beyond a given time scale.
+Early auditory cortex responds reliably to words regardless of their order; higher-order regions respond
+reliably only when sentences or whole paragraphs are intact, revealing a hierarchy of **temporal
+receptive windows** <Cite id="lerner2011" />.
+
+<Demo title="Inter-subject correlation and temporal receptive windows" caption="With words scrambled, only auditory cortex is strongly synchronized across listeners. Intact sentences add superior temporal cortex, intact paragraphs the temporoparietal junction, and only the intact story strongly synchronizes the precuneus. The motor control region never exceeds the circular-shift null. Leave-one-out ISC is always higher than mean pairwise ISC, because the average of the others is less noisy than any single person: the two are not interchangeable. In the time-course plot, the selected listener tracks the group mean closely in regions with high ISC.">
+  <NaturalisticDemo client:visible />
+</Demo>
+
+### Beyond ISC
+
+- **Inter-subject functional correlation (ISFC)** correlates region A in one person with region B in
+  others, isolating stimulus-driven connectivity from intrinsic fluctuations and non-neuronal noise
+  <Cite id="simony2016" />.
+- **Inter-subject pattern correlation** compares spatial patterns at each time point or across
+  events.
+- **Encoding models** predict responses from annotations or model features of the stimulus (see
+  [encoding models](../encoding-models/)).
+- **Inter-subject RSA** asks whether people who are more similar in behaviour or traits are also more
+  similar in their responses <Cite id="finn2020" />.
+- **Functional alignment** uses naturalistic data to align fine-grained patterns across people (see
+  [functional alignment](../functional-alignment/)).
+
+<TheMath>
+**Pairwise ISC** for a voxel or region with time series $\mathbf{x}_s$ ($S$ participants):
+
+$$
+\mathrm{ISC}_{\text{pair}} = \tanh\!\left( \frac{2}{S(S-1)} \sum_{s<t} \operatorname{arctanh} r(\mathbf{x}_s, \mathbf{x}_t) \right).
+$$
+
+**Leave-one-out ISC**, with $\bar{\mathbf{x}}_{-s}$ the mean of the other participants:
+
+$$
+\mathrm{ISC}_{\text{loo}} = \tanh\!\left( \frac{1}{S} \sum_{s} \operatorname{arctanh} r(\mathbf{x}_s, \bar{\mathbf{x}}_{-s}) \right).
+$$
+
+If each time series is a shared signal $u$ plus independent noise with signal-to-noise variance ratio
+$q$, the pairwise correlation is $q/(1+q)$, whereas the leave-one-out correlation approaches
+$\sqrt{q/(1+q)}$ as $S$ grows: leave-one-out values are larger and depend on the number of participants.
+
+**Null distribution.** Shifting each participant's series circularly by a random offset (or randomizing
+Fourier phases) preserves its autocorrelation while destroying the alignment to the stimulus; repeating
+the ISC computation gives a null distribution. Pairs share participants, so pairwise correlations are not
+independent; bootstrap or permute participants, not pairs <Cite id="nastase2019" />.
+
+**ISFC** between regions $a$ and $b$: $r(\mathbf{x}^{(a)}_s, \bar{\mathbf{x}}^{(b)}_{-s})$, averaged and
+symmetrized.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="hasson2004" title="Brains that tick together">
+
+#### The study
+
+Hasson, Nir, Levy, Fuhrmann and Malach scanned five participants while they freely viewed half an hour of
+a popular movie. Instead of a model of the stimulus, they used the spatiotemporal activity in one brain to
+"model" activity in another, correlating each voxel's time course between individuals.
+
+#### What they found
+
+There was a striking level of voxel-by-voxel synchronization between individuals, not only in primary and
+secondary visual and auditory areas but also in association cortices. The synchronization consisted of a
+widespread cortical activation pattern correlated with emotionally arousing scenes, and regionally selective
+components. A "reverse-correlation" approach, letting each region's signal pick the moments of the movie
+that drove it, revealed the optimal stimuli for specialized areas.
+
+#### Why it matters for this method
+
+The study introduced inter-subject correlation as a model-free way to analyze responses to complex,
+uncontrolled stimuli, and showed that brains respond to natural stimulation in a remarkably shared way.
+
+</ClassicResult>
+
+<Choosing>
+- **You want to know which regions respond reliably to a rich stimulus**: ISC with a circular-shift or
+  phase-randomization null.
+- **You want stimulus-driven connectivity**: ISFC <Cite id="simony2016" />.
+- **You want to know what features drive responses**: [encoding models](../encoding-models/) with
+  stimulus annotations or model features.
+- **You want to compare conditions** (intact vs scrambled, different interpretations of the same
+  story): compare ISC between groups or conditions with permutation of participants.
+- **You want individual differences**: inter-subject RSA <Cite id="finn2020" />.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **ISC variant** | Leave-one-out for maps; pairwise for between-group comparisons | Leave-one-out values depend on the number of participants. |
+| **Spatial unit** | Parcels or searchlights; voxelwise after functional or surface alignment | Voxelwise ISC is limited by anatomical misalignment. |
+| **Null** | Circular shift or phase randomization; bootstrap participants | Treating pairs as independent inflates significance. |
+| **Preprocessing** | Standard denoising; avoid removing stimulus-locked signal (e.g. aggressive GSR) | Shared artifacts (stimulus-locked motion, breathing) inflate ISC. |
+| **Edges** | Discard the first ~10–20 s of each run | Onset responses dominate the beginning. |
+| **Stimulus** | Long enough (several minutes or more); repeated if reliability within subjects is needed | Short clips give noisy ISC. |
+</Decisions>
+
+<Pitfalls>
+- **Treating pairwise correlations as independent observations.** Each participant enters many pairs; use
+  participant-level resampling <Cite id="nastase2019" />.
+- **Ignoring autocorrelation** in significance tests: a correlation between two smooth time series is
+  often large by chance.
+- **Stimulus-locked artifacts**: if everyone moves or breathes at the same moments (laughter, speech),
+  ISC partly reflects artifacts shared across people.
+- **Reading low ISC as no response**: a region can respond idiosyncratically.
+- **Comparing ISC across studies with different numbers of participants** when using leave-one-out ISC.
+</Pitfalls>
+
+<Reporting>
+Report the stimulus (duration, content, any manipulation), the ISC variant and spatial unit, the
+preprocessing (including what was removed and whether the start of each run was discarded), the null
+distribution and resampling scheme, the correction for multiple comparisons, and the number of
+participants.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from nilearn.maskers import NiftiLabelsMasker
+
+atlas = "sub-all_space-MNI152NLin2009cAsym_atlas-toy_dseg.nii.gz"
+masker = NiftiLabelsMasker(labels_img=atlas, standardize="zscore_sample", detrend=True)
+subjects = ["01", "02", "03", "04", "05"]
+data = np.stack([masker.fit_transform(f"sub-{s}_task-story_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz")[10:]
+                 for s in subjects])                  # participants x TRs x parcels (first 20 s dropped)
+
+
+def loo_isc(x):
+    """Leave-one-out ISC per parcel; x is participants x time x parcels."""
+    S = x.shape[0]
+    z = []
+    for s in range(S):
+        others = (x.sum(0) - x[s]) / (S - 1)
+        r = [np.corrcoef(x[s][:, p], others[:, p])[0, 1] for p in range(x.shape[2])]
+        z.append(np.arctanh(r))
+    return np.tanh(np.mean(z, axis=0))
+
+
+observed = loo_isc(data)
+
+# Null distribution: shift each participant's time series by a random circular offset
+rng = np.random.default_rng(0)
+T = data.shape[1]
+null = np.array([loo_isc(np.stack([np.roll(d, rng.integers(T), axis=0) for d in data])) for _ in range(500)])
+p = (np.sum(null >= observed, axis=0) + 1) / (len(null) + 1)
+for k, (isc, pk) in enumerate(zip(observed, p), start=1):
+    print(f"parcel {k}: ISC = {isc:.2f}, p = {pk:.3f}")
+# BrainIAK (brainiak.isc) implements ISC, ISFC and the recommended resampling tests.
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['hasson2004', 'nastase2019', 'hasson2010', 'lerner2011', 'simony2016', 'finn2020']}
+  notes={{
+    hasson2004: 'The classic result above: inter-subject synchronization during movie viewing.',
+    nastase2019: 'Tutorial on ISC, ISFC and their statistics.',
+    hasson2010: 'Response reliability during natural stimulation as a measure in its own right.',
+    lerner2011: 'Scrambled stories reveal a hierarchy of temporal receptive windows.',
+    simony2016: 'Inter-subject functional correlation isolates stimulus-driven connectivity.',
+    finn2020: 'Inter-subject RSA and individual differences in naturalistic imaging.',
+  }}
+/>

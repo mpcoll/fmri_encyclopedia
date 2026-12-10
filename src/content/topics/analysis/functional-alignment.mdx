@@ -1,0 +1,217 @@
+---
+description: Functional alignment - hyperalignment and shared response models that map each person's voxels into a common functional space using responses to a shared stimulus, so that fine-grained patterns can be compared across people despite idiosyncratic functional topographies.
+status: draft
+updated: 2026-12-10
+---
+import AlignmentDemo from '../../../components/demos/analysis/AlignmentDemo.tsx';
+
+<TLDR>
+Anatomical alignment (normalization to a template, surface registration) brings brains into register at
+the scale of areas and folds, but the **fine-grained patterns** that carry information within an area
+are laid out differently in each person. **Functional alignment** instead aligns people by their
+**responses**: each participant's voxel space is transformed, typically with a rotation, so that their
+responses to a shared stimulus (usually a movie) match a common template
+<Cite id="haxby2011,haxby2020" />. The transformations are then applied to independent data. In ventral
+temporal cortex, between-subject classification after hyperalignment greatly exceeded classification
+after anatomical alignment and matched within-subject classification <Cite id="haxby2011" />, and the
+approach extends to the whole cortex <Cite id="guntupalli2016" />. Alignment must be estimated on data
+independent of the test, and its benefit depends on how much fine-scale structure the analysis uses.
+</TLDR>
+
+## Intuition
+
+### Same information, different topographies
+
+Two people may represent the same distinctions among faces, objects and actions, yet the voxels that
+carry a given distinction lie in different places within their ventral temporal cortex. After anatomical
+normalization, voxel *i* in one person and voxel *i* in another do not have the same tuning, so a
+classifier trained on one person's patterns fails on another's. This is why multivariate analyses are
+usually done within participants and only accuracies are combined.
+
+### Aligning responses instead of anatomy
+
+If everyone watches the same movie, their responses at each moment should reflect the same
+information. **Hyperalignment** finds, for each participant, a transformation of their voxel space
+(an orthogonal rotation, found by Procrustes analysis) that makes their movie responses as similar as
+possible to a common template, built iteratively from all participants <Cite id="haxby2011" />. The
+rotation preserves each participant's representational geometry (the distances between their own
+patterns) while re-expressing it in shared dimensions <Cite id="haxby2020" />.
+
+### Testing alignment fairly
+
+The transformations are estimated on one data set (the movie) and evaluated on another (for example, a
+category localizer), with **between-subject classification**: train on all but one participant in the
+common space, test on the left-out participant <Cite id="haxby2011" />.
+
+<Demo title="Hyperalignment and between-subject classification" caption="With idiosyncratic topographies, the same category produces unrelated patterns in different participants (top), and a classifier trained on other participants does much worse after anatomical alignment (near chance when topographies are fully idiosyncratic). After hyperalignment estimated from the movie, the patterns look alike (bottom) and between-subject classification matches or exceeds within-subject classification, because it is trained on more data. Set the idiosyncrasy to zero: anatomical alignment already works and hyperalignment adds nothing. Shorten the movie and the alignment becomes noisier, especially for the ISC on new movie data.">
+  <AlignmentDemo client:visible />
+</Demo>
+
+### Variants
+
+- **Procrustes hyperalignment** <Cite id="haxby2011" /> rotates each region's voxels; **searchlight
+  hyperalignment** builds a whole-cortex common space from overlapping local alignments
+  <Cite id="guntupalli2016" />.
+- **Shared response models** find a lower-dimensional shared time course and a subject-specific
+  orthogonal mapping for each participant, with probabilistic or deterministic variants.
+- **Connectivity hyperalignment** aligns people by their patterns of functional connectivity, which
+  allows alignment from resting-state data.
+- **Optimal transport** and other methods align with transformations that respect spatial locality.
+
+<TheMath>
+**Procrustes.** For a participant's movie data $\mathbf{X}_s \in \mathbb{R}^{V \times T}$ (voxels × time,
+each voxel standardized) and a template $\mathbf{M} \in \mathbb{R}^{V \times T}$,
+
+$$
+\hat{\mathbf{R}}_s = \arg\min_{\mathbf{R}^\top\mathbf{R} = \mathbf{I}} \|\mathbf{R}\mathbf{X}_s - \mathbf{M}\|_F^2 = \mathbf{U}\mathbf{V}^\top, \quad \text{where } \mathbf{M}\mathbf{X}_s^\top = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top .
+$$
+
+Because $\mathbf{R}_s$ is orthogonal, distances between a participant's patterns are unchanged:
+$\|\mathbf{R}_s\mathbf{b}_i - \mathbf{R}_s\mathbf{b}_j\| = \|\mathbf{b}_i - \mathbf{b}_j\|$.
+
+**Template.** Start with one participant; align each next participant to the running average and update
+it; then realign everyone to the final average (iterating if needed) <Cite id="haxby2011" />.
+
+**Shared response model.** $\mathbf{X}_s \approx \mathbf{W}_s \mathbf{S}$ with $\mathbf{W}_s \in \mathbb{R}^{V \times k}$,
+$\mathbf{W}_s^\top\mathbf{W}_s = \mathbf{I}$ and a shared response $\mathbf{S} \in \mathbb{R}^{k \times T}$,
+estimated by alternating least squares (or a probabilistic model).
+
+**Application.** Independent patterns $\mathbf{b}$ (e.g. category betas) are mapped as $\mathbf{R}_s \mathbf{b}$
+(or $\mathbf{W}_s^\top \mathbf{b}$) before between-subject analyses.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="haxby2011" title="A common model of ventral temporal cortex">
+
+#### The study
+
+Haxby and colleagues modelled the representational space of human ventral temporal cortex as a set of
+response-tuning functions common across individuals, with each person's patterns modelled as weighted
+sums of basis patterns associated with these tunings. They mapped each participant's voxel space into the
+common space with a new method, hyperalignment, whose parameters were estimated from responses to a
+movie.
+
+#### What they found
+
+Hyperalignment based on movie viewing identified 35 common response-tuning functions that captured
+fine-grained distinctions among a wide range of stimuli, in the movie and in two separate category
+perception experiments. Between-subject classification of response patterns in the common space greatly
+exceeded between-subject classification of anatomically aligned responses and matched within-subject
+classification.
+
+#### Why it matters for this method
+
+The study showed that the fine-grained population codes that differ in their layout across people are
+based on common response tunings, and that a rich naturalistic stimulus can estimate the mapping between
+each person and a common space.
+
+</ClassicResult>
+
+<Choosing>
+- **You want to compare or pool fine-grained patterns across people** (between-subject decoding, group
+  RSA in a common space): functional alignment, estimated on independent naturalistic data.
+- **You analyse each participant separately and combine statistics**: within-subject analysis needs no
+  alignment.
+- **You only have resting-state data**: connectivity-based alignment.
+- **Your effects are coarse (areas, large clusters)**: anatomical or surface alignment is usually
+  sufficient (see [compare spaces](../../preprocessing/compare-spaces/)).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Alignment data** | A long, rich movie, separate from the test data | Short or narrow stimuli give poor alignments. |
+| **Method** | Procrustes (searchlight) hyperalignment or shared response model | SRM reduces dimensionality; Procrustes keeps all voxels. |
+| **Spatial unit** | Regions or searchlights after anatomical alignment | Whole-brain rotations ignore anatomy entirely. |
+| **Template** | Iterative average of all training participants | A single reference participant biases the space. |
+| **Evaluation** | Between-subject classification and ISC on held-out data | Evaluating on the alignment data overstates the benefit. |
+</Decisions>
+
+<Pitfalls>
+- **Estimating the alignment on the test data** (or including the test participant in the template when
+  the evaluation is meant to generalize to new people).
+- **Comparing between-subject accuracy after alignment with within-subject accuracy based on less
+  training data** without noting the difference in training set size.
+- **Assuming alignment removes all individual differences**: idiosyncratic information is real and
+  can be of interest in itself.
+- **Interpreting the common dimensions as anatomical locations**; they are defined by responses, not
+  positions.
+- **Using too few time points** relative to the number of voxels, which makes the rotation poorly
+  determined.
+</Pitfalls>
+
+<Reporting>
+Report the alignment data (stimulus, duration), the method and its parameters (region or searchlight
+size, dimensionality), how the template was built, which participants contributed to it, the
+independent data used for evaluation, and the comparison with anatomical alignment.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from scipy.linalg import orthogonal_procrustes
+from scipy.stats import zscore
+from nilearn.maskers import NiftiMasker
+
+roi = "sub-all_space-MNI152NLin2009cAsym_label-VT_mask.nii.gz"
+masker = NiftiMasker(mask_img=roi, detrend=True, standardize=None).fit()
+subjects = ["01", "02", "03", "04", "05"]
+
+# Alignment data: the movie run (voxels x time, standardized per voxel)
+movie = [zscore(masker.transform(f"sub-{s}_task-movie_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"), axis=0).T
+         for s in subjects]
+
+# Iterative template: align each participant to the running mean, then everyone to the final mean
+template = movie[0].copy()
+for k, X in enumerate(movie[1:], start=1):
+    R, _ = orthogonal_procrustes(X.T, template.T)       # minimizes ||X.T @ R - template.T||
+    template = (template * k + (X.T @ R).T) / (k + 1)
+rotations = [orthogonal_procrustes(X.T, template.T)[0] for X in movie]
+
+# Independent test data: stimulus patterns averaged over runs, labelled by category
+patterns, labels = [], []
+for s in subjects:
+    info = pd.read_csv(f"sub-{s}_task-categories_desc-runbetas_conditions.tsv", sep="\t")
+    B = masker.transform(f"sub-{s}_task-categories_space-MNI152NLin2009cAsym_desc-runbetas_stat.nii.gz")
+    stim = info["stimulus"].unique()
+    patterns.append(np.array([B[(info["stimulus"] == st).to_numpy()].mean(0) for st in stim]))
+    labels.append(info.drop_duplicates("stimulus")["category"].to_numpy())
+
+
+def bsc(data):
+    """Between-subject classification: correlation to category centroids from the other participants."""
+    acc = []
+    for s in range(len(data)):
+        train = np.vstack([d for k, d in enumerate(data) if k != s])
+        ytrain = np.concatenate([l for k, l in enumerate(labels) if k != s])
+        cats = np.unique(ytrain)
+        cents = np.array([train[ytrain == c].mean(0) for c in cats])
+        r = np.corrcoef(data[s], cents)[: len(data[s]), len(data[s]):]
+        acc.append(np.mean(cats[r.argmax(1)] == labels[s]))
+    return np.mean(acc)
+
+
+aligned = [p @ R for p, R in zip(patterns, rotations)]
+print(f"between-subject accuracy: anatomical {bsc(patterns):.2f}, hyperaligned {bsc(aligned):.2f} (chance 0.25)")
+# Note: here the test participant is part of the template; for new participants, build the template without them.
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['haxby2011', 'guntupalli2016', 'haxby2020', 'haxby2001', 'nastase2019']}
+  notes={{
+    haxby2011: 'The classic result above: hyperalignment and a common model of ventral temporal cortex.',
+    guntupalli2016: 'Searchlight hyperalignment and a whole-cortex common model.',
+    haxby2020: 'Perspective on hyperalignment, shared information and idiosyncratic topographies.',
+    haxby2001: 'Distributed patterns in ventral temporal cortex, the information hyperalignment aligns.',
+    nastase2019: 'Inter-subject correlation, also used to evaluate alignment.',
+  }}
+/>

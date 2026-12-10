@@ -1,0 +1,209 @@
+---
+description: Searchlight analysis - mapping where local multivoxel patterns carry information by moving a small sphere through the brain and running a cross-validated classifier or RSA at each location, and how to interpret (and not over-interpret) the resulting maps.
+status: draft
+updated: 2026-12-10
+---
+import SearchlightDemo from '../../../components/demos/analysis/SearchlightDemo.tsx';
+
+<TLDR>
+A **searchlight** asks, at every voxel, whether the pattern of activity in a small sphere around it
+distinguishes experimental conditions <Cite id="kriegeskorte2006" />. A classifier (or an RSA model
+comparison) is run, with cross-validation, on the voxels inside the sphere, and its accuracy is written
+to the sphere's centre; moving the sphere through the brain gives an **information map**. Searchlights
+detect information that univariate mapping misses, but the map is **not** a map of informative voxels:
+a single informative voxel makes every sphere that contains it significant, so clusters are inflated
+to the sphere's size and shape, and the map does not say whether information comes from a
+fine-grained pattern or a simple mean difference <Cite id="etzel2013" />. Use a radius of about 2–3
+voxels, test at the group level with permutation-based methods, and confirm key findings with
+follow-up analyses.
+</TLDR>
+
+## Intuition
+
+### From activation to information
+
+A standard GLM asks where the **average** response changes between conditions. Two conditions can,
+however, evoke the same average response in a region while differing in the pattern across its voxels:
+some voxels prefer A, others B. A classifier trained on these patterns can tell the conditions apart
+even though no voxel would survive a univariate test <Cite id="haxby2001,kriegeskorte2006" />.
+[Decoding](../decoding/) in a region of interest tests this for a chosen region; a searchlight tests it
+everywhere, without choosing regions in advance.
+
+### The procedure
+
+1. Define a sphere (radius *r*) around a voxel.
+2. Extract the patterns of the voxels inside it, one per trial or per run-wise beta.
+3. Train and test a classifier with cross-validation across runs (see
+   [cross-validation](../cross-validation/)), or compute a cross-validated RDM and compare it with model
+   RDMs (see [RSA](../rsa/)).
+4. Store the accuracy (or model fit) at the centre voxel, and move on.
+
+### What the map shows, and what it does not
+
+The value at a voxel describes the **sphere**, not the voxel. If a single voxel carries strong
+information, every sphere that includes it decodes well, so the map shows a blob as large as the sphere
+around it. Conversely, a weak pattern spread over a large region can be missed by small spheres, which
+see too few informative voxels. And a sphere that overlaps a region with a uniform activation
+difference decodes as well as one containing a fine-grained pattern: the classifier does not care what
+kind of difference it uses <Cite id="etzel2013" />.
+
+<Demo title="One map, four kinds of information" caption="The left panel shows where the information truly is. A single informative voxel produces as many significant centres as there are voxels in the searchlight (5, 13 or 29 for radii 1–3): the blob is the sphere, not the effect. From radius 2 upward, the 16-voxel fine-grained patch produces a cluster larger than itself, and the uniform activation is detected just like a pattern. Small spheres miss most of the broad, weak pattern (1 of 100 voxels at radius 1, 25 at radius 3); larger spheres detect more of it but blur everything else. Add trials to raise sensitivity everywhere; a few isolated significant centres then appear far from any information, because the binomial threshold assumes independent test trials (on pure noise it is exceeded two to four times more often than its nominal 0.1 %).">
+  <SearchlightDemo client:visible />
+</Demo>
+
+### Group analysis
+
+Searchlight maps are computed in each participant (usually in native space, then normalized) and
+combined at the group level. Accuracy cannot fall meaningfully below chance, so a one-sample t-test of
+accuracy minus chance tests whether information is present in **some** participants, not in the typical
+participant; permutation-based approaches, in which labels are shuffled within participants to build a
+null distribution of group maps, are preferred (see [permutation tests](../../statistics/permutation/)).
+Because neighbouring searchlights share most of their voxels, the maps are smooth even without
+spatial smoothing, which matters for cluster-based correction.
+
+<TheMath>
+**Sphere.** For centre voxel $v$ with coordinates $\mathbf{x}_v$, the searchlight is
+$S_v = \{u : \|\mathbf{x}_u - \mathbf{x}_v\| \le r\}$. In 3D, a radius of 2 voxels contains 33 voxels,
+3 voxels 123, 4 voxels 257.
+
+**Information map.** With patterns $\mathbf{y}_i^{(S_v)}$ for trials $i$ with labels $c_i$ and runs $g_i$,
+the map is the cross-validated accuracy
+
+$$
+a_v = \frac{1}{n} \sum_{k} \sum_{i : g_i = k} \mathbb{1}\!\left[\hat{f}_{-k}\!\left(\mathbf{y}_i^{(S_v)}\right) = c_i\right],
+$$
+
+where $\hat{f}_{-k}$ is the classifier trained on all runs except $k$.
+
+**Single-participant threshold.** Under the null hypothesis, if test trials were independent,
+$n\,a_v \sim \mathrm{Binomial}(n, 1/C)$ for $C$ classes; trials within a run are not independent, so
+permutation tests are safer.
+
+**Dilation.** If voxel $u$ is the only informative voxel, every centre with $\|\mathbf{x}_v - \mathbf{x}_u\| \le r$
+can decode: the informative region in the map is $|S|$ voxels for one true voxel.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="kriegeskorte2006" title="Information-based functional brain mapping">
+
+#### The study
+
+Kriegeskorte, Goebel and Bandettini argued that the local averaging used in standard brain mapping may
+obscure the effects of greatest interest, and proposed to ask, instead of where the average activity
+changes, where the local activity pattern contains information about the experimental condition. They
+scanned the imaged volume with a "searchlight" whose contents were analysed multivariately at each
+location, and validated the approach on simulated and real fMRI data.
+
+#### What they found
+
+Searchlight information mapping detected information in fine-grained patterns that conventional
+activation mapping, which averages over neighbouring voxels, could miss.
+
+#### Why it matters for this method
+
+The paper introduced the searchlight as a whole-brain alternative to region-based pattern analysis,
+and established its core logic: a multivariate test in a small local neighbourhood, repeated at every
+location.
+
+</ClassicResult>
+
+The caveats were set out later by Etzel and colleagues, who showed with schematic and real data that
+searchlight maps can misidentify a cluster as informative or miss truly informative voxels, and argued
+that confirmatory and sensitivity tests should be a necessary part of interpreting searchlight results
+<Cite id="etzel2013" />.
+
+<Choosing>
+- **You do not have a strong prior about where information is**: searchlight, then follow up the
+  regions it reveals with independent ROI analyses.
+- **You have a specific region**: [ROI decoding](../decoding/) is more sensitive and easier to interpret.
+- **You want to compare representational models across the brain**: searchlight RSA (see
+  [RSA](../rsa/)).
+- **You want to know which voxels or features carry the information**: neither searchlights nor
+  decoding answer this directly; consider [encoding models](../encoding-models/).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Radius** | 2–3 voxels (6–10 mm for 2–3 mm voxels) | Larger: more sensitive to broad, weak patterns; more dilation and less specificity. |
+| **Input** | Run-wise or single-trial betas, unsmoothed or lightly smoothed, in native space | Smoothing and normalization before the searchlight blur fine-grained patterns. |
+| **Classifier** | Linear (linear SVM, LDA with shrinkage, correlation) | Non-linear classifiers add flexibility the small samples rarely support. |
+| **Cross-validation** | Leave one run out | Splitting trials within a run leaks information. |
+| **Group inference** | Permutation-based: shuffle labels within participants, or sign-flip accuracy − chance | A t-test on accuracies tests prevalence poorly. |
+| **Multiple comparisons** | Cluster- or TFCE-based correction on the group map | Neighbouring searchlights are strongly dependent. |
+</Decisions>
+
+<Pitfalls>
+- **Reading the map as informative voxels.** The value at a voxel describes its sphere; cluster size
+  and shape reflect the sphere as much as the information <Cite id="etzel2013" />.
+- **Interpreting decoding as fine-grained coding.** A uniform activation difference is decoded just as
+  well; check the univariate effect in the same region.
+- **Cross-validating within runs** or selecting features on the full data set before the searchlight
+  (see [cross-validation and leakage](../cross-validation/)).
+- **Using the searchlight map to define an ROI and then testing the same data in it** (double dipping;
+  see [circularity](../../statistics/circularity/)).
+- **Ignoring edge effects**: spheres at the brain edge contain fewer voxels and have different
+  sensitivity.
+- **Treating above-chance group accuracy as evidence that most participants carry the information.**
+</Pitfalls>
+
+<Reporting>
+Report the sphere radius (in mm and voxels) and shape, the input (single-trial or run-wise estimates,
+space, smoothing), the classifier and its parameters, the cross-validation scheme, how chance and
+significance were established in individuals and at the group level, the correction for multiple
+comparisons, and any follow-up analyses that characterize the information (univariate effects, ROI
+decoding on independent data).
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn import image
+from nilearn.decoding import SearchLight
+from sklearn.model_selection import LeaveOneGroupOut
+
+# Single-trial betas (one volume per trial) and their labels, e.g. from an LSS model
+betas = "sub-01_task-categories_space-MNI152NLin2009cAsym_desc-trialbetas_stat.nii.gz"
+trials = pd.read_csv("sub-01_task-categories_desc-trialbetas_conditions.tsv", sep="\t")
+mask = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+
+y = trials["animate"].to_numpy()          # animate vs inanimate
+runs = trials["run"].to_numpy()
+
+searchlight = SearchLight(
+    mask_img=mask,
+    radius=8.0,                           # mm: about 2 voxels of 4 mm
+    estimator="svc",                      # linear support vector classifier
+    cv=LeaveOneGroupOut(),                # leave one run out
+    n_jobs=1,
+)
+searchlight.fit(betas, y, groups=runs)
+
+acc_img = image.new_img_like(mask, searchlight.scores_)
+acc_img.to_filename("sub-01_task-categories_desc-animacy_searchlight.nii.gz")
+inside = image.get_data(image.load_img(mask)) > 0
+print(f"accuracy: median {np.median(searchlight.scores_[inside]):.2f}, "
+      f"max {searchlight.scores_[inside].max():.2f} (chance 0.50)")
+
+# Group level: normalize each participant's map, subtract chance, and test with permutations
+# (e.g. nilearn.mass_univariate.permuted_ols with sign flipping) or a dedicated MVPA group test.
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['kriegeskorte2006', 'etzel2013', 'haxby2001', 'nili2014']}
+  notes={{
+    kriegeskorte2006: 'The classic result above: the searchlight introduced as information-based brain mapping.',
+    etzel2013: 'How searchlight maps can mislead, and the confirmatory tests that should follow them.',
+    haxby2001: 'Distributed, overlapping patterns in ventral temporal cortex: the starting point of pattern analysis.',
+    nili2014: 'Toolbox for RSA, including searchlight RSA.',
+  }}
+/>

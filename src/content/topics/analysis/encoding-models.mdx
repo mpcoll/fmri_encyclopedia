@@ -1,0 +1,224 @@
+---
+description: Voxel-wise encoding models - predicting each voxel's response from a rich description of the stimulus (image features, semantic features, model activations), fitting with regularized (ridge) regression, evaluating prediction accuracy on held-out data against a noise ceiling, and using the fitted models for identification and decoding.
+status: draft
+updated: 2026-12-10
+---
+import EncodingDemo from '../../../components/demos/analysis/EncodingDemo.tsx';
+
+<TLDR>
+An **encoding model** predicts each voxel's response from a quantitative description of the stimulus or
+task, a **feature space**: Gabor filters for images, motion energy for movies, word embeddings for
+stories, or the activations of a deep network <Cite id="naselaris2011" />. The model is linear in the
+features, so it is a GLM with many regressors; with many features and correlated predictors, it is fitted
+with **regularized regression** (usually ridge), with the penalty chosen by cross-validation within the
+training data. The test is **prediction accuracy on held-out data** never used for fitting, compared
+with a noise ceiling. Fitted models describe each voxel's tuning, map feature selectivity across cortex
+<Cite id="huth2012,huth2016" />, and can be inverted to identify or reconstruct stimuli from brain
+activity <Cite id="kay2008,nishimoto2011" />.
+</TLDR>
+
+## Intuition
+
+### Encoding versus decoding
+
+[Decoding](../decoding/) uses brain activity to predict the stimulus; encoding uses the stimulus to
+predict brain activity. Encoding models give a complete functional description of each voxel within the
+chosen feature space, and an optimal decoder can be derived from them; the reverse is much harder
+<Cite id="naselaris2011" />.
+
+### The feature space is the hypothesis
+
+The choice of features states what the region is assumed to represent. A model with retinotopic
+location only, and one with location, orientation and spatial frequency, make different predictions;
+comparing their prediction accuracy on new data tests which description is better
+<Cite id="kay2008" />. The population receptive field (pRF) method is a
+small encoding model with a few nonlinear parameters per voxel <Cite id="dumoulin2008" />.
+
+### Many features, few samples: regularization
+
+With hundreds or thousands of features, ordinary least squares fits the training data perfectly and
+predicts new data poorly. **Ridge regression** shrinks the weights towards zero, trading a small bias for
+a large reduction in variance; with correlated features it also spreads weight across them. The penalty
+λ is a hyperparameter: it must be chosen by cross-validation **within** the training set, then the model
+is evaluated once on the test set.
+
+<Demo title="Fitting and testing an encoding model" caption="With 60 training stimuli and 40 features, almost no penalty fits the training data nearly perfectly, but predicts new stimuli poorly; the estimated tuning is noisy. As λ grows, training accuracy falls while test accuracy rises to a plateau; cross-validation within the training set picks a λ near the best test accuracy without ever seeing the test data. Very large penalties shrink the weights towards zero: the tuning's shape survives, so correlations hold up, but the predicted amplitudes become far too small. With more training stimuli the penalty matters less and test accuracy approaches the noise ceiling. Identification of new stimuli from their predicted patterns is far above chance at the cross-validated λ.">
+  <EncodingDemo client:visible />
+</Demo>
+
+### Time
+
+In real data, the features are sampled at the stimulus rate and the response is delayed and smoothed by
+the hemodynamic response. Encoding models either convolve features with an HRF or, more commonly, include
+copies of each feature delayed by 2, 4, 6 and 8 s (a finite impulse response), letting each voxel have its
+own response shape (see [HRF modelling](../hrf-modeling/)). Motion-energy models of movies separate fast
+visual features from slow hemodynamics in this way <Cite id="nishimoto2011" />.
+
+### Evaluation
+
+Prediction accuracy is the correlation (or R²) between predicted and measured responses in held-out
+data, computed per voxel. Because measurement noise limits even a perfect model, accuracy is compared with
+a **noise ceiling**, estimated from repeated presentations of the test stimuli. Fitted models can then be
+used for **identification**: for a new measured pattern, which of many candidate stimuli has the most
+similar predicted pattern <Cite id="kay2008" />.
+
+<TheMath>
+**Model.** For voxel $v$, responses $\mathbf{y}_v \in \mathbb{R}^n$, feature matrix
+$\mathbf{X} \in \mathbb{R}^{n \times p}$ (after delays or HRF convolution), and weights $\mathbf{w}_v$:
+
+$$
+\mathbf{y}_v = \mathbf{X}\mathbf{w}_v + \boldsymbol{\varepsilon}_v .
+$$
+
+**Ridge estimate.**
+
+$$
+\hat{\mathbf{w}}_v(\lambda) = (\mathbf{X}^\top \mathbf{X} + \lambda \mathbf{I})^{-1} \mathbf{X}^\top \mathbf{y}_v .
+$$
+
+With $\mathbf{X} = \mathbf{U}\mathbf{S}\mathbf{V}^\top$, ridge shrinks each component by
+$s_k^2/(s_k^2 + \lambda)$: directions with little variance in the training features, which OLS estimates
+worst, are shrunk most. Equivalently, ridge assumes a Gaussian prior $\mathbf{w}_v \sim \mathcal{N}(0, \tau^2 \mathbf{I})$
+with $\lambda = \sigma^2/\tau^2$.
+
+**Evaluation.** On test data, $r_v = \operatorname{corr}(\mathbf{X}_{\text{test}}\hat{\mathbf{w}}_v, \mathbf{y}_{v,\text{test}})$.
+
+**Identification.** For measured test patterns $\mathbf{y}^{(k)}$ (across voxels) and predicted patterns
+$\hat{\mathbf{y}}^{(j)}$, choose $\hat{k} = \arg\max_j \operatorname{corr}(\mathbf{y}^{(k)}, \hat{\mathbf{y}}^{(j)})$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="kay2008" title="Identifying natural images from brain activity">
+
+#### The study
+
+Kay, Naselaris, Prenger and Gallant built quantitative receptive-field models for voxels in early visual
+areas, describing each voxel's tuning for space, orientation and spatial frequency. The models were
+estimated directly from fMRI responses evoked by natural images, and then used to decode: for a new
+measured response, find which image, from a large set of completely novel natural images, the observer
+had seen.
+
+#### What they found
+
+The receptive-field models made it possible to identify, from a large set of novel natural images, which
+specific image had been seen. Identification was not a mere consequence of retinotopy: simpler models
+describing only spatial tuning gave much poorer identification.
+
+#### Why it matters for this method
+
+The study established the encoding-model approach: fit voxel-wise models of a rich feature space on one
+set of stimuli, test them on entirely new stimuli, and use them to decode. It also showed that comparing
+feature spaces by prediction on new data tests what a region represents.
+
+</ClassicResult>
+
+Later work extended the approach to movies with motion-energy models <Cite id="nishimoto2011" /> and to
+semantic features of movies and narratives, mapping semantic selectivity across the cortex
+<Cite id="huth2012,huth2016" />.
+
+<Choosing>
+- **You have a rich stimulus set (natural images, movies, stories) and a quantitative feature space**:
+  voxel-wise encoding with ridge regression.
+- **You want to compare hypotheses about what a region represents**: fit several feature spaces and
+  compare held-out prediction accuracy (or use variance partitioning).
+- **You have a few conditions in a controlled design**: a standard GLM with [contrasts](../contrasts/),
+  [RSA](../rsa/) or [decoding](../decoding/) is simpler.
+- **You want to compare representations without voxel-level models**: [RSA](../rsa/); the approaches are
+  closely related <Cite id="diedrichsen2017" />.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Feature space** | Motivated by the hypothesis; several spaces compared | Arbitrary features predict well but explain little. |
+| **Hemodynamics** | Delayed copies of each feature (FIR, e.g. 2–8 s) | An HRF is more parsimonious; FIR multiplies features. |
+| **Regularization** | Ridge, λ per voxel chosen by cross-validation within training | One λ for all voxels is simpler but suboptimal; banded ridge for several feature spaces. |
+| **Validation** | Separate test runs, ideally with repeated stimuli for a noise ceiling | Cross-validating across runs is acceptable if test runs are never used for choices. |
+| **Accuracy** | Correlation or R² per voxel, relative to the noise ceiling | Raw accuracy confounds model quality with data quality. |
+| **Data amount** | As much per participant as possible (hours for semantic models) | Few training samples need strong regularization. |
+</Decisions>
+
+<Pitfalls>
+- **Choosing λ, features or voxels on the test data.** Every choice must be made within the training
+  set; otherwise test accuracy is inflated (see [cross-validation and leakage](../cross-validation/)).
+- **Interpreting individual weights** of correlated features; ridge spreads weight across them.
+- **Confusing prediction with explanation**: a feature space that predicts well may do so through
+  correlated, low-level properties. Include control feature spaces.
+- **Ignoring stimulus autocorrelation**: neighbouring time points in a movie are similar, so test data
+  must be separated in time (whole runs) from training data.
+- **Comparing accuracy across regions without a noise ceiling.**
+</Pitfalls>
+
+<Reporting>
+Report the feature space and how it was computed, the treatment of hemodynamics (delays or HRF), the
+regression method and how hyperparameters were chosen, the split between training and test data, the
+accuracy measure and its noise ceiling, the statistical test of accuracy (e.g. permutation or
+block bootstrap of time series), and comparisons with alternative feature spaces.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.maskers import NiftiMasker
+from sklearn.linear_model import Ridge
+from sklearn.model_selection import KFold
+
+bold = "sub-01_task-movie_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+roi = "sub-all_space-MNI152NLin2009cAsym_label-VT_mask.nii.gz"
+features = pd.read_csv("task-movie_desc-features_timeseries.tsv", sep="\t").to_numpy()  # one row per TR
+
+Y = NiftiMasker(mask_img=roi, standardize="zscore_sample", detrend=True).fit_transform(bold)  # TRs x voxels
+
+# Finite impulse response: copies of each feature delayed by 1-4 TRs (2-8 s at TR = 2 s)
+delays = [1, 2, 3, 4]
+X = np.hstack([np.vstack([np.zeros((d, features.shape[1])), features[:-d]]) for d in delays])
+
+# Train on the first part of the run, test on the last part (with a gap against autocorrelation)
+train, test = slice(0, 200), slice(210, None)
+mu, sd = X[train].mean(0), X[train].std(0)
+Xtr, Xte = (X[train] - mu) / sd, (X[test] - mu) / sd
+
+def corr_cols(a, b):
+    a, b = (a - a.mean(0)) / a.std(0), (b - b.mean(0)) / b.std(0)
+    return (a * b).mean(0)
+
+
+# Choose lambda per voxel by cross-validation within the training set, in contiguous blocks of time
+alphas = np.logspace(-1, 4, 15)
+Ytr = Y[train]
+cv_r = np.zeros((len(alphas), Y.shape[1]))
+for k, alpha in enumerate(alphas):
+    pred = np.zeros_like(Ytr)
+    for fit_idx, val_idx in KFold(5, shuffle=False).split(Xtr):   # unshuffled folds = blocks of time
+        pred[val_idx] = Ridge(alpha=alpha).fit(Xtr[fit_idx], Ytr[fit_idx]).predict(Xtr[val_idx])
+    cv_r[k] = corr_cols(pred, Ytr)
+best = alphas[cv_r.argmax(0)]
+
+# Refit on all training data with each voxel's lambda, then test once on the held-out data
+pred = np.column_stack([Ridge(alpha=a).fit(Xtr, Ytr[:, v]).predict(Xte) for v, a in enumerate(best)])
+r = corr_cols(pred, Y[test])
+print(f"held-out prediction r: median {np.median(r):.2f}, {np.mean(r > 0.2):.0%} of voxels above 0.2")
+print(f"median chosen lambda: {np.median(best):.1f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['kay2008', 'naselaris2011', 'nishimoto2011', 'huth2012', 'huth2016', 'dumoulin2008', 'diedrichsen2017']}
+  notes={{
+    kay2008: 'The classic result above: receptive-field models identify novel natural images.',
+    naselaris2011: 'Encoding and decoding: why encoding models give a more complete description.',
+    nishimoto2011: 'Motion-energy encoding models of movies and Bayesian reconstruction.',
+    huth2012: 'A continuous semantic space for object and action categories, from movies.',
+    huth2016: 'Semantic maps across cortex from hours of narrative stories.',
+    dumoulin2008: 'Population receptive fields: a compact encoding model of visual cortex.',
+    diedrichsen2017: 'Encoding, RSA and pattern component models as one framework.',
+  }}
+/>
