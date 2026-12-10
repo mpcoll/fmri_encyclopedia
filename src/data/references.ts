@@ -1896,6 +1896,17 @@ export const references: Record<string, Reference> = {
     pages: '676–682',
     doi: '10.1073/pnas.98.2.676',
   },
+  richardson2018: {
+    authors: 'Richardson, H., Lisandrelli, G., Riobueno-Naylor, A., & Saxe, R.',
+    short: 'Richardson et al.',
+    year: 2018,
+    title: 'Development of the social brain from age three to twelve years',
+    source: 'Nature Communications',
+    volume: '9',
+    issue: '1',
+    pages: '1027',
+    doi: '10.1038/s41467-018-03399-2',
+  },
   rissman2004: {
     authors: 'Rissman, J., Gazzaley, A., & D\'Esposito, M.',
     short: 'Rissman et al.',

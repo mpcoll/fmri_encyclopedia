@@ -4,6 +4,7 @@ status: draft
 updated: 2026-12-10
 ---
 import QualityControlDemo from '../../../components/demos/preproc/QualityControlDemo.tsx';
+import RealRunDemo from '../../../components/demos/preproc/RealRunDemo.tsx';
 
 <TLDR>
 Every dataset contains some runs that should not be analyzed as they are: large head movements,
@@ -52,6 +53,16 @@ left to right. Clean data look like uniform texture.
 <Demo title="Reading a carpet plot" caption="Turn on each artifact and see its signature: movements give dark bands across all tissues that last several seconds, aligned with FD peaks; deep breaths give delayed grey-matter dips without any FD peak; the RF spike is a single striped column with a DVARS peak but no FD; strong drift brightens or darkens rows slowly across the run. Switch to the denoised data: drift and much of the motion-related variance are removed and temporal SNR rises, but not everything goes. The signal drop after the largest movement outlasts the censored volume, the RF spike remains because FD does not flag it (DVARS does), and the breathing dips remain because nothing in the motion regressors describes them.">
   <QualityControlDemo client:visible />
 </Demo>
+
+<Demo title="Real runs: an adult and two children" caption="Three real runs from one movie-watching study, preprocessed with fMRIPrep. The adult barely moves (mean FD 0.08 mm) and the carpet is close to uniform texture. The moderately moving child makes large movements in the first 20 s: FD reaches 7 mm, DVARS peaks, and bands run across every tissue; a slow drift follows. The third child moves throughout the run (65 of 168 volumes with FD above 0.5 mm). Regressing out 24 motion parameters, the white-matter and CSF signals and cosine drift terms raises median grey-matter tSNR from 134 to 161 in the adult, from 79 to 127 in the first child and from 63 to 95 in the second, which still falls short of the adult's data before any cleaning, and some bands remain. Add spike regressors to that run: 65 volumes go, including a stretch of more than 30 s, leaving 72 of 168 degrees of freedom. Censoring trades artifact for data.">
+  <RealRunDemo client:visible />
+</Demo>
+
+The second demo uses real data: runs from a study in which 122 children aged 3 to 12 and 33 adults
+watched a short animated film <Cite id="richardson2018" />, shared on OpenNeuro (ds000228) and
+preprocessed with fMRIPrep by the OpenNeuro team. Children move more than adults, so the same
+pipeline leaves them with noisier data: a group difference in data quality that can masquerade as a
+group difference in brain function if it is not measured and controlled.
 
 ### When to look
 
@@ -201,7 +212,7 @@ display.savefig(f"{prefix}_carpet.png")
 ## Key references
 
 <References
-  ids={['power2017', 'esteban2017', 'power2012', 'esteban2019', 'satterthwaite2012', 'vandijk2012', 'yan2013', 'afyouni2018']}
+  ids={['power2017', 'esteban2017', 'power2012', 'esteban2019', 'satterthwaite2012', 'vandijk2012', 'yan2013', 'afyouni2018', 'richardson2018']}
   notes={{
     power2017: 'The classic result above: the carpet plot as a way to see fMRI data quality.',
     esteban2017: 'MRIQC: image quality measures, reports and automatic classification.',
@@ -211,5 +222,6 @@ display.savefig(f"{prefix}_carpet.png")
     vandijk2012: 'How head motion biases connectivity between individuals and groups.',
     yan2013: 'Comparison of FD definitions and regional effects of motion.',
     afyouni2018: 'Standardized DVARS and its statistical interpretation.',
+    richardson2018: 'The study whose data the real-run demo shows (OpenNeuro ds000228).',
   }}
 />
