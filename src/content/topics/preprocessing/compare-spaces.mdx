@@ -1,0 +1,156 @@
+---
+description: Native, volume-template and surface analyses side by side - alignment across participants, blurring across sulci, group comparisons, and which space suits which question.
+status: draft
+updated: 2026-12-10
+---
+import SpacesArenaDemo from '../../../components/demos/preproc/SpacesArenaDemo.tsx';
+import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+
+<TLDR>
+Where to analyse is a choice with consequences. **Native space** keeps each participant's anatomy
+intact and is the most precise for individual localization, but group comparisons need regions defined
+in each person. **Volume templates** (MNI) are simple, cover the whole brain, and make results
+comparable with most of the literature, but registration leaves folds misaligned and 3D smoothing
+mixes signals across sulci. **Surface spaces** (fsaverage, fsLR, CIFTI) align cortex by its folds and
+smooth along it, which localizes cortical areas much better <Cite id="coalson2018,anticevic2008" />, at
+the cost of surface reconstruction and a separate treatment of subcortex. For subcortical or
+whole-brain questions with standard resolution, volume space is adequate; for cortical topography,
+surface or native space is better.
+</TLDR>
+
+## What differs
+
+<div class="compare-table">
+
+| | Native | Volume template (MNI) | Surface (fsaverage, fsLR) |
+|---|---|---|---|
+| **Alignment across participants** | none (each in own anatomy) | approximate; small sulci misaligned | folds aligned on the sphere |
+| **Smoothing** | in 3D (or none) | in 3D, mixes sulcal banks | along the cortex |
+| **Coverage** | whole brain | whole brain | cortex (plus subcortex in CIFTI) |
+| **Group statistics** | ROI-based | voxelwise | vertexwise |
+| **Requirements** | individual ROIs or localizers | T1w and registration | good T1w (and T2w), surface reconstruction |
+| **Comparability with literature** | through ROI definitions | MNI coordinates | parcellations and surface atlases |
+| **Typical use** | localizer-based ROIs, MVPA, single-case | standard task and resting-state studies | retinotopy, areal mapping, HCP-style connectomics |
+
+</div>
+
+## The arena
+
+<Demo title="One activation, three analysis spaces" caption="Twelve participants activate the same 6-mm patch on one sulcal bank, but their folds are offset from the template's. In native space a single participant's activation is sharp, but volume smoothing leaks into the opposite bank. In the volume template, misaligned folds and 3D smoothing lower and widen the group peak and spill signal across the sulcus. In surface space the group peak stays high and on its bank. Set the folding differences to zero: the volume group map now keeps nearly all of a single participant's peak, like the surface map, and what separates them is 3D smoothing, which dilutes the peak more and leaks across the sulcus. Switch to affine registration: the volume group peak lands on the wrong bank. At zero smoothing, the volume leak comes from misregistration alone.">
+  <SpacesArenaDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **The group peak.** Misalignment lowers the group average at the true location. Surface
+  registration keeps it high because it aligns the folds that carry the area.
+- **The opposite bank.** Volume smoothing produces signal on the other wall of the sulcus even in a
+  single participant; at the group level, misalignment adds to it.
+- **Smoothing's double role.** In the volume template, more smoothing raises the group overlap but
+  spreads the signal further; along the surface, smoothing spreads it only along the cortex.
+- **Native space is not a group method.** It is the most precise for each person, but it needs
+  regions of interest defined in each participant for group statistics.
+
+## Beyond the model
+
+- **Functional variability.** Areas vary relative to folds, by different amounts in different regions;
+  folding-based surface registration cannot fix that, but registration on areal features can
+  <Cite id="robinson2014,glasser2016" />.
+- **Three dimensions.** Real misalignment is in 3D and differs across the brain; deep and variable
+  sulci (frontal and parietal cortex) suffer most.
+- **Subcortex and cerebellum.** Surface methods do not apply to them; CIFTI keeps them as volumes
+  <Cite id="glasser2013" />.
+- **Data quality.** Surface processing depends on accurate surfaces; with poor T1w images (children,
+  motion, lesions), volume processing is more robust.
+
+## What the literature says
+
+Surface-based registration aligns sulci more precisely than affine volume registration across the
+whole cortex, surface smoothing preserves signal better than comparable volume smoothing, and
+statistical power for a working-memory task was greater with surface-based analysis, with larger
+benefits in patients with schizophrenia <Cite id="anticevic2008" />. Starting from individual
+parcellations of 180 areas per hemisphere, the most common volume-based approach localized cortical
+areas only 35% as well as the best surface-based method; volume-based smoothing and registration were
+the main culprits, and registration on areal features improved alignment beyond folding alone
+<Cite id="coalson2018" />. Folding-based spherical registration was introduced to localize structure and
+function more accurately than stereotaxic coordinates <Cite id="fischl1999" />, and the HCP pipelines
+built their grayordinate (CIFTI) framework around it <Cite id="glasser2013" />.
+
+## Decision guide
+
+<Demo title="Which space?" caption="A starting point. fMRIPrep can write several output spaces from one run, so the choice can be made per analysis.">
+  <DecisionGuide
+    client:visible
+    start="q1"
+    nodes={{
+      q1: {
+        q: 'Where are the regions of interest?',
+        options: [
+          { label: 'Cerebral cortex', to: 'q2' },
+          { label: 'Subcortex or cerebellum', to: 'r_vol' },
+          { label: 'Both / whole brain', to: 'q3' },
+        ],
+      },
+      q2: {
+        q: 'Does the question depend on fine cortical topography (areal boundaries, retinotopy, gradients), or are the data high resolution (2 mm or less)?',
+        options: [
+          { label: 'Yes', to: 'q4' },
+          { label: 'No', to: 'q3' },
+        ],
+      },
+      q3: {
+        q: 'Are good T1w images available for surface reconstruction (and is the analysis comparing with volume-based literature)?',
+        options: [
+          { label: 'Good T1w, no constraint from literature', to: 'r_cifti' },
+          { label: 'Poor T1w, or results must match MNI-based work', to: 'r_vol' },
+        ],
+      },
+      q4: {
+        q: 'Is the analysis about individuals (localizers, single participants, MVPA in individual ROIs)?',
+        options: [
+          { label: 'Yes', to: 'r_native' },
+          { label: 'No, group maps', to: 'r_surf' },
+        ],
+      },
+      r_vol: {
+        result: 'Volume template (MNI152NLin2009cAsym)',
+        href: '../normalization/',
+        body: 'Nonlinear registration (ANTs SyN), smoothing chosen for the effect size; report coordinates with the template name.',
+        caveats: ['Cortical results are blurred across sulci.', 'Small sulci remain misaligned across participants.'],
+        alternatives: [{ label: 'CIFTI', href: '../surface-processing/', why: 'keeps subcortex in volume while treating cortex on the surface.' }],
+      },
+      r_cifti: {
+        result: 'Grayordinates (CIFTI, fsLR 91k)',
+        href: '../surface-processing/',
+        body: 'Cortex on the surface, subcortex as volume; surface smoothing; fMRIPrep --cifti-output 91k or HCP pipelines.',
+        caveats: ['Inspect surfaces for errors.', 'Fewer tools and atlases than for MNI volumes.'],
+      },
+      r_surf: {
+        result: 'Surface space (fsaverage or fsLR)',
+        href: '../surface-processing/',
+        body: 'Sample data to the surface without volume smoothing, smooth along the surface (4–6 mm), register on folding (or MSM with areal features).',
+        caveats: ['Needs accurate surfaces.', 'Subcortex needs a separate analysis.'],
+      },
+      r_native: {
+        result: 'Native space with individually defined ROIs',
+        href: '../../design-acquisition/localizers/',
+        body: 'Analyse each participant in their own anatomy (or surface), define ROIs from independent localizers or individual parcellations, compare ROI values across participants.',
+        caveats: ['Needs a localizer or individual parcellation.', 'Results are not directly mappable to coordinates.'],
+      },
+    }}
+  />
+</Demo>
+
+## Key references
+
+<References
+  ids={['coalson2018', 'anticevic2008', 'fischl1999', 'glasser2013', 'robinson2014', 'glasser2016']}
+  notes={{
+    coalson2018: 'Volume-based smoothing and registration degrade localization of cortical areas compared with surface methods.',
+    anticevic2008: 'Surface versus volume registration and smoothing in controls and patients.',
+    fischl1999: 'Spherical, folding-based surface registration.',
+    glasser2013: 'HCP pipelines and CIFTI grayordinates.',
+    robinson2014: 'MSM: surface registration on multimodal features.',
+    glasser2016: 'The multimodal parcellation and areal-feature alignment.',
+  }}
+/>

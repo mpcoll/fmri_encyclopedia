@@ -1,0 +1,200 @@
+---
+description: Aligning functional images to the participant's T1-weighted image - rigid registration across contrasts, cost functions (correlation ratio, mutual information, boundary-based registration), and how to check the result.
+status: draft
+updated: 2026-12-10
+---
+import CoregistrationDemo from '../../../components/demos/preproc/CoregistrationDemo.tsx';
+
+<TLDR>
+Functional images have low resolution, poor anatomical contrast and distortions; the T1-weighted
+image has the anatomy. **Coregistration** finds the rigid-body (6-parameter) transform, or sometimes a
+9- or 12-parameter affine, that maps the EPI onto the T1w image of the same participant, so that
+functional data can be related to individual anatomy, surfaces and templates. The images have
+different contrasts, so the cost function cannot assume equal intensities: **correlation ratio** and
+**mutual information** assume only that one intensity predicts the other <Cite id="jenkinson2001,wells1996" />;
+**boundary-based registration (BBR)** aligns the EPI's intensity contrast across the white-matter
+surface extracted from the T1w image, and is more accurate and robust <Cite id="greve2009" />. A
+misregistration of a few millimetres shifts activation into the wrong gyrus, so every registration
+should be inspected.
+</TLDR>
+
+## Intuition
+
+### Why it is needed
+
+Within a session, the head is in the same place for the T1w image and the functional runs only if the
+participant did not move between them, and the two images are reconstructed with different
+geometries. Coregistration estimates the transform between them. Combined with realignment
+(volume to reference), distortion correction (reference to undistorted space) and normalization (T1w
+to template), it places every functional volume in anatomical or template space with a single
+resampling (see [order of operations](../pipeline-order/)).
+
+### Rigid registration across contrasts
+
+The brain of one participant has the same shape in both images, so 6 parameters (3 translations, 3
+rotations) suffice if distortion has been corrected; a 9- or 12-parameter affine is sometimes used to
+absorb residual scaling. The difficulty is the cost function. In a T2*-weighted EPI, CSF is bright and
+white matter darker than grey matter; in a T1w image, the reverse. A cost that rewards equal
+intensities (sum of squared differences, normalized correlation) has its optimum at the wrong place
+or nowhere.
+
+- **Correlation ratio** asks how well the EPI intensity can be predicted from the T1w intensity
+  (any function, not necessarily linear); it is FSL FLIRT's default for cross-modal registration
+  <Cite id="jenkinson2001" />.
+- **Mutual information** asks how much knowing one intensity reduces uncertainty about the other,
+  from the joint histogram <Cite id="wells1996" />; SPM uses normalized mutual information.
+- **Boundary-based registration** uses the white-matter surface reconstructed from the T1w image (by
+  FreeSurfer or FSL FAST) and samples the EPI just inside and just outside it. At correct alignment,
+  the EPI contrast across the boundary is strong and consistent everywhere; the cost rewards that
+  <Cite id="greve2009" />.
+
+<Demo title="Four cost functions, one misalignment" caption="The EPI is displaced along the anterior–posterior axis and each cost function is evaluated at every displacement. Normalized correlation assumes that the two images have the same contrast; because EPI and T1w contrasts are inverted, it is worst, not best, at the true position, and its minimum lies far away. Correlation ratio, mutual information and BBR all find the true position. BBR's valley is broad and smooth, which helps an optimizer starting far away. Add noise: the intensity-based minima move by about a millimetre, while BBR, which pools contrast along the whole boundary, stays on target. Add uncorrected distortion: the costs still find the bulk alignment, but no rigid shift can make the stretched frontal edge fit (compare the boundary overlay). Registration cannot compensate for distortion.">
+  <CoregistrationDemo client:visible />
+</Demo>
+
+### Checking the result
+
+Look at the white-matter and pial surfaces (or the edges of the T1w image) drawn on the mean EPI, in
+all three planes, with attention to the frontal pole, the occipital pole, the temporal lobes and the
+ventricles. fMRIPrep's report shows exactly this, with a flicker between the two images. Typical
+failures are a shift of a few millimetres along the anterior–posterior axis, a rotation in pitch, and
+misalignment in regions with uncorrected distortion.
+
+<TheMath>
+**Correlation ratio.** With the T1w intensities $x$ partitioned into bins $b$, and the EPI intensities
+$y$,
+
+$$
+1 - \eta^2 = \frac{\sum_b n_b\, \mathrm{Var}(y \mid x \in b)}{n\,\mathrm{Var}(y)} ,
+$$
+
+minimized at alignment: the EPI intensity is most predictable from the T1w intensity
+<Cite id="jenkinson2001" />.
+
+**Mutual information.** From the joint histogram $p(x, y)$ and its marginals,
+
+$$
+\mathrm{MI} = \sum_{x, y} p(x, y)\,\log \frac{p(x, y)}{p(x)\,p(y)} ,
+$$
+
+maximized at alignment <Cite id="wells1996" />.
+
+**Boundary-based registration.** At each point $i$ of the white-matter surface, the EPI is sampled at a
+fixed distance inside ($w_i$) and outside ($g_i$) along the surface normal. The percent contrast
+$Q_i = 100\,(w_i - g_i) / \tfrac{1}{2}(w_i + g_i)$ enters
+
+$$
+C = \frac{1}{N} \sum_i \big[\,1 + \tanh\!\big(M\,(Q_i - Q_0)\big)\big] ,
+$$
+
+with slope $M$ and offset $Q_0$; the sign is chosen so that the expected contrast (white matter darker
+than grey matter in T2*-weighted EPI) gives a low cost <Cite id="greve2009" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="greve2009" title="Registering to boundaries, not intensities">
+
+#### The study
+
+Greve and Fischl proposed treating the two images asymmetrically: tissue boundaries are extracted
+from the high-quality anatomical image, and the low-quality image is aligned by maximizing its
+intensity gradient across those boundaries. They compared the method with correlation ratio and
+normalized mutual information, using visual inspection and fMRI results.
+
+#### What they found
+
+Boundary-based registration was more accurate than both standard cost functions and considerably
+more robust to strong intensity inhomogeneities. It also aligned partial-brain images to whole-brain
+images, where existing algorithms often failed, and remained accurate when registering a single slice.
+
+#### Why it matters for this method
+
+BBR is the default functional-to-anatomical registration in FreeSurfer (`bbregister`), in FSL's
+`epi_reg`, in the Human Connectome Project pipelines and in fMRIPrep <Cite id="glasser2013,esteban2019" />.
+It is particularly valuable for partial-coverage and high-resolution acquisitions.
+
+</ClassicResult>
+
+<Choosing>
+- **BBR** whenever a white-matter surface or segmentation is available: the default in fMRIPrep
+  (with FreeSurfer) and `epi_reg` <Cite id="greve2009" />.
+- **Correlation ratio or mutual information** as initialization for BBR, or when the T1w
+  segmentation is poor (lesions, children, unusual contrast) <Cite id="jenkinson2001,wells1996" />.
+- **A single-band reference image** (SBRef), when the sequence provides one, as the EPI to register:
+  it has better contrast than a multiband volume.
+- **6 degrees of freedom** after distortion correction; 9 if residual scaling is suspected.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Cost function** | BBR, initialized with correlation ratio or MI | BBR needs a good white-matter boundary. |
+| **Degrees of freedom** | 6 (rigid) | 9 or 12 can absorb distortion and introduce scaling errors. |
+| **EPI reference** | SBRef or mean of realigned volumes, after distortion correction | Uncorrected distortion biases any registration. |
+| **Check** | Surfaces over the EPI in three planes for every participant | A few minutes per participant. |
+| **Resampling** | Combine with realignment and normalization in one step | Separate steps add blur. |
+</Decisions>
+
+<Pitfalls>
+- **Not looking at the registration.** A shift of 3–5 mm puts activation in the wrong sulcus and
+  passes unnoticed in the statistics.
+- **Registering uncorrected EPI.** Distortion near the frontal and temporal lobes cannot be fixed by a
+  rigid transform; correct it first (see [distortion correction](../distortion-correction/)).
+- **Using a cost function that assumes equal contrast** (least squares, normalized correlation)
+  across modalities.
+- **Partial-coverage acquisitions** registered with whole-brain intensity costs; BBR handles them
+  better <Cite id="greve2009" />.
+- **Interleaved sessions**: a T1w image from another session needs its own registration, not the
+  transform of a previous session.
+</Pitfalls>
+
+<Reporting>
+Report the software and cost function (for example "boundary-based registration with FreeSurfer's
+`bbregister`, 6 degrees of freedom, as implemented in fMRIPrep"), the reference image (SBRef or
+mean EPI), whether distortion was corrected before registration, and that registrations were
+inspected visually.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import nibabel as nib
+from nilearn import image, plotting
+
+# Visual check: edges of the T1w image over the mean functional image (both in T1w space,
+# as written by fMRIPrep with --output-spaces T1w)
+bold = "sub-01_task-faces_run-1_space-T1w_desc-preproc_bold.nii.gz"
+mean_bold = image.mean_img(bold)
+t1w = "sub-01_desc-preproc_T1w.nii.gz"
+
+display = plotting.plot_anat(mean_bold, display_mode="ortho", title="mean EPI with T1w edges")
+display.add_edges(t1w)
+display.savefig("sub-01_coreg_check.png")
+
+# A rough quantitative check: correlation between the EPI and a grey-matter probability map
+gm = image.resample_to_img("sub-01_label-GM_probseg.nii.gz", mean_bold, interpolation="linear")
+epi = mean_bold.get_fdata()
+inside = epi > 0
+r = np.corrcoef(epi[inside], gm.get_fdata()[inside])[0, 1]
+print(f"correlation of mean EPI with GM probability: {r:.2f} (compare across participants)")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['greve2009', 'jenkinson2001', 'wells1996', 'jenkinson2002', 'glasser2013', 'esteban2019']}
+  notes={{
+    greve2009: 'The classic result above: boundary-based registration.',
+    jenkinson2001: 'FLIRT and the correlation ratio for cross-modal registration.',
+    wells1996: 'Mutual information as a registration cost function.',
+    jenkinson2002: 'Robust optimization for linear registration and motion correction.',
+    glasser2013: 'HCP pipelines, which use BBR for functional-to-structural registration.',
+    esteban2019: 'fMRIPrep, which uses BBR when FreeSurfer surfaces are available.',
+  }}
+/>

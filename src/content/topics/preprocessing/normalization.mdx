@@ -1,0 +1,198 @@
+---
+description: Bringing brains into a common space - templates (MNI152 and its versions), affine and nonlinear registration, how well they align anatomy and function, and what no volume registration can align.
+status: draft
+updated: 2026-12-10
+---
+import NormalizationDemo from '../../../components/demos/preproc/NormalizationDemo.tsx';
+
+<TLDR>
+Brains differ in size, shape and folding pattern. **Spatial normalization** warps each
+participant's anatomical image onto a **template**, usually one of the MNI152 averages, so that the
+same coordinates refer to roughly the same structure in everyone and results can be averaged and
+compared <Cite id="fonov2011,brett2002" />. An **affine** transform (12 parameters) matches overall
+size and orientation; a **nonlinear** transform (thousands to millions of parameters) matches local
+shape. Modern diffeomorphic methods such as ANTs SyN and DARTEL align anatomy best
+<Cite id="klein2009,avants2008,ashburner2007" />. Even so, sulci and gyri differ between people in
+ways no smooth deformation can match, and functional areas vary relative to folds. Normalization blurs
+group results, which is one reason for spatial smoothing and for surface-based alternatives.
+</TLDR>
+
+## Intuition
+
+### Templates
+
+A template is an average brain with an agreed coordinate system. The **MNI152** templates average
+152 or more T1w images after registration; several versions exist (the linear MNI152 used by older
+SPM and FSL versions, `MNI152NLin6Asym` used by FSL, and `MNI152NLin2009cAsym` used by default in
+fMRIPrep) <Cite id="fonov2011" />. Their coordinates differ by a few millimetres, so a coordinate
+should always be reported with its template. "Talairach" coordinates refer to a single post-mortem
+brain and are not the same as MNI coordinates <Cite id="brett2002" />. Specialized templates exist for
+children, older adults and other species; TemplateFlow distributes them in a standard format.
+
+### What is registered
+
+The T1w image is registered to the template, because it has good contrast, and the resulting
+transform is composed with the functional-to-T1w transform (see
+[coregistration](../coregistration/)). Functional images are never registered directly to a T1w
+template.
+
+### Affine and nonlinear
+
+An **affine** transform (translation, rotation, scaling and shear: 12 parameters) aligns overall
+brain size and position. A **nonlinear** transform adds a deformation field that can match the
+ventricles, the outline of the cortex and the larger sulci. Diffeomorphic methods keep the
+deformation smooth and invertible, which preserves topology <Cite id="avants2008,ashburner2007" />.
+In the largest comparison of nonlinear methods, ART, SyN, IRTK and DARTEL gave the best overlap of
+manually labelled structures <Cite id="klein2009" />.
+
+<Demo title="Twelve brains, one template" caption="Each participant has a different head size, ventricle size and folding pattern, and a functional area on a particular gyrus. With no registration, grey matter barely overlaps and the area is smeared out. Affine registration matches size but not folds. Nonlinear registration matches the ventricles and part of the folding, and grey-matter overlap improves; but the area still overlaps in only some participants, because folds differ in ways a smooth deformation cannot match. Increase the fraction of folding matched to see the limit, and add smoothing to see how it trades spatial precision for overlap.">
+  <NormalizationDemo client:visible />
+</Demo>
+
+### What normalization cannot do
+
+- **Match every fold.** The number, shape and connections of sulci differ between people. A
+  smooth deformation aligns large sulci but cannot create or remove a fold, so smaller sulci remain
+  misaligned by several millimetres.
+- **Align function.** Functional areas vary in position relative to sulci, by as much as a
+  centimetre for some areas. Perfect anatomical alignment does not guarantee functional alignment
+  (see [localizers](../../design-acquisition/localizers/)).
+- **Handle lesions or atypical anatomy.** Lesions, tumours, enlarged ventricles and developing
+  brains violate the assumptions of template matching; use masking (cost-function masking) or
+  age-appropriate templates.
+
+These limits are why group activations are smoothed, why surface-based registration aligns cortex
+better (see [surface-based processing](../surface-processing/)), and why individual localizers are
+used for some questions.
+
+<TheMath>
+**Registration as optimization.** Normalization finds a transform $\phi$ that minimizes
+
+$$
+E(\phi) = D\big(I_\mathrm{subject} \circ \phi^{-1},\ T\big) + \lambda\, R(\phi) ,
+$$
+
+where $D$ measures dissimilarity with the template $T$ (squared differences, cross-correlation, mutual
+information), and $R$ penalizes irregular deformations, with a weight $\lambda$ that trades accuracy
+against plausibility.
+
+**Affine.** $\phi(\mathbf{r}) = \mathbf{A}\mathbf{r} + \mathbf{t}$, with a 3 × 3 matrix $\mathbf{A}$
+(rotation, scaling, shear) and translation $\mathbf{t}$: 12 parameters.
+
+**Diffeomorphic.** $\phi$ is the end point of a flow $\partial \phi_t / \partial t = v_t(\phi_t)$ of
+a smooth velocity field $v$; the composition of smooth, invertible small steps stays smooth and
+invertible <Cite id="avants2008,ashburner2007" />.
+
+**Jacobian.** The determinant of the Jacobian of $\phi$ gives the local volume change; values
+below zero indicate folding, which diffeomorphic methods prevent.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="klein2009" title="Fourteen nonlinear registration methods compared">
+
+#### The study
+
+Klein and colleagues evaluated 14 nonlinear registration algorithms, including AIR, ANIMAL, ART,
+Diffeomorphic Demons, FNIRT, IRTK, SyN and four SPM5 methods (among them DARTEL), on 80 brains with
+manually labelled structures. They ran more than 45,000 registrations, each after a linear (FLIRT)
+registration, and measured label overlap and distance with 8 error measures.
+
+#### What they found
+
+The relative ranking of methods was little affected by population, labelling protocol or overlap
+measure, and three different ranking analyses agreed. ART, SyN, IRTK and DARTEL gave the best overlap
+and distance results; ART and SyN were the most consistently accurate across participants and
+label sets.
+
+#### Why it matters for this method
+
+The study showed that the choice of nonlinear method matters, and it established SyN (ANTs) and
+DARTEL as reference methods. fMRIPrep uses ANTs SyN for T1w-to-template normalization
+<Cite id="esteban2019" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Template**: `MNI152NLin2009cAsym` (fMRIPrep default) or `MNI152NLin6Asym` (FSL, HCP volume
+  outputs); match the template of any atlas or mask used later.
+- **Method**: ANTs SyN, DARTEL or FNIRT; all modern diffeomorphic methods are good
+  <Cite id="klein2009" />.
+- **Populations far from young adults** (children, older adults, patients with atrophy):
+  age-appropriate or study-specific templates <Cite id="fonov2011" />.
+- **Analyses of cortical topography** (retinotopy, areal boundaries, fine-grained patterns): consider
+  surface-based or native-space analysis instead.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Template** | `MNI152NLin2009cAsym` | Must match atlases and coordinates used later. |
+| **Registration** | Affine followed by diffeomorphic nonlinear (SyN) on the T1w image | Higher regularization: smoother but less precise. |
+| **Output resolution** | Native functional resolution (e.g. 2–3 mm) | Upsampling inflates data size without adding detail. |
+| **Lesions** | Cost-function masking | Unmasked lesions distort the deformation. |
+| **Check** | Template outline over each normalized T1w image | Failures are rare but large. |
+</Decisions>
+
+<Pitfalls>
+- **Mixing templates.** An atlas in `MNI152NLin6Asym` applied to data in `MNI152NLin2009cAsym` is off
+  by a few millimetres in places.
+- **Reporting coordinates without the template**, or converting Talairach and MNI coordinates as if
+  they were the same <Cite id="brett2002" />.
+- **Assuming normalization aligned function.** It aligns anatomy approximately; functional areas vary
+  further.
+- **Normalizing the EPI directly to an EPI template.** Contrast and distortion make this less accurate
+  than going through the T1w image.
+- **Interpreting small group differences near folds** as functional differences when they could
+  reflect anatomical misalignment that differs between groups.
+</Pitfalls>
+
+<Reporting>
+Report the template with its exact name and version (for example `MNI152NLin2009cAsym`, TemplateFlow),
+the registration software and method (for example ANTs SyN as implemented in fMRIPrep), the image that
+was registered (T1w), the output resolution, any masking, and give all coordinates in that template's
+space.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import nibabel as nib
+from nilearn import datasets, image, plotting
+
+# Check a normalized anatomical image against the template outline
+t1w_mni = "sub-01_space-MNI152NLin2009cAsym_desc-preproc_T1w.nii.gz"
+template = datasets.load_mni152_template(resolution=2)      # nilearn's MNI152 (2009 version)
+display = plotting.plot_anat(t1w_mni, display_mode="ortho", title="normalized T1w with template edges")
+display.add_edges(template)
+display.savefig("sub-01_norm_check.png")
+
+# Overlap of the participant's brain mask with the template's
+mask_subj = image.math_img("img > 0", img=image.resample_to_img(t1w_mni, template, interpolation="nearest"))
+mask_tpl = image.math_img("img > 0", img=template)
+a, b = image.get_data(mask_subj).astype(bool), image.get_data(mask_tpl).astype(bool)
+print(f"Dice of brain masks: {2 * (a & b).sum() / (a.sum() + b.sum()):.3f}")
+
+# A coordinate is only meaningful with its template: convert voxel indices to mm in this space
+ijk = np.array([45, 54, 45])
+print("voxel", ijk, "-> MNI152NLin2009cAsym mm", nib.affines.apply_affine(template.affine, ijk))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['klein2009', 'avants2008', 'ashburner2007', 'fonov2011', 'brett2002', 'esteban2019']}
+  notes={{
+    klein2009: 'The classic result above: 14 nonlinear registration methods compared on labelled brains.',
+    avants2008: 'SyN, the symmetric diffeomorphic registration in ANTs.',
+    ashburner2007: 'DARTEL, the fast diffeomorphic registration in SPM.',
+    fonov2011: 'The MNI152 2009 templates, including the version used by fMRIPrep.',
+    brett2002: 'Coordinates, templates and the problem of localizing function across brains.',
+    esteban2019: 'fMRIPrep, which normalizes with ANTs SyN to MNI152NLin2009cAsym.',
+  }}
+/>

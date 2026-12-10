@@ -1,0 +1,202 @@
+---
+description: Analysing fMRI on the cortical surface - surface reconstruction, sampling data to vertices, smoothing along the cortex, spherical registration, and CIFTI grayordinates.
+status: draft
+updated: 2026-12-10
+---
+import SurfaceDemo from '../../../components/demos/preproc/SurfaceDemo.tsx';
+
+<TLDR>
+The cerebral cortex is a folded sheet 2–4 mm thick, with about two thirds of its area buried in
+sulci. Points on opposite banks of a sulcus can be a few millimetres apart in the volume but several
+centimetres apart along the cortex. **Surface-based processing** reconstructs the white and pial
+surfaces from the T1w image <Cite id="dale1999,fischl2012" />, samples the functional data onto
+vertices of a mesh, **smooths along the surface** rather than through it, and **registers
+participants by their folding patterns** on a sphere <Cite id="fischl1999" />. Compared with volume
+processing, it keeps activations on the bank where they occur and aligns cortex across people better
+<Cite id="anticevic2008,coalson2018" />. **CIFTI grayordinates** combine cortical surface vertices with
+subcortical voxels in one file <Cite id="glasser2013" />. It needs good T1w (and ideally T2w) images and
+does not cover the cerebellum and subcortex in the same way.
+</TLDR>
+
+## Intuition
+
+### Reconstructing the surfaces
+
+FreeSurfer (or similar tools) segments the T1w image, finds the boundary between white and grey matter
+(the **white surface**) and between grey matter and CSF (the **pial surface**), and represents each as a
+triangle mesh of about 150,000 vertices per hemisphere <Cite id="dale1999,fischl2012" />. A
+**midthickness** surface halfway between them is used for sampling and for measuring distances. The mesh
+can be **inflated** for display, so that sulci become visible, or mapped to a **sphere** for
+registration.
+
+### Sampling functional data onto the surface
+
+Each vertex takes a value from the voxels of the ribbon between its white and pial points, usually
+weighted by how much of each voxel lies in the ribbon. With 2–3 mm voxels and a 2.5 mm thick cortex,
+each voxel contributes to several vertices and many voxels mix grey matter with white matter or CSF;
+higher-resolution acquisitions benefit most from surface sampling <Cite id="glasser2013" />.
+
+### Smoothing along the surface
+
+Smoothing in the volume averages a voxel with its neighbours in 3D, including voxels on the other bank
+of the same sulcus, in white matter and in CSF. Smoothing on the surface averages a vertex only with
+vertices nearby **along the cortex**, so activation stays on its bank and in grey matter
+<Cite id="anticevic2008,hagler2006" />.
+
+<Demo title="Smoothing through or along the cortex" caption="An activation covers 6 mm of one sulcal bank. Volume smoothing spreads it into the opposite bank of the same sulcus, which is only a few millimetres away through the sulcus but much farther away along the cortex; in the profile along the surface, a spurious second bump appears there. Surface smoothing spreads the activation only along the cortex, so the opposite bank stays clean and more of the signal stays near the true area. Increase the kernel to see the leak grow.">
+  <SurfaceDemo client:visible />
+</Demo>
+
+### Registering participants on the sphere
+
+Each hemisphere's surface is inflated to a sphere, and the sphere is warped so that its folding
+pattern (convexity, curvature) matches an average folding pattern <Cite id="fischl1999" />. Because
+this registration acts on the two-dimensional sheet, it aligns sulci and gyri better than a 3D volume
+deformation. Multimodal surface matching (MSM) can also use myelin maps, resting-state networks and
+other features more closely related to cortical areas than folds are <Cite id="robinson2014,glasser2016" />.
+Common surface spaces are FreeSurfer's `fsaverage` and the HCP's `fsLR` (32k vertices per hemisphere).
+
+### CIFTI and grayordinates
+
+The HCP's CIFTI format stores data for about 91,000 "grayordinates": cortical surface vertices for
+both hemispheres and subcortical grey-matter voxels, in one file <Cite id="glasser2013" />. It keeps the
+surface's advantages for cortex while handling the amygdala, hippocampus, basal ganglia, thalamus and
+cerebellum as volumes. Nilearn, Connectome Workbench and nibabel read it.
+
+<TheMath>
+**Surface smoothing.** On a surface, Gaussian smoothing with width $\sigma$ corresponds to diffusion
+(the heat equation) for a time $t = \sigma^2/2$:
+
+$$
+\frac{\partial f}{\partial t} = \Delta_S f ,
+$$
+
+where $\Delta_S$ is the Laplace–Beltrami operator on the surface. In practice it is applied as repeated
+averaging over neighbouring vertices or as a geodesic Gaussian kernel. The number of iterations that
+gives a particular FWHM must be calibrated <Cite id="hagler2006" />.
+
+**Geodesic versus Euclidean distance.** Two points on opposite banks of a sulcus of depth $D$ are
+separated by roughly the sulcal width $w$ in 3D but by about $2D + w$ along the surface. Volume
+smoothing with FWHM $\gtrsim w$ mixes them; surface smoothing with FWHM $\ll 2D$ does not.
+
+**Spherical registration.** Each vertex has coordinates on the unit sphere; registration finds a smooth
+warp of the sphere minimizing the difference between the participant's folding features and the
+atlas's, plus a penalty on metric distortion <Cite id="fischl1999" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="fischl1999" title="A coordinate system on the cortical surface">
+
+#### The study
+
+Fischl, Sereno, Tootell and Dale started from the observation that the cortex is a folded
+two-dimensional sheet, with most of its area buried in folds, while standard coordinate systems are
+three-dimensional. They built an average folding pattern from many participants as a function on the
+unit sphere, and aligned each participant nonrigidly to that average.
+
+#### What they found
+
+The result is a spherical, surface-based coordinate system adapted to each participant's folding
+pattern, which the authors reported localizes structural and functional features much more accurately
+than three-dimensional stereotaxic coordinates.
+
+#### Why it matters for this method
+
+This is the `fsaverage` registration used by FreeSurfer, fMRIPrep's surface outputs, and, in its
+multimodal successor, by the HCP <Cite id="robinson2014,glasser2016" />. Later comparisons
+quantified the advantage of surface-based over volume-based alignment and smoothing for localizing
+cortical areas <Cite id="anticevic2008,coalson2018" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Surface analysis** when the question concerns cortical topography (retinotopy, areal boundaries,
+  gradients), when cross-sulcal blurring matters, or with high-resolution data <Cite id="coalson2018" />.
+- **CIFTI (fsLR) outputs** for analyses that include subcortex and for HCP-style datasets
+  <Cite id="glasser2013" />.
+- **Volume analysis** when the regions of interest are subcortical, when the T1w images are poor
+  (motion, children, lesions), or when results must match volume-based literature.
+- **Both**: fMRIPrep can write volume (MNI) and surface (fsaverage, fsLR) outputs from one run.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Reconstruction** | FreeSurfer `recon-all` (inside fMRIPrep), with T2w if available | Hours of computation per participant; needs good T1w. |
+| **Surface space** | `fsLR` 32k (CIFTI) or `fsaverage5`/`fsaverage6` | fsaverage5 (10k vertices) is coarse but light. |
+| **Smoothing** | 4–6 mm FWHM along the surface | Surface FWHM must be calibrated, not assumed from iterations. |
+| **Registration** | Folding-based (FreeSurfer); MSM with areal features if available | Areal-feature registration needs multimodal data. |
+| **Inspection** | Check white and pial surfaces on the T1w image | Surface errors propagate to every vertex. |
+</Decisions>
+
+<Pitfalls>
+- **Bad surfaces.** Errors in the white or pial surfaces (dura included, temporal lobes cut) assign data
+  to the wrong place. Inspect them.
+- **Smoothing in the volume before sampling to the surface.** This reintroduces cross-sulcal blurring;
+  smooth on the surface instead <Cite id="coalson2018" />.
+- **Ignoring subcortex.** Pure surface analyses leave out subcortical structures; use CIFTI or a
+  parallel volume analysis.
+- **Comparing surface FWHM and volume FWHM** as if they were the same smoothing.
+- **Mapping volume group results to the surface** for display and interpreting them as surface
+  analyses; the mapping is often inaccurate <Cite id="coalson2018" />.
+</Pitfalls>
+
+<Reporting>
+Report the reconstruction software and version, whether a T2w image was used, the surface space and
+resolution (for example `fsLR` 32k or `fsaverage5`), how data were sampled onto the surface, the surface
+registration method, the surface smoothing kernel and how it was calibrated, and how subcortical
+structures were handled.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import nibabel as nib
+from nilearn import datasets, surface, plotting
+
+# Sample a volume statistical map onto fsaverage5 and smooth along the surface
+fsavg = datasets.fetch_surf_fsaverage("fsaverage5")   # shipped with nilearn
+zmap = "sub-01_task-faces_space-MNI152NLin2009cAsym_desc-faces_zstat.nii.gz"
+tex = surface.vol_to_surf(zmap, fsavg.pial_left, inner_mesh=fsavg.white_left)  # samples the ribbon
+
+# Smoothing along the surface: repeated averaging with neighbouring vertices
+mesh = surface.load_surf_mesh(fsavg.pial_left)
+faces = mesh.faces
+n = len(mesh.coordinates)
+neighbours = [set() for _ in range(n)]
+for a, b, c in faces:
+    neighbours[a].update((b, c)); neighbours[b].update((a, c)); neighbours[c].update((a, b))
+smoothed = tex.copy()
+for _ in range(10):                      # calibrate the number of iterations against a target FWHM
+    smoothed = np.array([0.5 * smoothed[v] + 0.5 * smoothed[list(nb)].mean() for v, nb in enumerate(neighbours)])
+
+plotting.plot_surf_stat_map(fsavg.infl_left, smoothed, hemi="left", bg_map=fsavg.sulc_left,
+                            threshold=3, title="z, smoothed along the surface").savefig("surf.png")
+
+# fMRIPrep writes surface data directly with --output-spaces fsaverage5 or --cifti-output 91k
+gii = nib.load("sub-01_task-faces_run-1_hemi-L_space-fsaverage5_bold.func.gii")
+print("vertices x volumes:", np.column_stack([d.data for d in gii.darrays]).shape)
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['fischl1999', 'dale1999', 'fischl2012', 'anticevic2008', 'coalson2018', 'hagler2006', 'robinson2014', 'glasser2016', 'glasser2013']}
+  notes={{
+    fischl1999: 'The classic result above: spherical registration and a surface coordinate system.',
+    dale1999: 'Cortical surface reconstruction (FreeSurfer).',
+    fischl2012: 'An overview of FreeSurfer.',
+    anticevic2008: 'Surface- versus volume-based registration and smoothing in a patient study.',
+    coalson2018: 'How volume-based smoothing and registration degrade the localization of cortical areas.',
+    hagler2006: 'Surface smoothing, its calibration, and cluster-based inference on the surface.',
+    robinson2014: 'MSM: surface registration using multimodal features.',
+    glasser2016: 'The HCP multimodal parcellation, aligned with areal features.',
+    glasser2013: 'HCP pipelines, CIFTI and grayordinates.',
+  }}
+/>

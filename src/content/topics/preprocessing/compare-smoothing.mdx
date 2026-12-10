@@ -1,0 +1,153 @@
+---
+description: The same data from no smoothing to 10 mm - sensitivity to small and large effects, group overlap, peak location, and multivariate decoding - and how to choose a kernel.
+status: draft
+updated: 2026-12-10
+---
+import SmoothingArenaDemo from '../../../components/demos/preproc/SmoothingArenaDemo.tsx';
+import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+
+<TLDR>
+No kernel is best for everything. **No smoothing** preserves spatial detail and fine-grained patterns
+and suits high-resolution, ROI and multivariate analyses. **Small kernels (4 mm)** detect small, focal
+effects and keep peaks in place. **Moderate kernels (6–8 mm)** are a good compromise for standard group
+analyses, raising sensitivity to typical effects and overlap across participants <Cite id="mikl2008" />.
+**Large kernels (10 mm or more)** detect large, weak effects and compensate for poor alignment, but merge
+neighbouring effects, shift peaks and inflate extent. Multivariate decoding is often surprisingly robust
+to smoothing <Cite id="opdebeeck2010,kamitani2010" />. Choose the kernel for the expected effect size and
+the analysis before seeing the results, and report it.
+</TLDR>
+
+## What differs
+
+<div class="compare-table">
+
+| | None | 4 mm | 6–8 mm | 10 mm or more |
+|---|---|---|---|---|
+| **Small, focal effects** | detected only if strong | best | diluted | lost |
+| **Large, weak effects** | poor | poor | good | best |
+| **Group overlap** | low | moderate | good | best |
+| **Peak location** | exact | close | can shift several mm | shifts towards larger neighbours |
+| **Neighbouring effects** | separate | separate | may merge | merge |
+| **Fine-grained patterns (MVPA)** | preserved | mostly preserved | partly removed | largely removed |
+| **Typical use** | MVPA, ROI, high resolution, laminar | small structures, single participants | standard group analyses | weak, extended effects; low-precision alignment |
+
+</div>
+
+## The arena
+
+<Demo title="Five kernels, five criteria" caption="Each card shows one kernel. The small effect is detected best with a 4-mm kernel, the large effect with 10 mm. The group z for misaligned participants rises with smoothing; increase the misalignment and larger kernels gain more. At the largest kernel, the peak of the small effect starts to drift towards its larger neighbour. Decoding of a voxel-scale pattern drops quickly with smoothing, while decoding of a coarse pattern barely changes. Set the smooth noise to zero: the fine pattern starts higher, but smoothing still erases it, because the information is at the scale of single voxels.">
+  <SmoothingArenaDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **The matched filter in practice.** The best kernel for each effect is about its own width; a 6–8 mm
+  default is a compromise for effects of 5–15 mm.
+- **Misalignment moves the optimum.** Group analyses gain from larger kernels than single-participant
+  analyses, more so when alignment is poor.
+- **Location costs.** Peaks shift and merge before sensitivity falls; precise localization needs small
+  kernels.
+- **Decoding depends on the noise.** Smoothing a fine pattern in white noise changes little, because
+  pattern and noise are filtered alike; spatially smooth noise is what smoothing amplifies relative to
+  fine patterns.
+
+## Beyond the model
+
+- **Real noise is already smooth.** fMRI noise has intrinsic smoothness of a few millimetres, which
+  reduces the benefit of additional smoothing for detection.
+- **Effects are not Gaussian blobs.** Activations follow cortical folds; volume smoothing spreads them
+  across sulci and into white matter (see [surface-based processing](../surface-processing/)).
+- **Inference interacts with smoothing.** Cluster-forming thresholds and random field theory depend on
+  smoothness; the false-positive rate of cluster inference depends on the kernel and the method
+  <Cite id="eklund2016" />.
+- **Decoding has several information sources.** Robustness to smoothing does not show whether
+  decoding relies on fine- or coarse-scale structure <Cite id="kamitani2010" />.
+
+## What the literature says
+
+In a visual oddball study of 20 participants analysed with kernels from 2 to 30 mm, the optimal kernel
+for group inference was about 8 mm; larger kernels were better for less robust effects and smaller
+samples <Cite id="mikl2008" />. Smoothing did not reduce the sensitivity of multivariate analyses in two
+paradigms, including orientation decoding in V1, contrary to the prediction that decoding exploits
+sub-voxel structure <Cite id="opdebeeck2010" />; this does not, however, reveal the scale of the
+underlying information <Cite id="kamitani2010" />. Volume-based smoothing degrades the localization of
+cortical areas, and surface-based smoothing preserves it better <Cite id="coalson2018,anticevic2008" />.
+The kernel is one of many analytic choices that change results between analysis teams
+<Cite id="botviniknezer2020" />.
+
+## Decision guide
+
+<Demo title="Which kernel?" caption="A starting point for 2–3 mm data; scale with voxel size for other resolutions.">
+  <DecisionGuide
+    client:visible
+    start="q1"
+    nodes={{
+      q1: {
+        q: 'What is the analysis?',
+        options: [
+          { label: 'Mass-univariate group analysis (voxelwise maps)', to: 'q2' },
+          { label: 'Multivariate pattern analysis or RSA', to: 'r_mvpa' },
+          { label: 'ROI averages', to: 'r_roi' },
+          { label: 'Surface-based analysis', to: 'r_surf' },
+        ],
+      },
+      q2: {
+        q: 'How large are the expected effects?',
+        options: [
+          { label: 'Small structures or focal effects (amygdala, small cortical areas)', to: 'r_small' },
+          { label: 'Typical regions (5–15 mm)', to: 'r_mid' },
+          { label: 'Large, weak effects, or a small or heterogeneous sample', to: 'r_large' },
+        ],
+      },
+      r_small: {
+        result: '4 mm (about 1.5–2 voxels)',
+        href: '../smoothing/',
+        body: 'Keeps focal effects and peak locations; pair with careful normalization and a sufficient sample.',
+        caveats: ['Lower group overlap; more participants may be needed.'],
+      },
+      r_mid: {
+        result: '6–8 mm',
+        href: '../smoothing/',
+        body: 'The standard compromise for group analyses of 2–3 mm data.',
+        caveats: ['Neighbouring effects may merge; do not interpret extent as size.'],
+        alternatives: [{ label: 'Surface analysis', href: '../compare-spaces/', why: 'to avoid cross-sulcal blurring for cortical effects.' }],
+      },
+      r_large: {
+        result: '8–10 mm',
+        href: '../smoothing/',
+        body: 'Raises overlap and sensitivity to extended effects.',
+        caveats: ['Peaks shift and effects merge.', 'Localize with care.'],
+      },
+      r_mvpa: {
+        result: 'No smoothing, or 2–4 mm',
+        href: '../smoothing/',
+        body: 'Decoding is often robust to light smoothing, but keep fine-grained information by default and test smoothing as a sensitivity analysis.',
+        caveats: ['Robustness to smoothing does not reveal the scale of the information.'],
+      },
+      r_roi: {
+        result: 'No smoothing',
+        body: 'Averaging within the ROI already reduces noise; smoothing would mix in signal from outside it.',
+      },
+      r_surf: {
+        result: '4–6 mm along the surface',
+        href: '../surface-processing/',
+        body: 'Smooth on the surface, not in the volume before sampling; calibrate the kernel.',
+      },
+    }}
+  />
+</Demo>
+
+## Key references
+
+<References
+  ids={['mikl2008', 'opdebeeck2010', 'kamitani2010', 'coalson2018', 'anticevic2008', 'eklund2016', 'botviniknezer2020']}
+  notes={{
+    mikl2008: 'Kernel size and group inference in a 20-participant study.',
+    opdebeeck2010: 'Smoothing does not reduce multivariate decoding sensitivity.',
+    kamitani2010: 'Why robustness to smoothing does not settle the information source of decoding.',
+    coalson2018: 'Volume smoothing and registration degrade cortical localization.',
+    anticevic2008: 'Surface smoothing preserves signal better than volume smoothing.',
+    eklund2016: 'Smoothness and the validity of cluster inference.',
+    botviniknezer2020: 'Analytic flexibility across 70 teams.',
+  }}
+/>

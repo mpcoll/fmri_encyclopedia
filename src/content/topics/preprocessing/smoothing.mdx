@@ -1,0 +1,201 @@
+---
+description: Spatial smoothing of fMRI data with a Gaussian kernel - why it increases sensitivity (the matched filter), how it helps group overlap and random field theory, and what it does to the size, shape and location of effects.
+status: draft
+updated: 2026-12-10
+---
+import SmoothingDemo from '../../../components/demos/preproc/SmoothingDemo.tsx';
+
+<TLDR>
+Spatial smoothing replaces each voxel by a weighted average of its neighbours, with Gaussian
+weights whose width is given as the **full width at half maximum (FWHM)**, typically 4–8 mm. It
+**increases sensitivity** to effects at least as large as the kernel, most when the kernel matches the
+effect's size (the **matched filter theorem**), **improves overlap** between participants whose
+anatomy and function are imperfectly aligned, and makes the data fit the assumptions of random field
+theory <Cite id="mikl2008" />. It **blurs** effects smaller than the kernel, merges nearby effects,
+shifts peaks, inflates the apparent extent of activations and mixes signal across tissue boundaries.
+The kernel should match the expected effect size and analysis: around 6–8 mm for standard group
+analyses of 2–3 mm data <Cite id="mikl2008" />, less or none for high-resolution, surface-based or
+multivariate analyses.
+</TLDR>
+
+## Intuition
+
+### Averaging noise away
+
+Thermal noise is largely independent between neighbouring voxels, while the BOLD response of a
+region extends over several voxels. Averaging neighbours therefore reduces noise more than it reduces
+signal, as long as the signal is at least as wide as the kernel. A Gaussian kernel with FWHM equal to
+twice the voxel size reduces the standard deviation of independent noise about fivefold in 3D.
+
+### The matched filter
+
+The best linear filter for detecting a signal of known shape in white noise is a filter with the same
+shape as the signal. A Gaussian kernel as wide as the activation maximizes its peak z; narrower
+kernels leave more noise, wider ones dilute the signal. Effects come in different sizes, so any single
+kernel favours some over others.
+
+<Demo title="Smoothing as a matched filter" caption="Four effects in white noise: small and strong, medium, large and weak, and two neighbouring small effects. Without smoothing only the strong small effect is detected. As the kernel grows, each effect's peak z rises until the kernel is about as wide as the effect, then falls (the curves). The large weak effect needs a wide kernel to appear, while the small one fades. The two neighbours are resolved at moderate kernels and merge into one blob at the largest, and every effect looks wider than it is: widths add in quadrature, so a 10-mm effect seen through a 10-mm kernel looks 14 mm wide.">
+  <SmoothingDemo client:visible />
+</Demo>
+
+### Why group analyses smooth more
+
+After normalization, the same functional area lies a few millimetres apart in different
+participants (see [spatial normalization](../normalization/)). Smoothing spreads each participant's
+activation, so the activations overlap more and the group average at the true location rises. This is
+the main reason group analyses use larger kernels than the matched-filter argument alone would suggest
+<Cite id="mikl2008" />.
+
+### Smoothing and statistics
+
+Random field theory, used for family-wise error correction in SPM, assumes a smooth statistical image
+with a known smoothness; smoothing makes the residuals smooth enough for the theory to hold. Cluster-level
+inference is strongly affected by smoothness, and the residuals' smoothness should be estimated from the
+data rather than assumed equal to the kernel <Cite id="eklund2016" /> (see the inference pages).
+
+### What smoothing costs
+
+- **Spatial specificity.** Effects smaller than the kernel are diluted; nearby effects merge; peaks move
+  towards larger neighbouring effects.
+- **Extent.** Clusters appear larger than the activated tissue.
+- **Tissue mixing.** Signal spreads from grey matter into white matter and CSF, and across sulcal banks;
+  surface smoothing avoids the latter (see [surface-based processing](../surface-processing/)).
+- **Fine-grained information.** Patterns at the scale of a few voxels, used by multivariate analyses,
+  are partly removed, although decoding is often less affected than expected
+  <Cite id="opdebeeck2010,kamitani2010" /> (see [compare smoothing kernels](../compare-smoothing/)).
+
+<TheMath>
+**Gaussian kernel.** In 3D, with standard deviation $\sigma$,
+
+$$
+k(\mathbf{r}) = \frac{1}{(2\pi\sigma^2)^{3/2}} \exp\!\left(-\frac{|\mathbf{r}|^2}{2\sigma^2}\right), \qquad \mathrm{FWHM} = 2\sqrt{2\ln 2}\;\sigma \approx 2.355\,\sigma .
+$$
+
+**Noise reduction.** For independent noise with variance $\sigma_n^2$ per voxel of side $v$, smoothing
+reduces the variance to approximately
+
+$$
+\sigma_n^2 \left(\frac{v}{2\sqrt{\pi}\,\sigma}\right)^{3}
+$$
+
+in 3D (when $\sigma \gtrsim v$).
+
+**Matched filter.** For a Gaussian activation of width $\sigma_a$ and peak amplitude $a$, smoothing with
+width $\sigma_k$ gives a peak of $a\,\big(\sigma_a^2 / (\sigma_a^2 + \sigma_k^2)\big)^{d/2}$ in $d$
+dimensions, while the noise SD falls as $\sigma_k^{-d/2}$. The peak z is therefore proportional to
+
+$$
+\frac{\sigma_k^{d/2}\,\sigma_a^{d}}{(\sigma_a^2 + \sigma_k^2)^{d/2}} ,
+$$
+
+maximized at $\sigma_k = \sigma_a$.
+
+**Final smoothness.** Smoothing data that already have intrinsic smoothness $\mathrm{FWHM}_0$ gives
+approximately $\mathrm{FWHM} = \sqrt{\mathrm{FWHM}_0^2 + \mathrm{FWHM}_k^2}$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="mikl2008" title="How much to smooth for group inference">
+
+#### The study
+
+Mikl and colleagues analysed data from 20 volunteers performing a visual oddball task, smoothing with
+Gaussian kernels from 2 to 30 mm FWHM in 2-mm steps, applied to the fMRI data, to the single-subject
+contrast images, or both, before a random-effects group analysis. They evaluated five regions of
+interest: position of the nearest local maximum, t value, corrected threshold, effect size and
+residuals.
+
+#### What they found
+
+For this experiment, the optimal FWHM was about 8 mm. For robust experiments with enough participants,
+the optimal kernel for group inference was similar to the optimum for single-subject inference (about
+8 mm); for less robust experiments and fewer participants, a larger kernel was better for group
+inference.
+
+#### Why it matters for this method
+
+The study supports the common 6–8 mm default for group analyses of standard-resolution data, and
+shows that the best kernel depends on the robustness of the effect and the number of participants,
+not on a universal rule.
+
+</ClassicResult>
+
+<Choosing>
+- **Standard group analysis in volume space, 2–3 mm voxels**: 6–8 mm FWHM <Cite id="mikl2008" />.
+- **Small structures or fine topography** (amygdala subnuclei, retinotopy, layers): little or no
+  smoothing, or smoothing restricted to the structure.
+- **Surface-based analysis**: smooth along the surface (4–6 mm) instead of in the volume.
+- **Multivariate pattern analysis**: no or light smoothing (≤ 4 mm) <Cite id="kamitani2010,opdebeeck2010" />.
+- **ROI analysis**: no smoothing is needed, since averaging within the ROI already reduces noise.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Kernel** | Gaussian, 2–3 × voxel size (6 mm for 2–3 mm voxels) | Larger: more overlap and sensitivity to large effects; less specificity. |
+| **When** | After normalization, on first-level input (or on contrast images) | Smoothing before normalization changes the effective kernel. |
+| **Where** | Within a brain mask, or on the surface | Smoothing near the edge mixes brain and background. |
+| **Statistics** | Estimate residual smoothness from the data | The kernel underestimates final smoothness. |
+| **Reporting** | Kernel FWHM in mm | "Smoothed" without a number is not reproducible. |
+</Decisions>
+
+<Pitfalls>
+- **Choosing the kernel after looking at the results.** Kernel choice is an analytic degree of freedom
+  that changes which effects appear <Cite id="botviniknezer2020" />.
+- **Interpreting cluster extent as the size of the activated region.**
+- **Interpreting peak location precisely** after heavy smoothing, especially near other effects or
+  tissue boundaries.
+- **Smoothing before multivariate or fine-grained analyses** without justification.
+- **Smoothing twice** (in preprocessing and again in the model) without accounting for it.
+- **Assuming the final smoothness equals the kernel**; the data's own smoothness adds to it.
+</Pitfalls>
+
+<Reporting>
+Report the kernel shape and FWHM in millimetres, the stage at which smoothing was applied (preprocessed
+data or contrast images), whether it was restricted to a mask or performed on the surface, and the
+estimated smoothness of the residuals when it is used for inference.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from nilearn import image
+from nilearn.glm.first_level import FirstLevelModel
+import pandas as pd
+
+bold = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-faces_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+events = pd.read_csv("sub-01_task-faces_run-1_events.tsv", sep="\t")
+
+# Smoothing as part of the first-level model (applied to the data within the mask)
+for fwhm in [None, 4, 8]:
+    model = FirstLevelModel(t_r=2.0, mask_img=mask, smoothing_fwhm=fwhm, high_pass=1 / 128)
+    model.fit(bold, events=events)
+    z = model.compute_contrast("faces - houses", output_type="z_score")
+    data = image.get_data(z)[image.get_data(image.load_img(mask)) > 0]
+    print(f"FWHM {fwhm}: max z = {data.max():.2f}, voxels with z > 3.1: {(data > 3.1).sum()}")
+
+# Or smooth the preprocessed images explicitly (e.g. before exporting to another package)
+smoothed = image.smooth_img(bold, fwhm=6)
+smoothed.to_filename(bold.replace("desc-preproc", "desc-smooth6"))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['mikl2008', 'opdebeeck2010', 'kamitani2010', 'coalson2018', 'eklund2016', 'botviniknezer2020']}
+  notes={{
+    mikl2008: 'The classic result above: the effect of kernel size on group inference.',
+    opdebeeck2010: 'Smoothing does not reduce multivariate decoding as the fine-scale hypothesis predicts.',
+    kamitani2010: 'Reply: why smoothing is not a test of the information source of decoding.',
+    coalson2018: 'How volume smoothing degrades the localization of cortical areas.',
+    eklund2016: 'Cluster inference, smoothness and false positives.',
+    botviniknezer2020: 'Analytic choices, including smoothing, change results across teams.',
+  }}
+/>
