@@ -1,0 +1,240 @@
+---
+description: Nuisance (confound) regression in fMRI - motion parameters and their 24-parameter expansion, white-matter and CSF signals, aCompCor, and how denoising strategies are benchmarked with QC-FC, distance dependence and degrees of freedom lost.
+status: draft
+updated: 2026-12-10
+---
+import NuisanceDemo from '../../../components/demos/preproc/NuisanceDemo.tsx';
+
+<TLDR>
+Nuisance regression removes from each voxel's time series the part that can be predicted by
+**confound regressors**: signals that track noise rather than neural activity. The usual candidates are
+the six **realignment parameters** and their expansion to 24 terms <Cite id="friston1996m" />, the
+mean **white-matter and CSF** signals, principal components of those tissues (**aCompCor**)
+<Cite id="behzadi2007" />, the **global signal** (see [global signal regression](../global-signal/)),
+and **spike regressors** for single volumes (see [censoring](../censoring/)). In task fMRI the
+confounds go into the GLM; in resting-state fMRI they are regressed out before computing
+connectivity. Each regressor costs a degree of freedom, and no model removes motion artifact
+completely: benchmarks show that regressing motion parameters and tissue signals is not enough on its
+own <Cite id="ciric2017,parkes2018" />.
+</TLDR>
+
+## Intuition
+
+### Removing what the noise predicts
+
+If a confound signal is recorded, such as the head position over time, and a voxel's signal follows
+it, the fitted part can be subtracted. Least squares finds the combination of confound regressors that
+best matches the voxel's series, and the residuals are what is left. Regression removes only what is
+**linearly** predictable from the regressors, and it removes it whatever its origin: if a regressor
+also carries neural signal, that signal is removed too.
+
+### Motion parameters and their expansions
+
+Realignment leaves signal changes that depend on head position (see [motion
+correction](../motion-correction/)). The six parameters model a linear dependence on the current
+position. Their temporal derivatives model the effect of the previous position, and the squares of
+both allow for non-linear effects, giving the **24-parameter** model <Cite id="friston1996m,satterthwaite2013" />.
+None of these can model effects that last several volumes after a movement or that do not scale with
+displacement, such as the widespread signal drops seen after large movements <Cite id="power2012,power2014" />.
+
+### Tissue signals
+
+White matter and CSF contain little neural signal but share motion, cardiac and respiratory
+fluctuations with grey matter. Their mean signals are therefore used as regressors. The masks should be
+**eroded** away from grey matter: a white-matter mask that includes partial-volume grey matter will
+regress out neural signal as well.
+
+### CompCor
+
+A single mean signal summarizes a noise region poorly when the noise has several spatial patterns.
+**Anatomical CompCor** (aCompCor) takes the principal components of the white-matter and CSF time
+series and uses the first few as regressors; **temporal CompCor** (tCompCor) does the same for the
+voxels with the highest temporal variance <Cite id="behzadi2007" />. Components are retained either as
+a fixed number (often 5 per tissue) or until they explain a given fraction (often 50 %) of the variance.
+fMRIPrep computes both kinds and reports their variance explained.
+
+<Demo title="Confound models in a simulated resting-state group" caption="Each confound model is applied to every participant, and for each connection the strength across participants is correlated with their mean framewise displacement (QC-FC). Without denoising, motion inflates connectivity in the participants who move most: almost all edges show QC-FC, most strongly the short ones. Six motion parameters remove the artifact that follows head position, 24 parameters also its non-linear part, but neither removes the signal drops after abrupt movements or the dips after deep breaths, so a third or more of the edges still show QC-FC. Adding the mean WM and CSF signals changes little; aCompCor does better. 36P, which includes the global signal, brings QC-FC down to chance, but what remains still depends on distance. The network structure (within- minus between-network correlation) becomes clearer as artifact is removed, and every model costs degrees of freedom.">
+  <NuisanceDemo client:visible />
+</Demo>
+
+### Benchmarking a denoising strategy
+
+Because the true connectivity is unknown, denoising strategies are compared on what motion should
+**not** do <Cite id="ciric2017,parkes2018" />:
+
+- **QC-FC**: the correlation, across participants, between connectivity and mean framewise
+  displacement. After good denoising, few edges should show it.
+- **Distance dependence of QC-FC**: motion inflates short-range more than long-range connectivity
+  <Cite id="power2012,satterthwaite2012,vandijk2012" />; a correlation between QC-FC and distance
+  shows that a residual artifact remains.
+- **Degrees of freedom lost**: regressors plus censored volumes.
+- **Network identifiability** and **test–retest reliability**.
+
+Benchmarks on large samples agree that motion parameters and tissue signals alone leave substantial
+artifact, that global signal regression and censoring reduce QC-FC most, that global signal
+regression increases its distance dependence, and that aCompCor works best in low-motion data
+<Cite id="ciric2017,parkes2018,wang2024" />.
+
+### Task and resting-state data
+
+In **task** fMRI, confounds are added as columns of the design matrix next to the task regressors (see
+the [design matrix](../../analysis/design-matrix/)), so that their variance is not attributed to the
+task and the degrees of freedom are counted correctly. Because task effects are tested against a
+specific model, task analyses usually tolerate simpler confound models: six motion parameters, often
+with derivatives and spike regressors. In **resting-state** fMRI there is no model of interest, so
+confounds are regressed out first, ideally together with the temporal filter in a single model (see
+[temporal filtering](../temporal-filtering/) and [order of operations](../pipeline-order/)).
+
+<TheMath>
+**Regression.** With $\mathbf{y}$ a voxel's series of $n$ volumes and $\mathbf{N}$ the $n \times p$
+matrix of confounds (including a constant), the cleaned series is
+
+$$
+\mathbf{y}^\ast = \mathbf{R}\mathbf{y}, \qquad \mathbf{R} = \mathbf{I} - \mathbf{N}(\mathbf{N}^\top\mathbf{N})^{-1}\mathbf{N}^\top ,
+$$
+
+the residuals of the least-squares fit. $\mathbf{R}$ projects onto the space orthogonal to the
+confounds and has rank $n - p$: the cleaned data have $n - p$ degrees of freedom, not $n$.
+
+**Separate or joint regression.** For a task model $\mathbf{X}$, fitting $\mathbf{y} = \mathbf{X}\boldsymbol{\beta} +
+\mathbf{N}\boldsymbol{\gamma} + \boldsymbol{\varepsilon}$ jointly gives the same $\hat{\boldsymbol{\beta}}$
+as regressing $\mathbf{R}\mathbf{y}$ on $\mathbf{R}\mathbf{X}$ (the Frisch–Waugh–Lovell theorem).
+Regressing $\mathbf{R}\mathbf{y}$ on the unadjusted $\mathbf{X}$ is not equivalent: it biases
+$\hat{\boldsymbol{\beta}}$ when the task and confounds are correlated, and it overstates the degrees of
+freedom.
+
+**Expansions.** For a parameter series $m_t$, the 24-parameter model uses $m_t$, $\Delta m_t = m_t -
+m_{t-1}$, $m_t^2$ and $(\Delta m_t)^2$ for each of the six parameters. The 36-parameter model adds the
+same four terms for the white-matter, CSF and global signals <Cite id="satterthwaite2013" />.
+
+**aCompCor.** Stack the (detrended, centred) noise-region series as columns of an $n \times v$ matrix
+$\mathbf{M}$ and take its singular value decomposition $\mathbf{M} = \mathbf{U}\mathbf{S}\mathbf{V}^\top$.
+The confound regressors are the first $k$ columns of $\mathbf{U}$, the temporal patterns that explain
+most variance in the noise region <Cite id="behzadi2007" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="behzadi2007" title="Noise components from where there should be no signal">
+
+#### The study
+
+Behzadi and colleagues proposed CompCor: derive the principal components of time series in regions
+unlikely to contain neural signal and include the most significant ones as nuisance regressors. They
+defined noise regions in two ways, anatomically (mainly white matter and CSF, from a high-resolution
+anatomical image) and by high temporal standard deviation, and applied the method to resting-state and
+task BOLD and perfusion data, comparing it with no correction and with RETROICOR, which needs recorded
+cardiac and respiratory signals.
+
+#### What they found
+
+CompCor significantly reduced the temporal standard deviation of grey matter in resting-state BOLD and
+perfusion data compared with no correction and with RETROICOR. In task data it significantly increased
+the number of activated voxels compared with no correction, and compared with RETROICOR for BOLD data.
+
+#### Why it matters for this method
+
+CompCor made physiological noise correction possible without external recordings. Its anatomical
+variant is computed by default in fMRIPrep and is one of the standard strategies in denoising
+benchmarks, where it performs well in low-motion data but leaves more motion artifact than censoring
+or global signal regression in high-motion data <Cite id="parkes2018" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Task fMRI**: six motion parameters (or 24 for long runs or high motion) in the GLM, with spike
+  regressors for large movements; check the correlation of motion with the task.
+- **Resting-state fMRI**: a model that has been benchmarked, such as 24P with WM/CSF and global signal
+  (36P), aCompCor in low-motion samples, or ICA-AROMA (see [ICA-based denoising](../ica-denoising/)),
+  usually combined with censoring <Cite id="ciric2017,parkes2018" />. Compare strategies on your own
+  data with QC-FC (see [comparing denoising strategies](../compare-denoising/)).
+- **Physiological recordings available**: add RETROICOR and respiration-volume regressors (see
+  [physiological noise correction](../physio-correction/)).
+- **Short runs**: count the regressors; 36 regressors in a 150-volume run remove a quarter of the
+  degrees of freedom.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Motion model** | 6P for task; 24P for rest | More terms model more of the artifact but cost degrees of freedom. |
+| **Tissue signals** | Mean WM and CSF from eroded masks (fMRIPrep's `white_matter`, `csf`) | Uneroded masks remove grey-matter signal. |
+| **aCompCor components** | 5 per tissue, or 50 % of variance | More components remove more noise and more degrees of freedom; works best in low-motion data. |
+| **Global signal** | Decide explicitly, and report results with and without it if possible | Reduces motion artifact; changes the meaning of correlations. |
+| **Filtering** | In the same model as the confounds (cosine regressors) | Filtering separately before or after regression reintroduces noise. |
+| **Benchmark** | QC-FC, its distance dependence and degrees of freedom lost | Requires a group; single-subject checks are weaker. |
+</Decisions>
+
+<Pitfalls>
+- **Regressing confounds out of the data, then fitting a task model without them**: biases task
+  estimates and overstates the degrees of freedom. Put confounds in the GLM.
+- **Filtering the data but not the confounds** (or the reverse): the unfiltered regressors reintroduce
+  frequencies the filter had removed <Cite id="hallquist2013,lindquist2019" />.
+- **Assuming 24 motion parameters remove motion artifact**: they do not remove the delayed, widespread
+  effects of large movements <Cite id="power2014" />.
+- **Using all CompCor components** that fMRIPrep writes: the list can be long; select by number or
+  cumulative variance.
+- **Ignoring degrees of freedom**: for connectivity, fewer degrees of freedom make correlations noisier,
+  and different participants lose different numbers.
+- **Comparing groups that differ in motion** (patients and controls, children and adults) without
+  checking that residual QC-FC is low and including mean FD as a covariate.
+</Pitfalls>
+
+<Reporting>
+Report every regressor in the confound model (motion terms and expansions, tissue signals and how
+their masks were made, the number of CompCor components and how they were chosen, global signal),
+whether filtering was done in the same model, the number of regressors and the degrees of freedom left,
+and, for connectivity studies, the residual QC-FC and its distance dependence.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.interfaces.fmriprep import load_confounds, load_confounds_strategy
+from nilearn.maskers import NiftiMasker
+
+bold = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+fd = pd.read_csv(bold.split("_space")[0] + "_desc-confounds_timeseries.tsv", sep="\t")["framewise_displacement"].fillna(0).to_numpy()
+
+# Confound models from fMRIPrep's confounds file; "high_pass" adds its cosine regressors to the same model
+models = {
+    "6P": load_confounds(bold, strategy=("motion", "high_pass"), motion="basic"),
+    "24P": load_confounds(bold, strategy=("motion", "high_pass"), motion="full"),
+    "24P + WM/CSF": load_confounds(bold, strategy=("motion", "high_pass", "wm_csf"), motion="full", wm_csf="basic"),
+    "aCompCor": load_confounds_strategy(bold, denoise_strategy="compcor", n_compcor=10),
+    "36P": load_confounds(bold, strategy=("motion", "high_pass", "wm_csf", "global_signal"),
+                          motion="full", wm_csf="full", global_signal="full"),
+}
+
+# A single-run check: after denoising, signal changes (DVARS) should no longer follow head motion (FD)
+masker = NiftiMasker(mask_img=mask, standardize=None)
+raw = masker.fit_transform(bold)
+for name, (conf, sample_mask) in [("none", (None, None))] + list(models.items()):
+    data = masker.fit_transform(bold, confounds=conf) if conf is not None else raw - raw.mean(0)
+    dv = np.r_[0, np.sqrt((np.diff(data, axis=0) ** 2).mean(1))]
+    n_reg = 0 if conf is None else conf.shape[1]
+    print(f"{name:13s} regressors {n_reg:3d}   r(FD, DVARS) = {np.corrcoef(fd[1:], dv[1:])[0, 1]:.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['behzadi2007', 'friston1996m', 'satterthwaite2013', 'power2014', 'ciric2017', 'parkes2018', 'wang2024', 'hallquist2013']}
+  notes={{
+    behzadi2007: 'The classic result above: CompCor, principal components of noise regions as regressors.',
+    friston1996m: 'Motion effects that survive realignment, and the expanded motion model.',
+    satterthwaite2013: 'Confound models up to 36 parameters, evaluated on a large adolescent sample.',
+    power2014: 'Characterization of motion artifacts and of what regression can and cannot remove.',
+    ciric2017: 'Benchmark of 14 confound regression strategies on QC-FC, distance dependence, network identifiability and degrees of freedom.',
+    parkes2018: 'Benchmark of 19 denoising pipelines across four datasets.',
+    wang2024: 'A reproducible, continuously updated benchmark of denoising strategies using fMRIPrep and Nilearn.',
+    hallquist2013: 'Why filtering and nuisance regression must be done together.',
+  }}
+/>

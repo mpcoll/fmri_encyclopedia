@@ -1,0 +1,235 @@
+---
+description: Censoring (scrubbing) high-motion fMRI volumes - framewise displacement and DVARS thresholds, censoring neighbouring volumes, spike regressors, exclusion criteria, and the trade-off between residual motion artifact and lost data.
+status: draft
+updated: 2026-12-10
+---
+import CensoringDemo from '../../../components/demos/preproc/CensoringDemo.tsx';
+
+<TLDR>
+**Censoring** (or **scrubbing**) removes volumes contaminated by head motion from the analysis instead
+of trying to model their artifact. Volumes are flagged when **framewise displacement** (FD) or
+**DVARS** exceeds a threshold, often together with their neighbours, and are either deleted or given
+one **spike regressor** each, which is equivalent <Cite id="power2012,satterthwaite2013" />. Common FD
+thresholds are 0.5 mm and, for stricter control, 0.2 mm <Cite id="power2014" />. Censoring reduces
+residual motion artifact and its distance dependence more than regression alone
+<Cite id="ciric2017,parkes2018" /> and improves task estimates <Cite id="siegel2014" />, but it costs
+degrees of freedom, leaves participants with different amounts of data, breaks the regular sampling
+that filters and spectral analyses assume, and requires excluding participants with too little data
+left, which is part of why it works <Cite id="parkes2018" />.
+</TLDR>
+
+## Intuition
+
+### Some volumes cannot be repaired
+
+A large movement changes the signal in ways that no linear function of the realignment parameters
+predicts: spin-history effects, changes in distortion and coil sensitivity, and widespread signal drops
+that last several seconds <Cite id="friston1996m,power2014" />. Regression leaves much of this
+artifact (see [nuisance regression](../nuisance-regression/)). Censoring gives up on these volumes:
+they contribute nothing to the estimates.
+
+### Flagging volumes
+
+- **Framewise displacement** summarizes head movement between consecutive volumes from the
+  realignment parameters (see [motion correction](../motion-correction/)). It measures the cause.
+- **DVARS** is the root mean square, over voxels, of the change in signal between consecutive volumes.
+  It measures the effect, and also flags artifacts that are not caused by motion, such as RF spikes.
+  Its scale depends on the data, so it is usually expressed relative to its median or standardized by
+  its expected value (fMRIPrep's `std_dvars`) <Cite id="afyouni2018" />.
+
+Volumes are flagged when FD, DVARS or both exceed their thresholds. Because motion effects outlast the
+movement, it is common to censor one volume before and two after each flagged volume
+<Cite id="power2012" />, and to censor short runs of good volumes left isolated between censored ones,
+such as segments of fewer than five volumes <Cite id="power2014" />.
+
+<Demo title="Censoring thresholds and their costs" caption="One participant's data after regressing out 24 motion parameters and white-matter and CSF signals, with censored volumes shaded. For the group, censoring at FD 0.5 mm with neighbouring volumes lowers the fraction of connections whose strength depends on motion (QC-FC) from about 40 % to under 30 %; at 0.3 mm it falls to about 10 %, but seven participants have less than 5 minutes left and are excluded. At 0.2 mm more than a third of the group is excluded and QC-FC does not improve further. Without the neighbouring volumes, residual QC-FC is somewhat larger. What censoring cannot remove here are the slow signal dips after deep breaths, which are not confined to high-FD volumes. Every setting costs data: compare the degrees of freedom lost with regression alone.">
+  <CensoringDemo client:visible />
+</Demo>
+
+### Deleting, regressing or interpolating
+
+Within a GLM, adding a regressor that is 1 at volume $k$ and 0 elsewhere (a **spike regressor**) is
+exactly equivalent to deleting volume $k$: its residual becomes zero and all other estimates are as if
+the volume were absent. Deleting volumes is a problem for anything that assumes regular sampling:
+temporal filters, autocorrelation models and frequency-domain measures. Censored volumes can be
+**interpolated** before filtering, so that their artifact does not spread to neighbouring volumes
+through the filter, and then removed again before computing connectivity <Cite id="power2014" />.
+
+### How much data is enough
+
+After censoring, participants are excluded if too little data remains, for example less than 5
+minutes, or if their mean FD exceeds a limit. Exclusion is part of what makes censoring effective: much
+of its benefit in benchmarks comes from removing high-motion participants <Cite id="parkes2018" />. It
+also changes the sample: motion correlates with age, clinical status and other traits, so excluding by
+motion can bias group comparisons. Report how many participants were excluded in each group.
+
+### Censoring in task fMRI
+
+In task data, censoring high-motion volumes reduced the variance of parameter estimates within and
+across participants, reduced residual error and increased effect sizes, and outperformed motion
+regression alone <Cite id="siegel2014" />. Censoring volumes during task events removes those trials'
+contribution, so check how many events remain per condition.
+
+<TheMath>
+**Framewise displacement** <Cite id="power2012" />:
+
+$$
+\mathrm{FD}_t = |\Delta d_{x,t}| + |\Delta d_{y,t}| + |\Delta d_{z,t}| + 50\,\mathrm{mm}\,\big(|\Delta \alpha_t| + |\Delta \beta_t| + |\Delta \gamma_t|\big).
+$$
+
+**DVARS** over the $V$ voxels of the brain:
+
+$$
+\mathrm{DVARS}_t = \sqrt{ \frac{1}{V} \sum_{v=1}^{V} \big( y_{v,t} - y_{v,t-1} \big)^2 } ,
+$$
+
+often divided by its median (relative DVARS) or by its expected value under a temporal autocorrelation
+model (standardized DVARS, fMRIPrep's `std_dvars`) <Cite id="afyouni2018" />.
+
+**Spike regressors.** For a censored volume $k$, add $\mathbf{s}_k = \mathbf{e}_k$ (1 at $k$, 0
+elsewhere) to the design. The fitted value at $k$ is then $y_k$, so its residual is zero, and the
+remaining coefficients equal those from the data with row $k$ deleted. With $p$ regressors and $c$
+censored volumes, $n - p - c$ degrees of freedom remain.
+
+**Censoring mask.** With threshold $\tau$ and expansion $b$ volumes before and $a$ after,
+
+$$
+\mathrm{keep}_t = \neg \exists\, s \in [t-a,\ t+b] : \mathrm{FD}_s > \tau ,
+$$
+
+followed by removing kept segments shorter than a minimum length.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="power2012" title="Motion creates spurious but systematic correlations">
+
+#### The study
+
+Power and colleagues examined resting-state functional connectivity in several cohorts, including
+children and adults, in which head motion had been corrected by realignment and regression of the
+motion estimates. They introduced two indices of data quality from the data themselves, framewise
+displacement and DVARS, and compared connectivity computed with and without the volumes that these
+indices flagged.
+
+#### What they found
+
+Even after realignment and motion regression, subject motion produced substantial changes in the time
+series and systematic but spurious correlation structure: many long-distance correlations decreased and
+many short-distance correlations increased with motion. Common processing steps did not remove these
+effects. Removing the flagged volumes, a procedure they called scrubbing, reduced them, and doing so
+changed some of their own earlier conclusions about how brain networks develop.
+
+#### Why it matters for this method
+
+The paper established FD and DVARS as standard quality measures and censoring as a standard
+countermeasure. Its finding that motion mimics developmental effects, because children move more than
+adults, made controlling motion a requirement for any group comparison of connectivity
+<Cite id="satterthwaite2012,vandijk2012" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Resting-state connectivity**: censor at FD 0.2–0.5 mm (with DVARS if desired), with neighbouring
+  volumes, and exclude participants with less than about 5 minutes left
+  <Cite id="power2014,parkes2018" />. Combine with a benchmarked regression model.
+- **Task fMRI**: spike regressors for volumes above FD 0.5–0.9 mm in the GLM; check the number of
+  events remaining.
+- **Analyses that need continuous data** (frequency measures, dynamic connectivity, some filters):
+  prefer regression-based denoising with global signal or ICA-AROMA, or interpolate censored volumes
+  before filtering <Cite id="wang2024" />.
+- **High-motion populations** (children, patients): plan for exclusions when choosing the sample size
+  and scan duration, and acquire more data per participant.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **FD threshold** | 0.5 mm (lenient) or 0.2 mm (strict) | Stricter thresholds remove more artifact and more data. |
+| **DVARS** | Standardized DVARS > 1.5 (fMRIPrep's default for its outlier columns) | Catches non-motion artifacts; scale depends on preprocessing. |
+| **Neighbours** | 1 volume before, 2 after | Motion effects outlast the flagged volume. |
+| **Short segments** | Censor segments shorter than 5 volumes | Isolated volumes are unreliable for filters and correlations. |
+| **Implementation** | Spike regressors (task) or deletion after filtering with interpolation (rest) | Deleting before filtering spreads artifacts or breaks the filter. |
+| **Exclusion** | Less than about 5 minutes left, or mean FD above a limit | Biases samples towards low movers. |
+</Decisions>
+
+<Pitfalls>
+- **Filtering after deleting volumes**: the filter treats the data as continuous and joins segments
+  that were far apart in time.
+- **Censoring without excluding participants with little data left**: correlations from a few minutes
+  of data are noisy, and amounts differ between participants.
+- **Not reporting how many volumes and participants were removed**, overall and per group.
+- **Comparing groups that differ in motion** after censoring without checking that the amount of data
+  and residual QC-FC are similar.
+- **Mixing DVARS scales**: raw, relative and standardized DVARS have different thresholds.
+- **Censoring task data at the moments of interest**: if movement is task-locked, censoring removes
+  the trials of one condition more than another.
+</Pitfalls>
+
+<Reporting>
+Report the FD definition (Power or Jenkinson), the FD and DVARS thresholds and DVARS type, the
+expansion to neighbouring volumes, any minimum segment length, whether volumes were deleted, regressed
+or interpolated (and the order relative to filtering), the number and percentage of censored volumes
+per group, the exclusion criteria and the number of participants excluded per group.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.interfaces.fmriprep import load_confounds
+from nilearn.maskers import NiftiMasker
+
+bold = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+conf_all = pd.read_csv(bold.split("_space")[0] + "_desc-confounds_timeseries.tsv", sep="\t")
+tr = 2.0
+
+# Censoring by hand: FD > 0.2 mm or standardized DVARS > 1.5, one volume before and two after,
+# then drop kept segments shorter than 5 volumes
+fd = conf_all["framewise_displacement"].fillna(0).to_numpy()
+sdv = conf_all["std_dvars"].fillna(0).to_numpy()
+flag = np.flatnonzero((fd > 0.2) | (sdv > 1.5))
+keep = np.ones(len(fd), bool)
+for t in flag:
+    keep[max(0, t - 1): t + 3] = False
+edges = np.flatnonzero(np.diff(np.r_[0, keep.astype(int), 0]))
+for start, stop in zip(edges[::2], edges[1::2]):
+    if stop - start < 5:
+        keep[start:stop] = False
+print(f"censored {np.sum(~keep)} of {len(keep)} volumes; {keep.sum() * tr / 60:.1f} min left"
+      + ("  -> exclude (< 5 min)" if keep.sum() * tr < 300 else ""))
+
+# The same with nilearn: the "scrub" strategy returns a sample mask of volumes to keep
+# (it censors on FD and std_dvars but does not add neighbouring volumes)
+conf, sample_mask = load_confounds(bold, strategy=("motion", "high_pass", "wm_csf", "scrub"),
+                                   motion="full", fd_threshold=0.2, std_dvars_threshold=1.5, scrub=5)
+masker = NiftiMasker(mask_img=mask, standardize="zscore_sample")
+data = masker.fit_transform(bold, confounds=conf, sample_mask=sample_mask)
+print("nilearn keeps", data.shape[0], "volumes;", conf.shape[1], "confound regressors")
+
+# Equivalent spike regressors for a task GLM (one column per censored volume)
+spikes = pd.DataFrame(np.eye(len(keep))[:, ~keep], columns=[f"spike_{t:03d}" for t in np.flatnonzero(~keep)])
+print(spikes.shape)
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['power2012', 'power2014', 'satterthwaite2013', 'siegel2014', 'afyouni2018', 'ciric2017', 'parkes2018', 'satterthwaite2012']}
+  notes={{
+    power2012: 'The classic result above: spurious motion-related correlations, FD, DVARS and scrubbing.',
+    power2014: 'Stricter thresholds, interpolation before filtering, and a detailed characterization of motion artifacts.',
+    satterthwaite2013: 'Spike regression within an expanded confound model.',
+    siegel2014: 'Censoring outperforms motion regression in task fMRI.',
+    afyouni2018: 'A statistical framework and p-values for DVARS.',
+    ciric2017: 'Censoring reduces both QC-FC and its distance dependence, at a cost in degrees of freedom.',
+    parkes2018: 'Much of the benefit of censoring comes from excluding high-motion participants.',
+    satterthwaite2012: 'Motion artifacts in developmental connectivity studies.',
+  }}
+/>

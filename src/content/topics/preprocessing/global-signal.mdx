@@ -1,0 +1,220 @@
+---
+description: Global signal regression (GSR) in resting-state fMRI - what the global signal contains, how removing it reduces motion and respiratory artifacts, why it shifts correlations and creates negative ones, and how to decide and report.
+status: draft
+updated: 2026-12-10
+---
+import GlobalSignalDemo from '../../../components/demos/preproc/GlobalSignalDemo.tsx';
+
+<TLDR>
+The **global signal** is the average time series over all brain voxels. It contains widespread
+artifacts from head motion and breathing <Cite id="power2017,power2018" />, physiological effects of
+respiration and heart rate <Cite id="birn2006,chang2009" />, and neural fluctuations linked to arousal
+<Cite id="wong2013,liu2017" />. **Global signal regression** (GSR) adds it to the confound model. It is
+among the most effective ways to remove widespread motion and respiratory artifacts
+<Cite id="ciric2017,parkes2018" /> and it sharpens network structure <Cite id="fox2009" />, but it
+shifts every correlation so that their average is negative, can create **negative correlations** that
+were not there <Cite id="murphy2009" />, can distort group differences <Cite id="saad2012" />, and
+increases the distance dependence of residual motion artifact <Cite id="ciric2017" />. There is no
+consensus on a single right choice; analyse with and without GSR when you can, and report the choice
+<Cite id="murphy2017" />.
+</TLDR>
+
+## Intuition
+
+### What the global signal contains
+
+Averaging over the whole brain cancels signals that differ between regions and keeps those that are
+shared. Shared signals include:
+
+- **Motion artifacts**: the signal drops that follow movements are widespread
+  <Cite id="power2014,power2017" />.
+- **Respiration**: changes in breathing depth and rate alter arterial CO₂ and hence blood flow
+  throughout the brain; deep breaths cause large grey-matter signal dips that often coincide with
+  movement <Cite id="birn2006,power2018" />.
+- **Heart rate** fluctuations <Cite id="chang2009" />.
+- **Neural and vigilance-related activity**: the amplitude of the global signal is lower when EEG
+  measures show higher vigilance <Cite id="wong2013" />, and electrophysiological evidence suggests
+  that part of the global signal is neural <Cite id="liu2017" />.
+
+GSR removes all of these together, because regression cannot tell them apart.
+
+### What GSR does to correlations
+
+After the global signal is regressed out, the signals of all voxels are, on average, uncorrelated with
+it. A consequence is that, for any seed, the correlations with all voxels must sum to a negative
+value, so some regions will appear anticorrelated with the seed even if nothing in the data was
+anticorrelated <Cite id="murphy2009" />. The whole distribution of correlations shifts to be centred
+near zero. Because the shift depends on each region's relation to the global signal, GSR can change
+the pattern of correlations and move group differences to regions that did not have them
+<Cite id="saad2012" />.
+
+<Demo title="Global signal regression" caption="Connectivity in a simulated group before and after adding the global signal to a 24-parameter + WM/CSF model. Before GSR, almost all correlations are positive. After GSR, the distribution shifts below zero and the default and dorsal attention networks become negatively correlated, although they are independent in the simulation. Turn on true anticorrelation: before GSR the shared fluctuations hide it, and after GSR the two networks are negatively correlated in both cases, so the sign after GSR cannot tell real from induced anticorrelation. With artifacts on, GSR removes most of the motion–connectivity relationship (QC-FC), but what remains becomes more dependent on distance. Turn the artifacts off and make the shared neural fluctuation strong: GSR now removes mostly neural signal, yet the matrix after GSR looks the same.">
+  <GlobalSignalDemo client:visible />
+</Demo>
+
+### Anticorrelated networks
+
+Resting-state studies reported that the default mode network is anticorrelated with attention
+networks. Murphy and colleagues showed that GSR could produce such anticorrelations by itself
+<Cite id="murphy2009" />. Fox and colleagues argued that some features of the anticorrelations did not
+depend on GSR, such as their consistency across participants and their presence before global regression,
+and that GSR improved the correspondence of correlations with anatomy <Cite id="fox2009" />. The
+current view is that negative correlations after GSR are hard to interpret in absolute terms, while
+relative differences between connections remain informative <Cite id="murphy2017" />.
+
+### Why use it anyway
+
+Benchmarks consistently find that adding the global signal to a confound model reduces the relationship
+between connectivity and motion more than any other single regressor <Cite id="ciric2017,parkes2018" />,
+and that widespread respiratory and motion-related signals are poorly removed by other means, including
+multi-echo denoising <Cite id="power2018" />. Benchmarks also find a cost: residual motion effects
+become more dependent on the distance between regions <Cite id="ciric2017,parkes2018" />.
+
+### Alternatives and variants
+
+- **No GSR, plus censoring or ICA-AROMA**, accepting more widespread residual artifact.
+- **Grey-matter signal** instead of whole-brain signal; similar effects.
+- **Global signal as a covariate in group analyses** (per-participant global signal amplitude) rather
+  than regressing it from the time series.
+- **Reporting both**: results that hold with and without GSR are more robust <Cite id="murphy2017" />.
+
+<TheMath>
+**Regression.** Let $g_t = \frac{1}{V} \sum_v y_{v,t}$ be the global signal (centred). GSR replaces
+each centred voxel series by $\mathbf{y}_v^\ast = \mathbf{y}_v - \beta_v \mathbf{g}$ with
+$\beta_v = \mathbf{g}^\top\mathbf{y}_v / \mathbf{g}^\top\mathbf{g}$.
+
+**Sum of correlations** <Cite id="murphy2009" />. Since $\sum_v \mathbf{y}_v = V\mathbf{g}$,
+
+$$
+\sum_v \mathbf{y}_v^\ast = V\mathbf{g} - \mathbf{g}\sum_v \beta_v = V\mathbf{g} - \mathbf{g}\,\frac{\mathbf{g}^\top V \mathbf{g}}{\mathbf{g}^\top\mathbf{g}} = \mathbf{0} .
+$$
+
+The cleaned series sum to zero at every time point, so for any seed $s$,
+$\sum_v \mathrm{cov}(\mathbf{y}_s^\ast, \mathbf{y}_v^\ast) = 0$: the covariance of the seed with itself is
+positive, so its covariances with the other voxels sum to a negative value. If the global signal is the mean of
+$R$ regions of equal variance, the average correlation between different regions becomes $-1/(R-1)$.
+
+**Group differences** <Cite id="saad2012" />. The change in each correlation depends on both regions'
+covariance with the global signal, which depends on the whole correlation structure. A difference
+between groups in one set of connections changes the global signal and therefore shifts correlations
+everywhere.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="murphy2009" title="Global signal regression makes anticorrelations">
+
+#### The study
+
+Murphy and colleagues asked whether GSR could cause the anticorrelated networks reported in resting-state
+fMRI with a posterior cingulate seed. They analysed the mathematics of GSR, ran simulations, acquired
+data during a combined breath-holding and visual task, and analysed resting-state data.
+
+#### What they found
+
+They showed mathematically that after GSR the correlations with a seed voxel must sum to a negative
+value. Simulations showed that small phase differences between regions can produce spurious negative
+correlations. In the breath-hold and visual experiment, the relative phase of global and local signals
+affected connectivity measures, and GSR produced bell-shaped correlation distributions centred on
+zero. In resting-state data, GSR was the most likely cause of the anticorrelations.
+
+#### Why it matters for this method
+
+The paper made clear that negative correlations after GSR cannot be interpreted as evidence of
+opposing neural activity. Together with the evidence that GSR is very effective against artifacts
+<Cite id="ciric2017,power2018" />, it explains why the field has not converged on a single answer and
+why both analyses are often reported <Cite id="murphy2017" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Motion is a major concern** (developmental, clinical or high-motion samples) and you analyse
+  relative connectivity differences: include GSR, combined with censoring <Cite id="ciric2017,parkes2018,wang2024" />.
+- **You interpret the sign of correlations**, such as anticorrelated networks: avoid GSR or report
+  both analyses.
+- **Groups may differ in global signal amplitude** (arousal, medication, clinical status): avoid
+  interpreting GSR results alone <Cite id="saad2012" />; test the global signal amplitude itself.
+- **Task fMRI**: GSR is rarely used; global intensity scaling in SPM is a different operation.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Use GSR** | Report results with and without | Less motion artifact versus shifted correlations and interpretability. |
+| **Mask** | Whole brain (fMRIPrep's `global_signal`) | Grey matter only gives similar results. |
+| **Expansion** | Global signal alone, or with derivative and squares in 36P | More terms remove more and cost degrees of freedom. |
+| **Interpretation** | Relative differences, not signs | Negative correlations after GSR are not evidence of anticorrelation. |
+| **Group studies** | Compare global signal amplitude between groups | A difference makes GSR results harder to interpret. |
+</Decisions>
+
+<Pitfalls>
+- **Interpreting negative correlations after GSR** as opposing neural activity.
+- **Comparing studies that differ in GSR** as if their correlations were on the same scale.
+- **Applying GSR to group comparisons** without checking whether the global signal differs between
+  groups.
+- **Assuming GSR removes only noise**: it also removes neural and arousal-related fluctuations.
+- **Regressing the global signal without the same filter** as the data (see [order of
+  operations](../pipeline-order/)).
+</Pitfalls>
+
+<Reporting>
+State whether GSR was used and why, how the global signal was computed (mask, expansion terms), and,
+where possible, whether the main results hold without it. For group studies, report whether global
+signal amplitude differed between groups.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+import nibabel as nib
+from nilearn import datasets, image
+from nilearn.interfaces.fmriprep import load_confounds
+from nilearn.maskers import NiftiSpheresMasker
+
+bold = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
+conf_all = pd.read_csv(bold.split("_space")[0] + "_desc-confounds_timeseries.tsv", sep="\t")
+
+# How much does the global signal follow head motion?
+gs, fd = conf_all["global_signal"], conf_all["framewise_displacement"].fillna(0)
+print(f"r(global signal change, FD) = {np.corrcoef(np.abs(np.diff(gs)), fd[1:])[0, 1]:.2f}")
+
+# Regions: the 264 coordinates of Power et al. (2011), shipped with nilearn, kept if inside the brain mask
+coords = datasets.fetch_coords_power_2011().rois[["x", "y", "z"]].to_numpy()
+m = image.load_img(mask)
+ijk = np.round(nib.affines.apply_affine(np.linalg.inv(m.affine), coords)).astype(int)
+inside = np.all((ijk >= 0) & (ijk < m.shape), axis=1)
+inside[inside] = m.get_fdata()[tuple(ijk[inside].T)] > 0
+masker = NiftiSpheresMasker(coords[inside], radius=5, mask_img=mask, standardize="zscore_sample")
+
+for gsr in (False, True):
+    strategy = ("motion", "high_pass", "wm_csf") + (("global_signal",) if gsr else ())
+    conf, sample_mask = load_confounds(bold, strategy=strategy, motion="full", wm_csf="basic", global_signal="basic")
+    ts = masker.fit_transform(bold, confounds=conf, sample_mask=sample_mask)
+    r = np.corrcoef(ts.T)[np.triu_indices(ts.shape[1], 1)]
+    print(f"GSR={gsr!s:5}  regions {ts.shape[1]}, mean r {r.mean():.3f}, negative edges {np.mean(r < 0):.0%}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['murphy2009', 'fox2009', 'saad2012', 'murphy2017', 'liu2017', 'wong2013', 'power2017', 'power2018', 'ciric2017', 'parkes2018']}
+  notes={{
+    murphy2009: 'The classic result above: GSR forces correlations with any seed to sum to a negative value.',
+    fox2009: 'Properties of the global signal and the case that GSR improves the specificity of correlations.',
+    saad2012: 'How GSR alters correlation patterns and spreads group differences.',
+    murphy2017: 'A consensus paper on when and how to use GSR.',
+    liu2017: 'Review of what the global signal contains and how it is used.',
+    wong2013: 'Global signal amplitude is related to EEG vigilance.',
+    power2017: 'Carpet plots showing widespread motion-related signal changes.',
+    power2018: 'Widespread respiratory and motion-related signals that only global methods remove.',
+    ciric2017: 'GSR minimizes QC-FC but increases its distance dependence.',
+    parkes2018: 'Adding GSR improves most pipelines on most benchmarks.',
+  }}
+/>
