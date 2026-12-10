@@ -1,0 +1,246 @@
+---
+description: Correcting fMRI for cardiac and respiratory noise - RETROICOR phase regressors, respiration-volume and heart-rate response models, what to do without recordings, and where physiological correction fits in a pipeline.
+status: draft
+updated: 2026-12-10
+---
+import PhysioDemo from '../../../components/demos/preproc/PhysioDemo.tsx';
+
+<TLDR>
+The heartbeat and breathing change the fMRI signal in two ways. **Fast, cycle-locked effects**:
+pulsating vessels and cerebrospinal fluid, and the field changes caused by the moving chest, follow
+each cardiac and respiratory cycle. **Slow effects**: changes in breathing depth and rate, and in
+heart rate, alter blood CO₂ and flow and produce genuine BOLD changes over tens of seconds
+<Cite id="birn2006,chang2009" />. With a pulse and a respiratory recording, **RETROICOR** models the
+fast effects with Fourier series in the phase of each cycle, which works even when the TR is far too
+long to sample the cycles <Cite id="glover2000" />. **Respiration volume per time (RVT)** and
+**heart rate** convolved with their response functions model the slow effects
+<Cite id="birn2008,chang2009" />. Together they matter most in the brainstem, near large vessels and
+in resting-state analyses <Cite id="harvey2008" />. Without recordings, data-driven methods
+(CompCor, ICA) remove part of the same noise <Cite id="behzadi2007" />.
+</TLDR>
+
+## Intuition
+
+### Why the cycles survive a long TR
+
+The heart beats about once a second and we breathe about every four seconds; with a TR of 2 s the
+scanner samples each cardiac cycle less than once, so the cardiac fluctuation **aliases** to a
+spurious low frequency (see [sources of noise](../noise-sources/)). Because the heart rate varies, the
+aliased energy is smeared over a band rather than concentrated in a peak, and a temporal filter cannot
+remove it. But each volume (each slice, in fact) is acquired at a known moment of the cardiac and
+respiratory cycles. Sorting the volumes by that **phase** reveals the waveform: the noise is a
+function of phase, not of time.
+
+### RETROICOR
+
+RETROICOR assigns every slice its cardiac phase (time since the last heartbeat, divided by the length
+of that beat) and its respiratory phase (from the amplitude of the breathing belt), and regresses the
+data on a few sines and cosines of each phase <Cite id="glover2000" />. Two harmonics per cycle
+capture most of the waveform; three cardiac and four respiratory harmonics, plus one cardiac ×
+respiratory interaction term, was the best model for brainstem data <Cite id="harvey2008" />. Each
+harmonic costs two regressors.
+
+<Demo title="RETROICOR: noise as a function of phase" caption="A voxel sampled every 2 s, far too slowly to follow the heartbeat. Plotted against time, the cardiac noise looks random and aliases to about 0.1 Hz; plotted against cardiac phase, its waveform appears, and RETROICOR's Fourier series (solid) follows the true waveform (dashed). In the cortical voxel, RETROICOR with three cardiac and four respiratory harmonics removes about a fifth of the variance, but captures only about a quarter of the physiological noise, because most of it there comes from slow changes in breathing and heart rate. Add the respiration-volume and heart-rate regressors: the variance removed rises to about 58 % and over 90 % of the physiological noise is captured. Switch to the brainstem voxel, where cardiac pulsation is stronger: RETROICOR alone removes nearly two thirds of the variance. Lower the orders: one harmonic per cycle removes 45 %, two remove 59 %, and higher orders add little. Change the TR from 0.5 to 3 s: the heartbeat aliases to different frequencies, but RETROICOR works about equally well, because it uses phase rather than frequency.">
+  <PhysioDemo client:visible />
+</Demo>
+
+### Slow respiratory and cardiac effects
+
+Breathing more deeply or faster lowers arterial CO₂ and constricts vessels; breathing less raises CO₂
+and dilates them. These across-breath variations, at about 0.03 Hz, produce BOLD changes throughout
+grey matter that peak more than ten seconds later and overlap with resting-state networks such as the
+default mode network <Cite id="birn2006" />. Their time course is modelled by the respiration volume
+per time (or respiratory variation) convolved with the **respiration response function**
+<Cite id="birn2008" />. Heart-rate fluctuations have a similar slow effect, modelled with the
+**cardiac response function**; a model with both explains more grey-matter variance than respiration
+alone and changes default-mode connectivity maps <Cite id="chang2009" />. Deep breaths, sighs and
+yawns produce large, widespread signal dips that often coincide with head motion
+<Cite id="power2018" />.
+
+### Without physiological recordings
+
+If no recordings exist, physiological noise can still be reduced, less specifically:
+[CompCor](../nuisance-regression/) removes principal components of white-matter and CSF signals,
+which contain much of the cardiac and respiratory noise, and reduced grey-matter variance more than
+RETROICOR in its original comparison <Cite id="behzadi2007" />; [ICA-based
+denoising](../ica-denoising/) removes components with physiological spatial patterns; the global signal
+carries much of the slow respiratory effect (see [global signal regression](../global-signal/)). Short
+TRs (below about 0.7 s) sample respiration well enough to filter it, but not the heartbeat. Recording
+physiology is cheap and should be the default (see
+[physiological recordings](../../design-acquisition/physio-recording/)).
+
+<TheMath>
+**Phases.** For slice acquisition time $t$, the cardiac phase is
+$\varphi_c(t) = 2\pi (t - t_k)/(t_{k+1} - t_k)$, with $t_k$ the last heartbeat before $t$. The
+respiratory phase uses the belt amplitude $R(t)$, normalized by its histogram so that the phase
+reflects depth as well as timing <Cite id="glover2000" />:
+
+$$
+\varphi_r(t) = \pi \,\frac{\sum_{b=1}^{\mathrm{rnd}(R(t))} H(b)}{\sum_{b} H(b)}\,\mathrm{sgn}\!\left(\frac{dR}{dt}\right),
+$$
+
+where $H$ is the histogram of belt amplitudes over the run.
+
+**RETROICOR model.** The physiological noise in each voxel is
+
+$$
+y_\delta(t) = \sum_{m=1}^{M_c} \big[a_m \cos(m\varphi_c) + b_m \sin(m\varphi_c)\big] + \sum_{m=1}^{M_r} \big[c_m \cos(m\varphi_r) + d_m \sin(m\varphi_r)\big],
+$$
+
+estimated by least squares together with the other regressors. $M_c = 3$, $M_r = 4$ gives 14
+regressors.
+
+**Slow responses.** With $\mathrm{RV}(t)$ the standard deviation of the belt signal in a sliding
+6-s window and $\mathrm{HR}(t)$ the heart rate, the regressors are $\mathrm{RV} * \mathrm{RRF}$ and
+$\mathrm{HR} * \mathrm{CRF}$, with <Cite id="birn2008,chang2009" />
+
+$$
+\mathrm{RRF}(t) = 0.6\, t^{2.1} e^{-t/1.6} - 0.0023\, t^{3.54} e^{-t/4.25}, \qquad
+\mathrm{CRF}(t) = 0.6\, t^{2.7} e^{-t/1.6} - \tfrac{16}{\sqrt{18\pi}}\, e^{-(t-12)^2/18}.
+$$
+
+Because individual responses vary, some toolboxes add shifted copies of the RV and HR regressors.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="glover2000" title="RETROICOR: correcting physiological noise in image space">
+
+#### The study
+
+Glover, Li and Ress proposed a retrospective, image-based correction for signal changes caused by the
+cardiac and respiratory cycles. The cycles were monitored with a photoplethysmograph and a pneumatic
+belt, and low-order Fourier series in each cycle's phase were fitted to every voxel's time series,
+according to the time of each acquisition relative to the cycles. Earlier k-space methods could not
+correct high spatial frequencies. The method was tested in resting-state data from three participants
+and compared with a k-space method.
+
+#### What they found
+
+The image-based correction performed well for both respiration-induced and cardiac-induced noise,
+without imposing spatial filtering on the correction.
+
+#### Why it matters for this method
+
+RETROICOR showed that cycle-locked physiological noise can be modelled from the phase of each
+acquisition, whatever the TR. Its Fourier regressors, later extended with interaction terms and with
+slow respiratory and cardiac response models, remain the standard model-based physiological correction
+in toolboxes such as PhysIO and AFNI <Cite id="kasper2017,harvey2008" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Record physiology** in every study (pulse oximeter and respiratory belt, or ECG); it costs nothing
+  at analysis time if unused.
+- **Brainstem, spinal cord, subcortical and high-field studies**: RETROICOR (3C4R, with an interaction
+  term) plus RVT and HR regressors; consider cardiac gating for very small structures.
+- **Resting-state connectivity**: RVT and HR regressors (or global signal regression) as well as
+  RETROICOR, because slow physiological changes produce network-like correlations
+  <Cite id="birn2006,chang2009" />.
+- **Cortical task studies** with standard TRs: physiological correction modestly improves sensitivity;
+  include it when recordings exist.
+- **No recordings**: aCompCor and ICA-based denoising, accepting that they are less specific.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Toolbox** | PhysIO (TAPAS), AFNI's RetroTS, or Python code with NeuroKit2 for peak detection | Peak detection quality matters more than the toolbox. |
+| **Fourier orders** | 3 cardiac, 4 respiratory, 1 interaction (18 regressors) | Each harmonic costs two degrees of freedom. |
+| **Slice timing** | Regressors per slice (slice-specific phase) | Volume-wise phases mis-time the later slices. |
+| **Slow terms** | RVT ∗ RRF and HR ∗ CRF, optionally with time-shifted copies | Response shapes vary across people and regions. |
+| **Order in the pipeline** | Realign first; RETROICOR before slice-timing correction | Slice-timing interpolation smears the cycle-locked noise <Cite id="jones2008" />. |
+| **Quality check** | Inspect detected peaks and the heart-rate trace | Missed or extra beats corrupt the phases. |
+</Decisions>
+
+<Pitfalls>
+- **Unchecked peak detection.** Pulse-oximeter traces are noisy; a missed beat doubles the apparent
+  cycle length and scrambles the phase.
+- **Misaligned clocks.** Physiological recordings must be synchronized with the scanner (BIDS
+  `StartTime` in `_physio.json`); an offset of a fraction of a cycle ruins RETROICOR.
+- **Using one phase per volume** with slow, sequential slice acquisition; use per-slice timing.
+- **Slice-timing correction before RETROICOR**, which interpolates across samples taken at different
+  cardiac phases <Cite id="jones2008" />.
+- **Too many regressors** in short runs; count the degrees of freedom left.
+- **Assuming a short TR solves cardiac noise.** At TR 0.5–1 s the heartbeat still aliases.
+</Pitfalls>
+
+<Reporting>
+Report the recording devices and sampling rates, how recordings were synchronized and checked, the
+toolbox and version, the Fourier orders and interaction terms, whether regressors were slice-specific,
+any RVT and HR models and their response functions, and the number of regressors added.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import json
+import numpy as np
+import pandas as pd
+from scipy.signal import find_peaks
+from nilearn.maskers import NiftiMasker
+
+# BIDS physiological recording: columns and timing in the sidecar
+meta = json.load(open("sub-01_task-rest_run-1_physio.json"))
+phys = pd.read_csv("sub-01_task-rest_run-1_physio.tsv.gz", sep="\t", header=None, names=meta["Columns"])
+fs, t0 = meta["SamplingFrequency"], meta["StartTime"]
+t = t0 + np.arange(len(phys)) / fs
+
+# Cardiac phase from detected beats (check them: plot t[beats] over the trace)
+card = phys["cardiac"].to_numpy()
+beats, _ = find_peaks(card, distance=int(0.4 * fs), prominence=0.3 * np.ptp(card))
+tb = t[beats]
+print(f"{len(tb)} beats, mean heart rate {60 / np.diff(tb).mean():.0f} bpm")
+
+def cardiac_phase(ts):
+    k = np.clip(np.searchsorted(tb, ts) - 1, 0, len(tb) - 2)
+    return 2 * np.pi * (ts - tb[k]) / (tb[k + 1] - tb[k])
+
+# Respiratory phase from the belt amplitude (Glover et al., 2000)
+resp = phys["respiratory"].to_numpy()
+resp = (resp - resp.min()) / np.ptp(resp)
+hist, edges = np.histogram(resp, bins=100)
+cdf = np.cumsum(hist) / hist.sum()
+drdt = np.gradient(np.convolve(resp, np.ones(int(fs)) / fs, mode="same"))
+def resp_phase(ts):
+    i = np.clip(np.round((ts - t0) * fs).astype(int), 0, len(resp) - 1)
+    b = np.clip(np.digitize(resp[i], edges) - 1, 0, 99)
+    return np.pi * cdf[b] * np.sign(drdt[i])
+
+# RETROICOR regressors (3 cardiac, 4 respiratory harmonics) at each volume's mid-acquisition time
+tr = 2.0
+n_vols = 150
+tv = np.arange(n_vols) * tr + tr / 2      # per-slice times would be more accurate
+def fourier(ph, order):
+    return np.column_stack([f(m * ph) for m in range(1, order + 1) for f in (np.cos, np.sin)])
+R = np.column_stack([fourier(cardiac_phase(tv), 3), fourier(resp_phase(tv), 4)])
+
+# Remove them (with a high-pass filter) and measure the variance explained
+masker = NiftiMasker(mask_img="sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz",
+                     t_r=tr, high_pass=0.008, standardize=None)
+bold = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+y0 = masker.fit_transform(bold)
+y1 = masker.fit_transform(bold, confounds=R)
+print(f"{R.shape[1]} RETROICOR regressors; median variance removed "
+      f"{100 * np.median(1 - y1.var(0) / y0.var(0)):.1f} %")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['glover2000', 'harvey2008', 'birn2006', 'birn2008', 'chang2009', 'kasper2017', 'behzadi2007', 'jones2008']}
+  notes={{
+    glover2000: 'The classic result above: RETROICOR.',
+    harvey2008: 'The 3C4R1X model and the size of physiological noise in the brainstem.',
+    birn2006: 'Slow respiratory variations, their BOLD effects and their overlap with resting-state networks.',
+    birn2008: 'The respiration response function.',
+    chang2009: 'Heart-rate effects and the cardiac response function.',
+    kasper2017: 'The PhysIO toolbox: from raw recordings to noise regressors.',
+    behzadi2007: 'CompCor, a correction that needs no recordings.',
+    jones2008: 'The best order of realignment, RETROICOR and slice-timing correction.',
+  }}
+/>

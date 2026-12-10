@@ -1,0 +1,208 @@
+---
+description: High-pass filtering of fMRI time series - where slow drift and 1/f noise come from, how cosine drift regressors and filters remove them, how to choose the cutoff for a design, and when low-pass and band-pass filters are used.
+status: draft
+updated: 2026-12-10
+---
+import TemporalFilterDemo from '../../../components/demos/preproc/TemporalFilterDemo.tsx';
+
+<TLDR>
+fMRI time series drift slowly: scanner instabilities, heating, slow physiological changes and residual
+motion add power at low frequencies, and the noise spectrum falls roughly as **1/f**
+<Cite id="smith1999,zarahn1997" />. A **high-pass filter** removes fluctuations slower than a
+**cutoff period**, usually by adding cosine (discrete cosine transform) regressors to the GLM: 128 s
+by default in SPM (and in fMRIPrep's confounds), 100 s in FSL and Nilearn. The filter must keep the task: if the cutoff is shorter
+than the design's slowest cycle, it removes the effect of interest along with the drift. As a rule,
+the cutoff should be at least 1.5–2 times the longest on–off cycle. High-pass filtering does not
+make the noise white; the remaining autocorrelation is handled by prewhitening
+<Cite id="woolrich2001" />. **Low-pass** and **band-pass** filters (for example 0.01–0.1 Hz) are
+used in resting-state connectivity, where they must be combined with nuisance regression in one
+step (see [order of operations](../pipeline-order/)).
+</TLDR>
+
+## Intuition
+
+### Where the slow noise comes from
+
+Leave a phantom in the scanner and its signal still drifts, by up to a few percent over a run, as
+gradients heat and the field changes <Cite id="smith1999" />. In people, slow changes in breathing,
+heart rate, arousal and head position add more. The result is a spectrum with a lot of power below
+about 0.01 Hz (periods longer than 100 s) that falls off towards higher frequencies, plus peaks or
+aliased bands from cardiac and respiratory cycles (see [sources of noise](../noise-sources/)).
+
+### What a high-pass filter does
+
+A high-pass filter removes everything slower than the cutoff. In the GLM this is done by adding a
+set of slow cosines to the design matrix: with a cutoff of 128 s, every cosine with a period longer
+than 128 s becomes a nuisance regressor, and the task effect is estimated from what is left. Filtering
+the data and the design beforehand gives the same result, as long as both are filtered identically.
+
+### The design sets the cutoff
+
+The task has a spectrum too. A blocked design with 30-s blocks of task and 30-s blocks of rest has
+most of its power at one cycle per 60 s (0.017 Hz); a filter with a 128-s cutoff leaves it intact,
+while one with a 30-s cutoff removes most of it. Event-related designs with jittered intervals spread
+their power over higher frequencies and are much less sensitive to the choice. Slow designs, such as
+long blocks or comparisons between conditions in different halves of a run, live in the same frequency
+range as the drift: no filter can separate them, which is why such designs should be avoided (see
+[design types](../../design-acquisition/design-types/)).
+
+<Demo title="Choosing a high-pass cutoff" caption="A blocked design with a 60-s cycle in white noise plus 1/f drift. With the default 128-s cutoff, the filter removes about a third of the noise variance and keeps 98 % of the task; the honest t rises from 5.0 to 5.4, and the t reported by a white-noise GLM rises more, from 5.8 to 6.8, because the drift no longer inflates its error estimate. Lower the cutoff below the cycle (32 s): the filter now removes most of the task and the honest t falls to 2.9. Once the cutoff exceeds about 1.5 times the cycle, the curve is flat. Lengthen the cycle to 200 s at a 128-s cutoff: only a quarter of the task survives, and without a filter the GLM reports t = 4.9 when the honest value is 2.3, because the design looks like drift. Switch to jittered events: over 80 % of the task survives any cutoff of 32 s or more. Whenever there is drift, the white-noise GLM t exceeds the honest t: filtering does not remove all temporal autocorrelation.">
+  <TemporalFilterDemo client:visible />
+</Demo>
+
+### Low-pass and band-pass filters
+
+Low-pass filtering (removing fast fluctuations) was once used to impose a known autocorrelation on
+task data ("coloring"), but it reduces sensitivity compared with prewhitening and is no longer
+recommended for task analyses <Cite id="woolrich2001" />. In resting-state analyses, a band-pass
+filter of about 0.01–0.08 or 0.1 Hz is traditional, because much of the connectivity signal is slow;
+it costs many degrees of freedom (a 0.01–0.08 Hz band keeps about 28 % of the frequencies at TR 2 s),
+and real neural signal extends above 0.1 Hz, so many pipelines now use only a high-pass filter.
+
+<TheMath>
+**Cosine drift basis.** For $n$ volumes at repetition time $T$, the discrete cosine regressors are
+
+$$
+c_k(t) = \sqrt{2/n}\,\cos\!\left(\frac{\pi k (t + 1/2)}{n}\right), \qquad t = 0, \dots, n-1,
+$$
+
+with frequency $f_k = k / (2 n T)$. A cutoff period $P$ includes all $k$ with $f_k < 1/P$, that is
+$K = \lfloor 2 n T / P \rfloor$ regressors: for an 8-minute run at TR 2 s and $P = 128$ s,
+$K = 7$.
+
+**Filtering as regression.** With $\mathbf{C}$ the matrix of cosines, the filter is the
+residual-forming matrix $\mathbf{R} = \mathbf{I} - \mathbf{C}(\mathbf{C}^\top\mathbf{C})^{-1}
+\mathbf{C}^\top$. Estimating the GLM on $\mathbf{R}\mathbf{y}$ and $\mathbf{R}\mathbf{X}$ is
+identical to including $\mathbf{C}$ in the design (the Frisch–Waugh–Lovell theorem). The fraction of
+a task regressor $\mathbf{x}$ that survives is $\|\mathbf{R}\mathbf{x}\|^2 / \|\mathbf{x} -
+\bar{x}\|^2$.
+
+**Why autocorrelation still matters.** The variance of an OLS estimate is
+$\mathrm{Var}(\mathbf{c}^\top\hat{\boldsymbol\beta}) = \mathbf{c}^\top(\mathbf{X}^\top\mathbf{X})^{-1}
+\mathbf{X}^\top \mathbf{V} \mathbf{X} (\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{c}$, where
+$\mathbf{V}$ is the noise covariance. A model that assumes $\mathbf{V} = \sigma^2\mathbf{I}$
+underestimates it whenever the remaining noise has more power near the task frequencies than
+elsewhere, which inflates t <Cite id="zarahn1997" />. Prewhitening estimates $\mathbf{V}$
+(for example as an AR(1) or AR($p$) process) and removes it <Cite id="woolrich2001" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="zarahn1997" title="Null data are not white noise">
+
+#### The study
+
+Zarahn, Aguirre and D'Esposito scanned seventeen young adults who performed no time-locked task,
+producing datasets in which the null hypothesis was true by construction. They examined the
+temporal autocorrelation of the noise, its spatial coherence, and what both did to voxel-wise
+parametric statistics.
+
+#### What they found
+
+The temporal autocorrelation was described well by a 1/frequency relationship. Analyses that assumed
+independent observations rejected the null hypothesis more often than the nominal alpha. Temporal
+smoothing combined with a modified GLM that accounts for the imposed autocorrelation brought the
+false-positive rate closer to nominal. The noise also contained spatially coherent signals, much
+stronger at low temporal frequencies, which made test statistics within a dataset dependent; adding a
+global signal covariate reduced this dependence and stabilized the false-positive rate.
+
+#### Why it matters for this method
+
+The paper established that fMRI noise is concentrated at low frequencies and that ignoring it produces
+false positives. High-pass filtering and modelling the remaining autocorrelation, now standard in
+every GLM package, are the answer to both problems.
+
+</ClassicResult>
+
+<Choosing>
+- **Task fMRI**: always high-pass filter, with cosine regressors in the GLM (default 128 s in SPM,
+  100 s in Nilearn) or an equivalent filter applied to data and design (FSL), and prewhiten. Set the cutoff from
+  the design: at least 1.5–2 times the longest period between repetitions of the same condition.
+- **Resting state**: a high-pass filter (about 0.008–0.01 Hz) applied in the same step as nuisance
+  regression; add a low-pass filter only with a reason, since it costs degrees of freedom.
+- **fMRIPrep users**: the confounds file contains `cosine_XX` columns computed with a 128-s cutoff;
+  include all of them, or let the GLM software add its own, not both.
+- **Slow designs**: if the design has power below 0.01 Hz, redesign it; no filter can rescue it.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Implementation** | Cosine regressors in the GLM | Filtering the data separately requires filtering the design identically. |
+| **Cutoff (task)** | 128 s, or 1.5–2 × the longest cycle if longer | A shorter cutoff removes task signal; a longer one leaves drift. |
+| **Cutoff (rest)** | 0.008–0.01 Hz high-pass | Higher cutoffs remove slow neural fluctuations. |
+| **Low-pass** | None for task; optional for rest | Costs degrees of freedom; removes neural signal above the cutoff. |
+| **Autocorrelation** | Prewhitening (AR(1) in SPM and Nilearn, FILM in FSL) | Coloring is less efficient. |
+| **Detrending** | Covered by the cosine basis | A separate linear detrend is redundant. |
+</Decisions>
+
+<Pitfalls>
+- **A cutoff shorter than the design.** A 60-s cutoff on a design with 40-s task and 40-s rest blocks
+  removes much of the effect.
+- **Filtering the data but not the design**, or vice versa, which biases the estimates.
+- **Comparing conditions in separate halves of a run.** The contrast is then as slow as the drift.
+- **Applying the same filter twice**, once in preprocessing and once in the GLM, with mismatched
+  settings.
+- **Filtering before censoring or nuisance regression with unfiltered regressors**, which
+  reintroduces noise (see [order of operations](../pipeline-order/)).
+- **Band-pass filtering short resting runs** and then treating the residual degrees of freedom as if
+  all volumes were independent.
+</Pitfalls>
+
+<Reporting>
+Report the type of filter (cosine basis, Butterworth, FSL's Gaussian-weighted running line), the cutoff
+in seconds or Hz, whether it was applied to data, design or both, any low-pass filter, the
+autocorrelation model, and, for blocked designs, the longest cycle in the design.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.first_level import make_first_level_design_matrix
+from nilearn import signal
+
+events = pd.read_csv("sub-01_task-faces_run-1_events.tsv", sep="\t")
+tr, n_scans = 2.0, 150
+frame_times = np.arange(n_scans) * tr
+
+# Design matrix with a 128-s cosine high-pass filter (SPM's default; Nilearn's is 0.01 Hz, i.e. 100 s)
+X = make_first_level_design_matrix(frame_times, events, hrf_model="glover",
+                                   drift_model="cosine", high_pass=1 / 128)
+drift = X.filter(like="drift").to_numpy()
+print(f"{drift.shape[1]} cosine regressors for a {n_scans * tr:.0f}-s run")
+
+# How much of each task regressor would a given cutoff remove?
+for cutoff in [32, 64, 128, 256]:
+    Xc = make_first_level_design_matrix(frame_times, events, hrf_model="glover",
+                                        drift_model="cosine", high_pass=1 / cutoff)
+    C = np.column_stack([Xc.filter(like="drift"), np.ones(n_scans)])
+    for cond in events["trial_type"].unique():
+        x = Xc[cond].to_numpy()
+        resid = x - C @ np.linalg.lstsq(C, x, rcond=None)[0]
+        kept = resid.var() / x.var()
+        print(f"cutoff {cutoff:3d} s, {cond}: {100 * kept:.0f} % of the regressor kept")
+
+# Filtering a time series directly (for connectivity): a cosine high-pass at 0.01 Hz
+conf = pd.read_csv("sub-01_task-rest_run-1_desc-confounds_timeseries.tsv", sep="\t")
+gs = conf[["global_signal"]].to_numpy()
+gs_hp = signal.clean(gs, t_r=tr, high_pass=0.01, filter="cosine", detrend=False, standardize=None)
+print(f"variance removed by the high-pass filter: {100 * (1 - gs_hp.var() / gs.var()):.0f} %")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['zarahn1997', 'smith1999', 'woolrich2001', 'lindquist2019']}
+  notes={{
+    zarahn1997: 'The classic result above: 1/f noise in null data and its effect on false positives.',
+    smith1999: 'Low-frequency drift in phantoms and people, and its sources.',
+    woolrich2001: 'Prewhitening after high-pass filtering, and why it beats coloring.',
+    lindquist2019: 'Why filtering must be combined with nuisance regression rather than done before or after it.',
+  }}
+/>
