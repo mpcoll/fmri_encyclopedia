@@ -1,7 +1,7 @@
 /**
  * Psychophysiological interaction on simulated data: a seed and a target region whose coupling increases in
  * condition A. Shows the deconvolved seed signal, the target–seed relation by condition and the interaction
- * test of four PPI variants, with a tally over 40 simulated participants.
+ * test of four PPI variants, with a tally over 200 simulated participants.
  */
 import { useMemo, useState } from 'react';
 import { Checkbox, LinePlot, Segmented, Slider } from '../ui';
@@ -18,7 +18,7 @@ import {
 import { COND_COLORS, GroupScatter, ProgressBar, conditionSpans, fitLine, pct, trAverage, useChunked, zs, Wide } from './TaskConnParts';
 import { constant, corr, cosineDrift, ols, type Column } from '../../../lib/fmri/glm';
 
-const N_SIM = 40;
+const N_SIM = 200;
 const MODEL_LABELS: Record<PpiMethod, string> = {
   gppi: 'Generalized PPI',
   ppi: 'Standard PPI',
