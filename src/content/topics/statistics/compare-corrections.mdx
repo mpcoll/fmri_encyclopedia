@@ -1,0 +1,263 @@
+---
+description: Uncorrected thresholds, Bonferroni, FDR, permutation max-t, cluster-extent inference at two cluster-forming thresholds and TFCE compared on real cortical maps - false positives on random relabellings, detection of a real group difference in subsamples - and how to choose.
+status: draft
+updated: 2026-12-11
+---
+import ClArenaDemo from '../../../components/demos/group/ClArenaDemo.tsx';
+import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
+
+<TLDR>
+Every proper correction keeps false positives near the nominal rate; they differ in **what they let you claim** and in
+**how much they find**. Vertex-wise methods (**Bonferroni**, **permutation max-t**) say *this vertex* is active and are
+the least sensitive. **Cluster-extent** inference is far more sensitive, but only says *somewhere in this cluster* is
+active, and its sensitivity depends on the cluster-forming threshold <Cite id="woo2014" />. **TFCE** sits in between
+<Cite id="smith2009tfce" />. **FDR** controls the proportion of false discoveries, not the chance of any
+<Cite id="genovese2002" />. An **uncorrected** p &lt; .001 is not a correction: on random relabellings of real data it made
+at least one false positive in a quarter to a third of the runs. Choose the method before seeing the data, for the
+claim you want to make.
+</TLDR>
+
+## What differs
+
+<div class="compare-table">
+
+| | Uncorrected p &lt; .001 | Bonferroni | FDR (q &lt; .05) | Permutation max-t | Cluster extent | TFCE |
+|---|---|---|---|---|---|---|
+| **Controls** | nothing across the map | family-wise error (FWE) | expected share of false discoveries | FWE | FWE, for clusters | FWE, for vertices' TFCE scores |
+| **What a significant result means** | this vertex passed a threshold | this vertex is active | most of the marked vertices are active | this vertex is active | at least one vertex in this cluster is active | this vertex, given its support, is unlikely under the null |
+| **Uses spatial smoothness** | no | no (conservative when smooth) | no | yes, through the permutation null | yes | yes |
+| **Free choices** | the threshold | none | q | number of permutations | cluster-forming threshold, connectivity | E, H, connectivity (defaults exist) |
+| **Assumptions** | – | none beyond valid p values | positive dependence | exchangeability under the null | exchangeability (permutation) or a smooth Gaussian field (parametric) | exchangeability |
+| **Sensitivity here** | high, but not controlled | lowest | high | low | highest at CDT .01, intermediate at .001 | high |
+| **Main risk** | false positives | missed effects | reading q as the chance of any error | missed effects | claiming the peak or a region inside a large cluster | reading the shape of the TFCE map as the extent of the effect |
+
+</div>
+
+## The arena
+
+<Demo title="Seven thresholds on real cortical maps" caption="Precomputed from real data: 100 null and 100 signal repetitions, each with its own 250-permutation test. With 25 participants per group on the intersubject-correlation map, uncorrected p < .001 makes at least one false positive in 33 of 100 random relabellings (95 % interval 25–43 %). The corrected methods stay near 5 %: Bonferroni 0, FDR 1, max-t 3, cluster CDT .01 4, cluster CDT .001 3 and TFCE 8 of 100; with 100 repetitions, 8 is within Monte Carlo error of 5 % (interval 4–15 %). Sensitivity, the share of the 192 reference vertices found, differs ninefold among them: Bonferroni 8 %, max-t 17 %, cluster CDT .001 47 %, TFCE 56 %, FDR 66 % and cluster CDT .01 74 %. It varies a lot between subsamples (standard deviations up to 40 points), and TFCE finds nothing in 15 of the 100. With 15 per group every method finds less (Bonferroni 2 %, max-t 5 %, TFCE 31 %, cluster CDT .01 41 %). The posterior cingulate map gives the same picture: FDR 68 %, cluster CDT .01 65 % and TFCE 64 % against 22 % for max-t at 25 per group.">
+  <ClArenaDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Without correction, false positives are the rule.** About 4,700 vertices tested at p &lt; .001 gave at least one false
+  positive in 23 to 37 % of random relabellings, depending on the map and sample size. Smoothness keeps this below
+  the near-certainty that independent tests would give, but nowhere near 5 %.
+- **Valid is not the same as useful.** All corrected methods stay near 5 %, yet Bonferroni finds less than a tenth of
+  the reference difference. Max-t is exact, and still finds only 17 to 22 % at 25 per group.
+- **Sensitivity comes from what you give up.** Cluster inference at CDT .01 finds the most because a significant
+  cluster only says that something inside it is active; with clusters spanning dozens of regions (see
+  [cluster inference](../cluster-inference/)), that is a weak claim.
+- **Look at the maps.** Switch the detection-frequency map between methods. Max-t and Bonferroni mark scattered
+  peak vertices, none of them in more than half of the subsamples (at most 49 % and 31 % on this map). Cluster
+  inference at CDT .01 marks 317 vertices in more than half, and FDR and TFCE spread furthest (more than 1,600
+  vertices coloured, each marked in at least 3 of the 100 subsamples). TFCE has the largest share of detections where the full-sample difference
+  is small (|t| &lt; 2: 5 % on this map, 7 % on the posterior cingulate map, against 0 and 1 % for max-t).
+  Spreading support across neighbours costs spatial specificity.
+- **One study is one draw.** The ± values are the spread across subsamples: the same method on the same population
+  can find most of the effect or nothing.
+
+### How the arena was computed
+
+The repetitions run their own permutation tests, which is too slow for a page, so they were computed once with the
+same TypeScript code the other demos use (`scripts/make_corrections_arena.mjs`, `node scripts/make_corrections_arena.mjs 100 250`;
+seeded, about 90 KB of results). For each map and sample size n:
+
+- **Null repetitions.** Draw 2n of the 155 participants regardless of age and split them at random into two groups.
+  There is no true difference, so any significant vertex is a family-wise error.
+- **Signal repetitions.** Draw n adults (of 33) and n children (of 122) and test the difference.
+- **Reference.** The vertices where all 155 participants show an adults-versus-children difference beyond the
+  Bonferroni threshold (|t| &gt; 4.55; 192 vertices on the intersubject-correlation map, 139 on the posterior
+  cingulate map). "Reference vertices found" is the share of these each method marks.
+
+All tests are two-sided at α = .05. Max-t, the cluster methods and TFCE (E = 1, H = 2, the surface setting, 25 steps)
+each use 250 relabellings of the subsample; FDR is Benjamini–Hochberg on parametric p values.
+
+### Why these numbers are not a ranking
+
+- **The reference is an estimate, not the truth.** It is a Bonferroni map from the same 155 people, so it favours
+  peaks, and it contains the subsampled participants. With 25 per group, 25 of the 33 adults are in every
+  subsample, so the signal repetitions overlap heavily and sensitivity is overestimated. Detections outside the
+  reference are not necessarily false.
+- **The methods answer different questions.** A cluster that covers 10 % of the reference counts as finding it,
+  even though the cluster claims nothing about which vertices are active. FDR is allowed more false detections when
+  there is signal; under the complete null used here, FDR control implies FWE control at q.
+- **100 repetitions are few.** A false-positive count of 8 of 100 cannot be distinguished from 5; differences in
+  sensitivity of a few points are noise.
+- **One dataset, one contrast.** The arena has a broad, strong effect (adults versus children watching a film).
+  Focal effects favour max-t and TFCE; widespread weak effects favour cluster inference and FDR.
+
+## Beyond the arena
+
+- **Parametric cluster thresholds can fail.** The arena uses permutation for every FWE method. Gaussian random field
+  and Monte Carlo cluster thresholds assume a smoothness and a spatial autocorrelation shape that real data can
+  violate, especially with a lenient cluster-forming threshold <Cite id="eklund2016" /> (see the Gaussian-null
+  demo in [cluster inference](../cluster-inference/)).
+- **Small samples change the picture.** With few participants, parametric FWE methods become conservative and
+  permutation gains most <Cite id="nichols2003" />, but very small groups allow few distinct relabellings (two groups
+  of five have 252), which limits the smallest attainable p value (see [permutation tests](../permutation/)).
+- **Restricting the search helps more than switching methods.** A hypothesis-driven region tested with
+  [small-volume correction](../small-volume/) or a region average is far more sensitive than any whole-brain
+  correction, if the region was chosen in advance.
+- **Sample size helps most of all.** Going from 15 to 25 per group raised every method's sensitivity here 1.8- to
+  5-fold; among the corrected methods, only switching from vertex-wise to cluster-based inference does as much (see [power and sample size](../power-sample-size/)).
+
+## What the literature says
+
+Nichols and Hayasaka compared Bonferroni, random field and permutation thresholds on simulations and real data: Bonferroni-like
+refinements offered little over Bonferroni, and permutation substantially improved on random field methods at low
+smoothness and few degrees of freedom <Cite id="nichols2003" />. Genovese and colleagues introduced FDR for statistical maps as a
+more sensitive criterion that controls the expected proportion of false discoveries <Cite id="genovese2002" />. Eklund and colleagues
+analysed resting-state data with fake task designs and found that parametric cluster inference gave family-wise error rates up to 70 %, while the
+permutation test was nominal <Cite id="eklund2016" />. Woo and colleagues
+showed that a liberal cluster-forming threshold produces large clusters with poor spatial specificity, and recommended stringent
+thresholds <Cite id="woo2014" />. Noble and colleagues resampled Human Connectome Project task data and compared the
+results with the full samples: permutation cluster correction detected less than 20 % of medium effects (d = 0.5) on average, about
+three times less than without correction, while TFCE roughly doubled sensitivity but increased spatial bias <Cite id="noble2020" />.
+The arena follows the same design on a smaller dataset and shows the same ordering.
+
+## Decision guide
+
+<Demo title="Which correction?" caption="A starting point; decide before looking at the results, and report the choice.">
+  <DecisionGuide
+    client:visible
+    start="q1"
+    nodes={{
+      q1: {
+        q: 'Do you have a region hypothesis defined before seeing these data?',
+        options: [
+          { label: 'Yes, one or a few regions', to: 'r_svc' },
+          { label: 'No, the whole brain or cortex', to: 'q2' },
+        ],
+      },
+      q2: {
+        q: 'What claim do you need?',
+        options: [
+          { label: 'Which locations are active (peaks, coordinates)', to: 'q3' },
+          { label: 'Which areas contain an effect (extended effects)', to: 'q4' },
+          { label: 'A list of candidate locations for follow-up', to: 'r_fdr' },
+        ],
+      },
+      q3: {
+        q: 'Is the effect likely to be focal and strong, or spatially extended?',
+        options: [
+          { label: 'Focal and strong', to: 'r_maxt' },
+          { label: 'Extended, or not sure', to: 'r_tfce' },
+        ],
+      },
+      q4: {
+        q: 'Are you prepared to fix a cluster-forming threshold in advance?',
+        options: [
+          { label: 'Yes', to: 'r_cluster' },
+          { label: 'No, I would rather not choose one', to: 'r_tfce' },
+        ],
+      },
+      r_svc: {
+        result: 'Small-volume correction or a region average',
+        href: '../small-volume/',
+        body: 'Testing only where you predicted an effect is far more sensitive than any whole-brain correction.',
+        caveats: ['Define the region from independent data, before the analysis.', 'Report whole-brain results too.'],
+        alternatives: [{ label: 'Whole-brain TFCE', href: '../tfce/', why: 'if the region was not fixed in advance.' }],
+      },
+      r_maxt: {
+        result: 'Permutation max-t (vertex-wise FWE)',
+        href: '../voxelwise-fwe/',
+        body: 'Exact FWE control with the strongest spatial claim: each significant vertex is itself active.',
+        caveats: ['The least sensitive whole-brain method after Bonferroni.', 'Use at least 5,000 permutations for publication.'],
+        alternatives: [{ label: 'TFCE', href: '../tfce/', why: 'more sensitive with a nearly vertex-wise interpretation.' }],
+      },
+      r_tfce: {
+        result: 'TFCE with permutation',
+        href: '../tfce/',
+        body: 'Sensitive to both focal and extended effects without choosing a cluster-forming threshold.',
+        caveats: ['Use the default E and H for your data type and report them.', 'A significant vertex may owe its score to its neighbours.'],
+        alternatives: [{ label: 'Cluster extent, CDT p < .001', href: '../cluster-inference/', why: 'a simpler and widely understood claim.' }],
+      },
+      r_cluster: {
+        result: 'Permutation cluster-extent inference with CDT p < .001',
+        href: '../cluster-inference/',
+        body: 'Sensitive to extended effects; a stringent cluster-forming threshold keeps clusters interpretable.',
+        caveats: [
+          'A significant cluster says only that something inside it is active.',
+          'Avoid parametric cluster thresholds with lenient cluster-forming thresholds.',
+        ],
+        alternatives: [{ label: 'TFCE', href: '../tfce/', why: 'avoids choosing the cluster-forming threshold.' }],
+      },
+      r_fdr: {
+        result: 'FDR (Benjamini–Hochberg) at q < .05',
+        href: '../fdr/',
+        body: 'Sensitive, and accepts that a known share of the marked vertices are false.',
+        caveats: ['Does not control the chance of any false positive.', 'Vertex-wise FDR does not translate into a statement about clusters.'],
+      },
+    }}
+  />
+</Demo>
+
+## Reporting
+
+- The correction, the error rate it controls and the level (for example "FWE p &lt; .05, two-sided").
+- For permutation methods: the number of permutations and how relabelling was done.
+- For cluster inference: the cluster-forming threshold, connectivity and whether the threshold was parametric or
+  permutation-based; for TFCE: E, H and connectivity.
+- That the method was chosen in advance (preregistration where possible), and the unthresholded map
+  (for example on NeuroVault).
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from scipy import stats
+from nilearn.glm.second_level import non_parametric_inference
+from nilearn.maskers import NiftiMasker
+
+participants = pd.read_csv("cl_participants.tsv", sep="\t")
+design = pd.DataFrame({
+    "patient_vs_control": np.where(participants.group == "patient", 1.0, -1.0),
+    "intercept": 1.0,
+})
+masker = NiftiMasker("cl_mask.nii.gz", standardize=None).fit()
+fwe = -np.log10(0.05)
+common = dict(design_matrix=design, second_level_contrast="patient_vs_control", mask=masker,
+              n_perm=1000, two_sided_test=True, random_state=0)  # 5,000 or more for a paper
+
+# Cluster inference at two cluster-forming thresholds; the first run also gives max-t and TFCE
+res01 = non_parametric_inference(list(participants.file), threshold=0.01, tfce=True, **common)
+res001 = non_parametric_inference(list(participants.file), threshold=0.001, **common)
+
+t = masker.transform(res01["t"]).ravel()
+p = 2 * stats.t.sf(np.abs(t), df=len(participants) - 2)
+sig = {
+    "uncorrected p < .001": p < 0.001,
+    "Bonferroni": p < 0.05 / p.size,
+    "FDR q < .05": stats.false_discovery_control(p) < 0.05,
+    "permutation max-t": masker.transform(res01["logp_max_t"]).ravel() > fwe,
+    "cluster, CDT .01": masker.transform(res01["logp_max_size"]).ravel() > fwe,
+    "cluster, CDT .001": masker.transform(res001["logp_max_size"]).ravel() > fwe,
+    "TFCE": masker.transform(res01["logp_max_tfce"]).ravel() > fwe,
+}
+for name, s in sig.items():
+    print(f"{name:22s} {s.sum():5d} significant voxels")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['nichols2003', 'genovese2002', 'eklund2016', 'woo2014', 'smith2009tfce', 'noble2020', 'nichols2002', 'hayasaka2003', 'richardson2018']}
+  notes={{
+    nichols2003: 'Comparative review of Bonferroni, random field and permutation FWE control.',
+    genovese2002: 'False discovery rate thresholding of statistical maps.',
+    eklund2016: 'Inflated false positives with parametric cluster inference; permutation is nominal.',
+    woo2014: 'Liberal cluster-forming thresholds give large clusters with poor spatial specificity.',
+    smith2009tfce: 'Threshold-free cluster enhancement.',
+    noble2020: 'Sensitivity of cluster correction and TFCE by resampling large real datasets, the design the arena follows.',
+    nichols2002: 'Permutation tests for neuroimaging, including max-statistic FWE control.',
+    hayasaka2003: 'Permutation tests for cluster size and combined height and extent.',
+    richardson2018: 'The open dataset (OpenNeuro ds000228) used in the arena: 122 children and 33 adults watching a short film.',
+  }}
+/>

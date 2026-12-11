@@ -1,0 +1,235 @@
+---
+description: Cluster-extent inference - forming clusters at a primary threshold, testing their size against a family-wise null by random field theory or permutation, why liberal cluster-forming thresholds and Gaussian smoothness assumptions failed, and what a significant cluster does and does not say about location.
+status: draft
+updated: 2026-12-11
+---
+import ClClusterDemo from '../../../components/demos/group/ClClusterDemo.tsx';
+import ClGaussDemo from '../../../components/demos/group/ClGaussDemo.tsx';
+
+<TLDR>
+**Cluster-extent inference** tests groups of neighbouring vertices or voxels instead of single ones. First,
+the map is thresholded at a **cluster-forming threshold** (CDT, for example p < .001); then each connected
+cluster is declared significant if it is larger than chance would produce anywhere in the brain, with the
+family-wise error rate controlled through the distribution of the **largest** cluster. It is more sensitive
+than vertex-wise correction for effects that are spatially extended <Cite id="friston1994b" />, but the
+conclusion is only that **there is signal somewhere in the cluster**: no particular vertex in it is
+significant, and with liberal CDTs clusters span many regions <Cite id="woo2014" />. Parametric cluster
+thresholds that assume Gaussian-shaped spatial correlation gave inflated false-positive rates in real data,
+especially with a CDT of p < .01; permutation tests did not <Cite id="eklund2016" />. Use a CDT of p < .001
+or stricter, a permutation null, and report clusters as regions of evidence, not as peaks.
+</TLDR>
+
+## Intuition
+
+### Why count neighbours?
+
+Brain responses and group differences rarely occupy a single vertex: they are spread over millimetres to
+centimetres, and smoothing spreads them further. Testing each vertex separately and correcting for all of them
+(see [vertex-wise FWE](../voxelwise-fwe/)) ignores that structure. Cluster-extent inference uses it: an
+isolated suprathreshold vertex is easily produced by noise, but a large connected patch of them is not. Friston
+and colleagues showed that detection need not depend on a fixed, high threshold, but can be done at a lower
+threshold in terms of the spatial extent of the activated region, with a substantial gain in sensitivity
+<Cite id="friston1994b" />.
+
+### Two thresholds, one family
+
+The procedure has two steps. The **cluster-forming threshold** (CDT, or primary threshold) defines which
+vertices count, for example |t| above the value for p < .001 uncorrected. Each connected set of such vertices is
+a cluster, measured by its number of vertices, its area on the surface or its volume. The **extent threshold**
+is then chosen so that, if there were no effect anywhere, the probability that the largest cluster in the
+whole map exceeds it is 5 %. A cluster bigger than that is significant with family-wise error (FWE) control at
+the cluster level.
+
+The extent threshold can be computed from random field theory, from Monte Carlo simulations of smooth noise,
+or by permutation. Random field theory needs the smoothness of the data and assumptions about its spatial
+correlation <Cite id="worsley1996,friston1994b" />; permutation needs only exchangeability of the participants
+under the null hypothesis, and has been shown to perform well across smoothness levels and thresholds
+<Cite id="hayasaka2003,nichols2002" />.
+
+<Demo title="Clusters in real data: adults against children" caption="Two-sample t maps of 33 adults against 122 children (ds000228). Intersubject correlation at a CDT of p < .001: 672 vertices pass, forming 21 clusters, and 7 are larger than the permutation threshold of 178 mm²; the two largest (about 3,700 mm² each, adults higher, peaking in left and right lateral occipital cortex) each span 9 atlas regions. Loosen the CDT to p < .01 and the largest cluster grows to 5,105 mm² and 10 regions; at p < .05 more than a third of the cortex is suprathreshold and the largest cluster has a cluster-level p of only .016. Tighten it to p < .0001 and the extent threshold falls to 7 mm²: every cluster is significant, and the analysis has become almost vertex-wise. Switch to random relabelling: the groups now differ by chance only, and clusters are few and small (in the first draw, 6 vertices pass at p < .01 and nothing is significant).">
+  <ClClusterDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **The CDT changes the question.** A liberal CDT finds large, weak, diffuse effects and merges distinct ones;
+  a strict CDT finds smaller, stronger ones. The same data give different clusters, all valid.
+- **Significance belongs to the cluster.** The table lists the peak, but a cluster of 3,700 mm² spanning 9
+  regions only says that at least one of those vertices differs. Woo and colleagues called this the low
+  spatial specificity of cluster-extent inference <Cite id="woo2014" />.
+- **The permutation null depends on the data.** The extent threshold is larger for the posterior cingulate
+  connectivity map than for intersubject correlation at the same CDT, because the two maps have different
+  smoothness and spatial structure. Nothing has to be assumed about either.
+
+### When the smoothness assumption fails
+
+Before 2016, most software computed cluster thresholds by random field theory or by simulating Gaussian noise
+smoothed to the smoothness estimated from the data. Both assume that the spatial autocorrelation of the noise
+has a Gaussian shape. Eklund, Nichols and Knutsson ran 3 million random group analyses of real resting-state
+data, in which there was no true group effect, and found that the parametric methods were conservative for
+voxel-wise inference but invalid for cluster-wise inference; the principal cause was spatial autocorrelation
+functions that do not follow the assumed Gaussian shape, and the permutation test gave nominal results
+<Cite id="eklund2016" />.
+
+The demo below reproduces the logic on the real surface maps. Random 20-against-20 splits of the 155
+participants contain no true group difference. A Monte Carlo threshold is computed the old way: Gaussian noise
+on the cortical mesh, smoothed until neighbouring vertices correlate as much as in the real maps.
+
+<Demo title="Real null splits against a Gaussian-smoothness threshold" caption="Press Run (a few seconds). With the posterior cingulate connectivity maps, the Gaussian fields are matched to the data's neighbour correlation (0.955, 14 smoothing passes), yet at a CDT of p < .01 their 95th-percentile cluster (658 mm²) is exceeded by 7.7 % of the real splits (95 % CI 5.2–11.2 %), against the nominal 5 %; the real 95th percentile is 1,076 mm². Intersubject correlation behaves the same way (8.0 %, CI 5.4–11.6 %). At a CDT of p < .001 the Gaussian threshold is not exceeded too often (3.3 % and 4.3 %). Matching local smoothness does not reproduce the long-range correlation of real maps, and long-range correlation matters most for the large clusters formed at liberal thresholds.">
+  <ClGaussDemo client:visible />
+</Demo>
+
+The inflation here is milder than the worst cases Eklund and colleagues reported, because this is a simpler
+setting (a coarse surface, smoothing of the maps rather than of the time series, one dataset), but the
+direction is the same: the liberal CDT fails first. In these maps, neighbouring vertices correlate about 0.95
+and vertices more than 8 cm apart still correlate about 0.3 across participants, a heavy tail that Gaussian
+smoothing of white noise does not produce. The permutation threshold needs no such assumption, since it is
+computed from relabellings of the data themselves.
+
+<TheMath>
+**Clusters.** For a statistic map $t_v$ and threshold $u$, the excursion set is $A_u = \{v : t_v > u\}$ (and
+separately $\{v : -t_v > u\}$ for a two-sided test). Its connected components on the mesh (or under a voxel
+connectivity rule) are the clusters $C_1, C_2, \dots$, with extent $|C_k|$ in vertices, mm² or mm³.
+
+**Family-wise error at the cluster level.** Let $K = \max_k |C_k|$ under the null hypothesis. A cluster is
+significant at level $\alpha$ if $|C_k| > k_\alpha$ with $P(K > k_\alpha) = \alpha$; its corrected p value is
+$P(K \geq |C_k|)$. Controlling the largest cluster controls the probability of any false-positive cluster.
+
+**Random field theory.** For a smooth Gaussian field in $D$ dimensions, Friston and colleagues derived an
+approximate distribution for the size of a cluster above a threshold, of the form
+$P(|C| \geq k) \approx \exp(-\beta k^{2/D})$, with $\beta$ depending on the expected number of clusters and the
+expected number of suprathreshold voxels, both functions of the threshold and the smoothness
+<Cite id="friston1994b" />. The number of clusters is approximately Poisson, so
+$P(K \geq k) \approx 1 - \exp(-\mathbb{E}[m]\,P(|C| \geq k))$. These results assume a stationary field with a
+Gaussian-shaped autocorrelation and a high enough threshold.
+
+**Permutation.** For a two-group comparison, relabel the participants at random $B$ times (keeping the group
+sizes), recompute the t map and record $K^{(b)}$ each time. Then $k_\alpha$ is the $(1-\alpha)$ quantile of the
+$K^{(b)}$, and the corrected p value of an observed cluster is
+$\big(1 + \#\{b : K^{(b)} \geq |C_k|\}\big) / (B + 1)$ <Cite id="nichols2002,winkler2014" />.
+
+**Two-sided tests.** Recording $\max(K^{+}, K^{-})$, the largest cluster of either sign, in each permutation
+tests both directions at once with FWE control over both.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="eklund2016" title="Cluster failure">
+
+#### The study
+
+Most task fMRI analyses use parametric statistical methods that depend on assumptions about the data.
+Eklund, Nichols and Knutsson used real resting-state data, in which no task effect can exist, and a total of 3
+million random task group analyses to compute empirical familywise error rates for SPM, FSL and AFNI, as
+well as for a nonparametric permutation method.
+
+#### What they found
+
+For a nominal familywise error rate of 5 %, the parametric methods were conservative for voxelwise inference
+and invalid for clusterwise inference. The principal cause of the invalid cluster inferences was that the
+spatial autocorrelation functions of the data did not follow the assumed Gaussian shape. The nonparametric
+permutation test produced nominal results for both voxelwise and clusterwise inference.
+
+#### Why it matters for this method
+
+Cluster-extent inference is only as valid as the null distribution of the largest cluster. The study made
+permutation tests, or parametric methods with corrected autocorrelation models, the expectation for cluster
+inference, and it made the cluster-forming threshold a decision to report and justify.
+
+</ClassicResult>
+
+<Choosing>
+- **The expected effect is spatially extended and moderate**: cluster-extent inference with a CDT of p < .001
+  and a permutation null.
+- **You need to say where, vertex by vertex**: vertex-wise FWE (see [permutation tests](../permutation/) and
+  [vertex-wise FWE](../voxelwise-fwe/)).
+- **You do not want to choose a CDT**: [TFCE](../tfce/), which integrates over all thresholds.
+- **You have an a priori region**: test it directly (see [small-volume correction](../small-volume/)).
+- **You want to control the proportion of false discoveries rather than any false positive**:
+  [FDR](../fdr/).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Cluster-forming threshold** | p < .001 (two-sided as appropriate) or stricter <Cite id="woo2014" /> | Liberal CDTs give large, unlocalized clusters and fail with parametric nulls <Cite id="eklund2016" />. |
+| **Null distribution** | Permutation of the largest cluster <Cite id="nichols2002,winkler2014" /> | Random field theory is fast but rests on smoothness and Gaussian-shape assumptions. |
+| **Extent measure** | Area on the surface (mm²), volume in the brain (mm³) | Vertex counts depend on mesh density; areas from an average surface are approximate for individuals. |
+| **Connectivity rule (volumes)** | Faces or edges (6 or 18 neighbours), stated | 26-neighbour connectivity merges clusters more readily. |
+| **Number of permutations** | 5,000 or more for publication; 1,000 for exploration | The smallest attainable p value is 1/(B + 1). |
+| **Smoothing** | Choose before analysis, report the FWHM | More smoothing makes clusters larger and less specific. |
+</Decisions>
+
+<Pitfalls>
+- **Reporting a peak inside a significant cluster as if it were significant.** Only the cluster is; say which
+  regions it spans <Cite id="woo2014" />.
+- **A liberal CDT (p < .01 or p < .05).** Clusters become very large and span several anatomical regions; with
+  parametric thresholds, false-positive rates rise <Cite id="woo2014,eklund2016" />.
+- **Trying several CDTs and keeping the best.** Each CDT is a different test; choose it in advance.
+- **Fixed extent thresholds from another study** (for example "at least 10 voxels"): the null distribution
+  depends on smoothness, voxel size, mask and design.
+- **Comparing cluster sizes between studies or groups** as if extent measured effect size.
+- **Ignoring the sign.** Run both directions, and either split α or take the maximum over both signs.
+</Pitfalls>
+
+<Reporting>
+Report the statistic, the cluster-forming threshold (as p and as t or z, one- or two-sided), how extent was
+measured (vertices, mm², mm³) and the connectivity rule, the method for the null distribution (permutation
+with the number of permutations, or random field theory with the estimated smoothness), the corrected α, and
+for each significant cluster its extent, corrected p value, peak statistic and coordinates, and the regions it
+covers. State that inference is at the cluster level. Share the unthresholded map.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.second_level import non_parametric_inference
+from scipy import stats
+
+participants = pd.read_csv("cl_participants.tsv", sep="\t")
+maps = list(participants.file)  # one contrast (effect) image per participant
+design = pd.DataFrame({
+    "patient_vs_control": np.where(participants.group == "patient", 1.0, -1.0),
+    "intercept": 1.0,
+})
+
+out = non_parametric_inference(
+    maps,
+    design_matrix=design,
+    second_level_contrast="patient_vs_control",
+    mask="cl_mask.nii.gz",
+    n_perm=1000,          # 5,000 or more for a paper
+    two_sided_test=True,
+    threshold=0.001,      # cluster-forming threshold (uncorrected p)
+    random_state=0,
+)
+t = out["t"].get_fdata()
+size_logp = out["logp_max_size"].get_fdata()  # -log10 FWE p of the cluster each voxel belongs to
+voxel_logp = out["logp_max_t"].get_fdata()     # -log10 FWE p, voxel-wise (max-t)
+cdt_t = stats.t.isf(0.001 / 2, len(maps) - design.shape[1])  # the CDT as a t value
+print(f"voxels with |t| > {cdt_t:.2f} (CDT): {np.sum(np.abs(t) > cdt_t)}")
+print(f"voxels in clusters with FWE p < .05: {np.sum(size_logp > -np.log10(0.05))}")
+print(f"voxels significant voxel-wise (FWE): {np.sum(voxel_logp > -np.log10(0.05))}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['friston1994b', 'eklund2016', 'woo2014', 'hayasaka2003', 'nichols2002', 'winkler2014', 'worsley1996', 'richardson2018']}
+  notes={{
+    friston1994b: 'Cluster-extent inference: significance from spatial extent at a lower threshold.',
+    eklund2016: 'The classic result above: parametric cluster inference was invalid in real null data; permutation was not.',
+    woo2014: 'Pitfalls of cluster-extent thresholding: low spatial specificity, liberal primary thresholds.',
+    hayasaka2003: 'Random field and permutation cluster-size tests compared by simulation.',
+    nichols2002: 'Primer on permutation tests for neuroimaging, including cluster statistics.',
+    winkler2014: 'Permutation inference for the general linear model (randomise, PALM).',
+    worsley1996: 'Unified random field theory for peaks over search regions of any shape.',
+    richardson2018: 'The ds000228 dataset used in the demos.',
+  }}
+/>

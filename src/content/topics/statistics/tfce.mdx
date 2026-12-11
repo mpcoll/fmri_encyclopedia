@@ -1,0 +1,204 @@
+---
+description: Threshold-free cluster enhancement (TFCE) - integrating cluster extent and height over all thresholds, the E and H parameters, permutation inference on the enhanced map, and how TFCE compares with cluster-extent and vertex-wise correction on real data.
+status: draft
+updated: 2026-12-11
+---
+import ClTfce1dDemo from '../../../components/demos/group/ClTfce1dDemo.tsx';
+import ClTfceDemo from '../../../components/demos/group/ClTfceDemo.tsx';
+
+<TLDR>
+**Threshold-free cluster enhancement (TFCE)** replaces the single cluster-forming threshold of
+[cluster inference](../cluster-inference/) with a sum over all thresholds: each vertex's score adds up, for
+every height below its value, the extent of the cluster it belongs to at that height, weighted by the height
+<Cite id="smith2009tfce" />. The result is a map in which each vertex carries the amount of cluster-like spatial
+support around it, so there is no CDT to choose and results can be reported vertex by vertex. TFCE scores have
+no known distribution: inference is by permutation of the maximum TFCE value, which controls the family-wise
+error rate <Cite id="smith2009tfce,winkler2014" />. Two exponents, E for extent and H for height, set the
+balance between broad and sharp effects; the common defaults are H = 2 with E = 0.5 for volumes and E = 1 for
+surfaces. Like cluster inference, TFCE is most sensitive to extended effects, and a significant vertex may owe
+its score to its neighbours.
+</TLDR>
+
+## Intuition
+
+### Clusters at every threshold
+
+A cluster analysis at a CDT of t > 3.1 ignores everything below 3.1 and treats a cluster peaking at 3.2 like one
+peaking at 8. Choosing the threshold also chooses which kind of effect is found: low thresholds favour broad,
+weak effects and high thresholds sharp, strong ones. Smith and Nichols noted that this threshold is arbitrary,
+that its exact choice can have a large impact on the results, and that the amount of spatial pre-smoothing is
+equally arbitrary <Cite id="smith2009tfce" />. TFCE avoids the choice by looking at all thresholds at once. Picture
+the statistic map as a landscape flooded with water. As the water level drops from the highest peak, each
+vertex above the water belongs to an island. At each level, TFCE credits every vertex with the area of its
+island, weighted by the level, and adds up the credit over all levels.
+
+### What E and H do
+
+The score of a vertex is $\sum_h e(h)^E\, h^H\, \Delta h$, where $e(h)$ is the extent of its island at level
+$h$. A larger **H** gives more weight to height, favouring sharp peaks; a larger **E** gives more weight to
+extent, favouring broad plateaus. Smith and Nichols chose their values by ROC-based optimisation and found that
+TFCE generally gave better sensitivity than cluster-based and voxel-based thresholding over a wide range of
+signal shapes and signal-to-noise ratios <Cite id="smith2009tfce" />. The PALM permutation software uses H = 2
+and E = 0.5 by default for volumes and H = 2, E = 1 for surfaces (its `-tfce2D` option)
+<Cite id="winkler2014" />.
+
+<Demo title="E and H on a toy profile" caption="Toy profile (not data): a narrow peak at t = 4.5 and a broad plateau near t = 2.6. With the surface defaults (E = 1, H = 2) the plateau scores 1.9 times higher than the peak. Lower E to 0.5 and the peak wins (plateau/peak 0.62); raise E to 2 and the plateau dominates by a factor of 18. Raising H to 4 also favours the peak (0.66), while H = 1 favours the plateau (3.1).">
+  <ClTfce1dDemo client:visible />
+</Demo>
+
+### Inference by permutation
+
+TFCE values have no simple null distribution, so inference is by permutation: relabel (or sign-flip) the
+participants, recompute the statistic map and its TFCE map, and record the maximum TFCE value. A vertex is
+significant with family-wise error control if its TFCE exceeds the 95th percentile of those maxima. This is the
+same max-statistic logic as for vertex-wise [permutation tests](../permutation/), applied to the enhanced map
+<Cite id="smith2009tfce,nichols2002" />.
+
+<Demo title="TFCE, clusters and vertex-wise correction on real data" caption="Adults against children (ds000228), all three methods thresholded at FWE 5 % by permutation of their maxima (200 relabellings; about 2 s). For intersubject correlation with E = 1, H = 2, vertex-wise max-t keeps 376 vertices, clusters at a CDT of p < .001 keep 587 and TFCE 707: TFCE keeps 484 of the cluster vertices and adds 223 of its own. Raise E to 2 and TFCE shrinks to 393 vertices, all inside the clusters. For the posterior cingulate connectivity map the difference is large: max-t keeps 238 vertices, clusters 646, and TFCE 2,306, almost half the cortex, because children's maps are higher than adults' over broad dorsal regions and TFCE accumulates support from that broad, moderate effect.">
+  <ClTfceDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **TFCE sits between vertex-wise and cluster inference**, closer to clusters with E = 1 on a surface: it finds
+  more than max-t wherever effects are extended, and reports a value at every vertex.
+- **Broad effects are rewarded.** The posterior cingulate map has a diffuse group difference; TFCE detects much
+  of it, which is sensitivity, but a vertex can be significant mainly because of its neighbours.
+- **The parameters matter less than the CDT does for clusters**, but they are not innocuous: E changes the
+  balance between extent and height, and values should be chosen before the analysis.
+
+<TheMath>
+**Definition.** For a statistic map $t_v \geq 0$ (apply separately to $t$ and $-t$ for two-sided tests),
+
+$$
+\mathrm{TFCE}(v) = \int_{0}^{t_v} e_v(h)^{E}\, h^{H}\, dh \;\approx\; \sum_{k=1}^{K} e_v(k\Delta h)^{E}\,(k\Delta h)^{H}\,\Delta h,
+$$
+
+where $e_v(h)$ is the extent (vertex count, area or volume) of the connected component of $\{u : t_u \geq h\}$
+that contains $v$, and $\Delta h$ is a small step <Cite id="smith2009tfce" />. The demos use 25 steps up to the
+map's maximum on the real data and vertex areas as extent.
+
+**Examples.** For a plateau of constant height $c$ and extent $n$, $e(h) = n$ for all $h \leq c$, so
+$\mathrm{TFCE} = n^E c^{H+1}/(H+1)$. For a single isolated vertex of height $c$ and unit size,
+$\mathrm{TFCE} = c^{H+1}/(H+1)$. With $E = 1$ and $H = 2$, a plateau of three vertices at 3 scores $3 \cdot 9 = 27$
+and a lone vertex at 5 scores $125/3 \approx 41.7$.
+
+**Family-wise error.** With $B$ permutations, let $M^{(b)} = \max_v |\mathrm{TFCE}^{(b)}(v)|$. Vertex $v$ is
+significant at level $\alpha$ if $|\mathrm{TFCE}(v)| > q_{1-\alpha}(M)$, with corrected p value
+$\big(1 + \#\{b : M^{(b)} \geq |\mathrm{TFCE}(v)|\}\big)/(B+1)$.
+
+**Invariance.** Because inference uses the permutation distribution of the same transform, any monotone
+transform of the TFCE scale leaves the decisions unchanged; only E, H and the step size change what is found.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="smith2009tfce" title="Threshold-free cluster enhancement">
+
+#### The study
+
+Cluster-based thresholding is often more sensitive than voxel-wise thresholding, but it requires an initial
+cluster-forming threshold that is arbitrary and whose exact choice can have a large impact on the results,
+particularly at the lower thresholds frequently used; the amount of pre-smoothing is also arbitrary. Smith and
+Nichols proposed a method that keeps the sensitivity benefits of cluster-based thresholding while avoiding or
+minimising these problems.
+
+#### What they found
+
+The method takes a raw statistic image and produces an output image in which each voxel's value represents the
+amount of cluster-like local spatial support. With ROC-based optimisation and comparisons with cluster-based and
+voxel-based thresholding, TFCE gave generally better sensitivity over a wide range of test signal shapes and
+signal-to-noise ratios. An example on real data suggested that TFCE provides not just improved sensitivity but
+richer and more interpretable output than cluster-based thresholding.
+
+#### Why it matters for this method
+
+TFCE is available in FSL's randomise, in PALM and in nilearn's permutation tests (nilearn's defaults are E = 0.5,
+H = 2), and it removes the need to answer "which cluster-forming threshold?" whenever permutation is possible.
+
+</ClassicResult>
+
+<Choosing>
+- **You expect extended effects and want vertex-level output without choosing a CDT**: TFCE with permutation.
+- **You want the strongest localization claim**: vertex-wise max-t (see [permutation tests](../permutation/)).
+- **Permutations are not possible** (very complex designs, little computing): cluster inference with random
+  field theory and a strict CDT, knowing its assumptions (see [cluster inference](../cluster-inference/)).
+- **You have a region of interest**: [small-volume correction](../small-volume/) or a region-average test.
+- **Comparing methods for your design**: see [compare corrections](../compare-corrections/).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **H, E** | H = 2; E = 0.5 for volumes, E = 1 for surfaces (PALM defaults) <Cite id="winkler2014" /> | Larger E favours broad effects, larger H sharp ones. Fix them in advance. |
+| **Connectivity** | Software default (for example 6 neighbours in FSL volumes, mesh edges on surfaces) | More neighbours merge regions sooner. |
+| **Step size** | Software default (about 100 steps or Δh = 0.1) | Coarser steps change values slightly, not decisions much. |
+| **Permutations** | 5,000 or more for publication | TFCE is slower than max-t: each permutation recomputes the transform. |
+| **Two-sided** | Enhance t and −t separately; take the maximum of both for FWE, or split α | One-sided TFCE on a two-sided question misses the other direction. |
+| **Extent on surfaces** | Vertex area (from the average or native surfaces) | Unit areas make results depend on mesh density. |
+</Decisions>
+
+<Pitfalls>
+- **Interpreting a significant vertex as a local effect.** Its score includes support from its neighbours; a
+  vertex with a small t can be significant inside a broad effect.
+- **Reading TFCE values as effect sizes.** They depend on E, H, the step size and the mesh; report the
+  statistic and effect size separately.
+- **Using the 3D parameters on surfaces** (or the reverse) without saying so.
+- **Too few permutations**, especially when reporting small p values.
+- **Running TFCE on maps whose smoothness differs between groups or regions** without noting that broad,
+  smooth regions accumulate more support.
+</Pitfalls>
+
+<Reporting>
+Report that TFCE was used with its parameters (H, E, connectivity, step size or number of steps), the data it was
+applied to (volume or surface, with the extent measure), the permutation scheme (number of permutations,
+exchangeability, sign flipping or relabelling), one- or two-sided testing, and the FWE-corrected α. Report
+significant regions with peak statistics, coordinates and FWE-corrected p values, and share the unthresholded
+statistic and TFCE maps.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn.glm.second_level import non_parametric_inference
+
+participants = pd.read_csv("cl_participants.tsv", sep="\t")
+design = pd.DataFrame({
+    "patient_vs_control": np.where(participants.group == "patient", 1.0, -1.0),
+    "intercept": 1.0,
+})
+out = non_parametric_inference(
+    list(participants.file),
+    design_matrix=design,
+    second_level_contrast="patient_vs_control",
+    mask="cl_mask.nii.gz",
+    n_perm=1000,        # 5,000 or more for a paper
+    two_sided_test=True,
+    tfce=True,          # volumetric TFCE with H = 2, E = 0.5
+    random_state=0,
+)
+tfce_logp = out["logp_max_tfce"].get_fdata()  # -log10 FWE p of each voxel's TFCE score
+t_logp = out["logp_max_t"].get_fdata()        # vertex/voxel-wise max-t for comparison
+print(f"voxels FWE-significant with TFCE: {np.sum(tfce_logp > -np.log10(0.05))}")
+print(f"voxels FWE-significant with max-t: {np.sum(t_logp > -np.log10(0.05))}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['smith2009tfce', 'winkler2014', 'nichols2002', 'eklund2016', 'woo2014', 'richardson2018']}
+  notes={{
+    smith2009tfce: 'The classic result above: TFCE, its parameters and ROC comparisons with cluster and voxel thresholding.',
+    winkler2014: 'Permutation inference for the general linear model; PALM, whose defaults for TFCE are cited above.',
+    nichols2002: 'Permutation tests and the max-statistic approach to family-wise error.',
+    eklund2016: 'In real null data, permutation inference stayed valid for voxel-wise and cluster-wise statistics while parametric cluster inference did not.',
+    woo2014: 'The limited spatial specificity of cluster-based inference, which TFCE shares in part.',
+    richardson2018: 'The ds000228 dataset used in the demos.',
+  }}
+/>

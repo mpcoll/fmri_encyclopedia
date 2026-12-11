@@ -1,0 +1,219 @@
+---
+description: Small-volume correction and region-of-interest tests - restricting the family of tests to a region chosen in advance, permutation and Bonferroni corrections within it, the single test on a region average, and why regions placed around the peak of the same data are circular.
+status: draft
+updated: 2026-12-11
+---
+import ClSvcDemo from '../../../components/demos/group/ClSvcDemo.tsx';
+import ClCircularSvcDemo from '../../../components/demos/group/ClCircularSvcDemo.tsx';
+
+<TLDR>
+The correction for multiple comparisons depends on how many places are searched. With a specific hypothesis
+about a region, the search can be restricted to it: **small-volume correction** (SVC) controls the family-wise
+error rate within the region instead of the whole brain, which gives a much lower threshold for a small region
+<Cite id="worsley1996" />. An alternative is to average the data over the region and run **one test**, which
+gains power when the effect covers the region and loses it when the effect is focal <Cite id="poldrack2007" />.
+Either is valid only if the region was defined **independently** of the data being tested: from an atlas, a
+localizer, coordinates from earlier studies, or a preregistration. A region drawn around the peak of the same
+map is circular and makes false positives likely <Cite id="kriegeskorte2009" />.
+</TLDR>
+
+## Intuition
+
+### Fewer places, lower bar
+
+Whole-brain correction protects against false positives anywhere among thousands of vertices or voxels, and pays
+for it with a high threshold. If the hypothesis concerns one region, false positives elsewhere are irrelevant to
+it, and the family of tests can be limited to that region. Worsley and colleagues gave P values for local maxima
+of Gaussian, t, χ² and F fields over search regions of any shape or size, unifying the corrections for large
+search areas and the usual uncorrected P value at a single voxel <Cite id="worsley1996" />; small-volume
+correction applies this to a region chosen in advance. With permutation, the same idea is even simpler: record
+the maximum statistic within the region instead of the whole brain.
+
+### A peak test or an average test?
+
+There are two ways to test a region <Cite id="poldrack2007" />:
+
+- **Vertex-wise within the region** (SVC): each vertex keeps its own test, corrected for the vertices in the
+  region. It can say where in the region the effect is, and detects focal effects.
+- **The region average**: each participant contributes one number, the mean of their map over the region, and
+  one test is run. There is no multiple-comparison problem and averaging reduces noise, so it is powerful when
+  the effect covers much of the region, and weak when the effect occupies a small part of it or has opposite
+  signs in different parts.
+
+In the demo below, the hypothesis comes from development research: Fair and colleagues found that default-network
+regions are only sparsely connected at early school age and integrate into a cohesive network over development
+<Cite id="fair2008" />, so coupling between the posterior cingulate and medial prefrontal cortex is expected to be
+stronger in adults. The definition of the region is decisive. Anatomical atlases, functional localizers run in separate data,
+coordinates from earlier studies and spheres around them are all independent of the test. A region drawn around
+the peak of the same contrast, or adjusted after looking, is not.
+
+<Demo title="Testing a region chosen in advance" caption="Adults against children, posterior cingulate connectivity. Default-network regions become more coupled over development, which makes the medial prefrontal cortex a natural region to test. The medial prefrontal peak (|t| = 3.93) misses the whole-cortex permutation threshold of 4.07, so no vertex survives whole-cortex correction. Within the 40-vertex region, the permutation threshold drops to 2.77 and 14 vertices survive; Bonferroni over the region (|t| > 3.29) keeps 6, because it ignores the strong correlation between neighbouring vertices; the region average gives t = 2.84, p = .005. A large region costs most of the advantage: over the whole default network (961 vertices) the small-volume threshold is 3.83, close to whole-cortex correction, and the region average is near zero (t = 0.29) because the network contains both increases and decreases.">
+  <ClSvcDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **The threshold depends on the size and smoothness of the region.** Within a small, smooth region the
+  permutation threshold is far below the whole-cortex one, and below Bonferroni, because neighbouring vertices
+  are nearly the same test.
+- **The average test answers a different question**: whether the region as a whole differs. It wins for
+  medial prefrontal cortex here, and loses badly for a heterogeneous network.
+- **Other regions give other answers.** Look at the right temporoparietal junction and the precuneus: some
+  vertices survive small-volume correction while the region averages are not significant (p = .07 and .13).
+  Choose the region and the test before looking, and report every region you planned.
+
+### Choosing the region after looking
+
+The demo below shows why the region must be fixed in advance. It uses random relabellings of the participants,
+so there is no true group difference, and applies a small-volume correction in a 12-mm region either around the
+peak of the same map or around a medial prefrontal location fixed beforehand.
+
+<Demo title="Circular small-volume correction on null data" caption="Press Run (about 1 s). With no true effect, a Bonferroni correction within a 12-mm region centred on the peak of the same map declares a significant vertex in 42 % of relabellings for posterior cingulate connectivity (95 % CI 38–47 %) and 47 % for intersubject correlation (42–52 %), eight to nine times the nominal 5 %. The same correction in the medial prefrontal region fixed in advance gives 2.0 % and 2.3 %, at or below 5 % (Bonferroni is conservative for correlated vertices).">
+  <ClCircularSvcDemo client:visible />
+</Demo>
+
+Selecting the region with the same data and then testing within it uses the noise twice: the peak is where the
+noise happened to be largest, and the small-volume threshold assumes it was not chosen. Kriegeskorte and
+colleagues described this as circular analysis, or double dipping <Cite id="kriegeskorte2009" />; Vul and
+colleagues found inflated correlations from the same mechanism in social neuroscience <Cite id="vul2009" />. See
+[circular analysis](../circularity/).
+
+<TheMath>
+**Small-volume family-wise error.** For a region $R$ with $|R|$ vertices, the max-statistic threshold is
+$u_R$ with $P\big(\max_{v \in R} |t_v| > u_R \mid H_0\big) = \alpha$, estimated by permutation as the
+$(1-\alpha)$ quantile of $\max_{v \in R} |t^{(b)}_v|$. Since $R$ is a subset of the brain,
+$u_R \leq u_{\text{brain}}$.
+
+**Bonferroni within the region.** $u_R^{\text{Bonf}}$ such that $P(|t_v| > u) = \alpha/|R|$ for one vertex. It
+controls the error for any dependence, and is conservative when vertices are correlated, as in smooth maps.
+
+**Random field theory.** For a smooth field, the expected Euler characteristic of the excursion set above $u$ in
+a search region depends on the region's intrinsic volumes (its resels counted in 0 to $D$ dimensions), which is
+how Worsley and colleagues obtained P values for search regions of any shape <Cite id="worsley1996" />.
+
+**Region-average test.** With $\bar{y}_i = \tfrac{1}{|R|} \sum_{v \in R} y_{iv}$ for participant $i$, run the group
+model once on $\bar{y}_i$. If the effect is $\delta$ on a fraction $f$ of the region and zero elsewhere, the
+average effect is $f\delta$ while the noise variance falls with the number of effectively independent vertices,
+so the average test gains when $f$ is large and loses when $f$ is small.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="worsley1996" title="P values for search regions of any shape">
+
+#### The study
+
+Worsley and colleagues presented a unified statistical theory for assessing the significance of apparent signal
+in noisy difference images, usable in a wide range of applications including fMRI, and discussed with
+particular reference to PET images of changes in cerebral blood flow elicited by a task.
+
+#### What they found
+
+The main result is an estimate of the P value for local maxima of Gaussian, t, χ² and F fields over search
+regions of any shape or size in any number of dimensions. It unifies the P values for large search areas in two
+dimensions, large search regions in three dimensions, and the usual uncorrected P value at a single pixel or
+voxel.
+
+#### Why it matters for this method
+
+Because the correction depends on the search region, a region chosen in advance can be corrected for on its
+own. This is the basis of small-volume correction in SPM, and the same logic applies to permutation within a
+region.
+
+</ClassicResult>
+
+<Choosing>
+- **A specific, prior hypothesis about one region**: small-volume correction in that region, or a region-average
+  test if the effect should cover the region.
+- **Several prior regions**: correct across them too (Bonferroni over regions, or one combined small volume).
+- **No prior region**: whole-brain correction (see [compare corrections](../compare-corrections/)).
+- **The region comes from the same data**: do not test it there; use independent data, a split of the
+  participants or of the runs, or a leave-one-out definition (see [circular analysis](../circularity/)).
+- **Region averages for connectivity or condition comparisons**: see [ROI analysis](../../analysis/roi-analysis/).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Region source** | Atlas, independent localizer, prior coordinates, preregistered | Data-driven regions from the same data are circular <Cite id="kriegeskorte2009" />. |
+| **Region size** | As small as the hypothesis allows | Larger regions lose most of the gain of SVC. |
+| **Within-region correction** | Permutation of the maximum within the region | Bonferroni is valid but conservative for smooth data. |
+| **Peak or average** | Average when the effect should fill the region; SVC for focal effects | Decide before testing; report both if both were planned. |
+| **Several regions** | Correct across regions as well | Testing many "a priori" regions reintroduces the multiple-comparison problem. |
+| **Spheres around coordinates** | 6–12 mm radius, restricted to grey matter or the cortical surface | Spheres straddle sulci and tissue boundaries in volumes. |
+</Decisions>
+
+<Pitfalls>
+- **Regions centred on the peak of the same contrast**, or enlarged until the effect fits: false positives
+  increase sharply (42–47 % in the demo instead of 5 %).
+- **Presenting a small-volume correction as if it were whole-brain**, or not stating that it was applied.
+- **Many "a priori" regions** tested without correction across regions.
+- **A region from a previous study in a different space or template** used without transformation.
+- **Averaging over a region with effects of opposite sign**, then concluding there is no effect.
+- **Reporting the region-average effect size from a region selected on the same data**: it is inflated
+  <Cite id="vul2009,kriegeskorte2009" />.
+</Pitfalls>
+
+<Reporting>
+Say that small-volume correction or a region-of-interest test was used, how the region was defined (atlas and
+label, coordinates and radius with their source, localizer, or preregistration), its size, and why it was chosen
+before the analysis. For SVC, report the correction method (permutation within the region, random field theory
+or Bonferroni) and corrected p values; for region averages, the extraction method and the test. Report all
+planned regions, including those without effects, and any correction across regions.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import numpy as np
+import nibabel as nib
+import pandas as pd
+from nilearn.glm.second_level import non_parametric_inference
+from nilearn.maskers import NiftiMasker
+from scipy import stats
+
+participants = pd.read_csv("cl_participants.tsv", sep="\t")
+maps = list(participants.file)
+design = pd.DataFrame({"patient_vs_control": np.where(participants.group == "patient", 1.0, -1.0), "intercept": 1.0})
+
+# A 10-mm sphere around coordinates chosen before the analysis (here, from a previous study)
+brain = nib.load("cl_mask.nii.gz")
+ijk = np.indices(brain.shape).reshape(3, -1).T
+xyz = nib.affines.apply_affine(brain.affine, ijk)
+centre = np.array([-16.0, 4.0, 10.0])
+inside = (np.linalg.norm(xyz - centre, axis=1) <= 10).reshape(brain.shape) & (brain.get_fdata() > 0)
+roi = nib.Nifti1Image(inside.astype("uint8"), brain.affine)
+print(f"region: {inside.sum()} voxels")
+
+# Small-volume correction: permutation max-t within the region only
+svc = non_parametric_inference(maps, design_matrix=design, second_level_contrast="patient_vs_control",
+                               mask=roi, n_perm=2000, two_sided_test=True, random_state=0)
+logp = svc.get_fdata()[inside]
+print(f"voxels significant after SVC (FWE .05): {np.sum(logp > -np.log10(0.05))}")
+
+# Alternative: one test on the region average
+means = NiftiMasker(mask_img=roi, standardize=None).fit_transform(maps).mean(axis=1)
+patients = participants.group.to_numpy() == "patient"
+t, p = stats.ttest_ind(means[patients], means[~patients])
+print(f"region average: t = {t:.2f}, p = {p:.4f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['worsley1996', 'poldrack2007', 'kriegeskorte2009', 'vul2009', 'fair2008', 'yeo2011', 'nichols2002', 'richardson2018']}
+  notes={{
+    worsley1996: 'The classic result above: P values for peaks over search regions of any shape, the basis of SVC.',
+    poldrack2007: 'Three approaches to region-of-interest analysis, with their strengths and assumptions.',
+    kriegeskorte2009: 'Circular analysis: selecting and testing with the same data.',
+    vul2009: 'Inflated brain–behaviour correlations from non-independent selection.',
+    fair2008: 'Default-network regions integrate over development, the hypothesis behind the medial prefrontal region.',
+    yeo2011: 'The 7-network atlas used for the default-network region.',
+    nichols2002: 'Permutation tests and max-statistic correction, applicable within a region.',
+    richardson2018: 'The ds000228 dataset used in the demos.',
+  }}
+/>
