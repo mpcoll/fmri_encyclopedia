@@ -1,9 +1,134 @@
 ---
-description: All references cited across the fMRI Encyclopedia, with DOIs checked against Crossref.
+description: All references cited across the fMRI Encyclopedia, with DOIs checked against Crossref, and an annotated "start here" reading list for each part of the pipeline.
 status: draft
+updated: 2026-12-11
 ---
 
-Every reference cited on the site, in one list. All DOIs are checked against Crossref. Annotated
-notes are added on the pages that cite each work.
+Every reference cited on the site, in one list. All DOIs are checked against Crossref. The pages that cite each work
+give more detailed notes.
+
+## Start here
+
+A short reading list for each part of the site, chosen from the works the pages already cite. Each entry says what the
+work is and which page builds on it; the citation links to the full entry below.
+
+### Foundations
+
+- <Cite id="huettel2014" narrative />: a textbook introduction to MR physics and fMRI for
+  neuroscientists, the basis of [MR physics](/fmri_encyclopedia/foundations/mr-physics/) and
+  [k-space and EPI](/fmri_encyclopedia/foundations/kspace-epi/).
+- <Cite id="ogawa1990" narrative />: the discovery of BOLD contrast, the classic result on
+  [the BOLD signal](/fmri_encyclopedia/foundations/bold-signal/).
+- <Cite id="logothetis2001" narrative />: simultaneous electrophysiology and fMRI in monkey visual cortex,
+  showing that BOLD tracks local field potentials more closely than spikes
+  ([neurovascular coupling](/fmri_encyclopedia/foundations/neurovascular-coupling/)).
+- <Cite id="logothetis2008" narrative />: what fMRI can and cannot tell us about neural activity
+  ([what fMRI sees](/fmri_encyclopedia/foundations/what-fmri-sees/)).
+- <Cite id="boynton1996" narrative />: BOLD in V1 is approximately linear in time, the classic result on
+  [linearity](/fmri_encyclopedia/foundations/linearity/).
+- <Cite id="aguirre1998" narrative />: large differences in HRF shape between people
+  ([the HRF](/fmri_encyclopedia/foundations/hrf/)).
+
+### Design and acquisition
+
+- <Cite id="dale1999" narrative />: jittered intervals make rapid event-related designs efficient
+  ([design efficiency](/fmri_encyclopedia/design-acquisition/design-efficiency/)).
+- <Cite id="liu2001" narrative />: the trade-off between detection power and estimation efficiency across design
+  families ([design types](/fmri_encyclopedia/design-acquisition/design-types/)).
+- <Cite id="triantafyllou2005" narrative />: physiological versus thermal noise across field strengths
+  and resolutions, the classic result on [EPI parameters](/fmri_encyclopedia/design-acquisition/epi-parameters/).
+- <Cite id="poser2006" narrative />: multi-echo EPI and its sensitivity gains, largest near susceptibility
+  artifacts ([multi-echo](/fmri_encyclopedia/design-acquisition/multi-echo/)).
+- <Cite id="todd2016" narrative />: sensitivity gains and slice leakage with multiband acquisition at 3 T
+  ([acceleration](/fmri_encyclopedia/design-acquisition/acceleration/)).
+- <Cite id="gorgolewski2016" narrative />: the Brain Imaging Data Structure (BIDS) for organizing and
+  describing datasets ([formats and BIDS](/fmri_encyclopedia/design-acquisition/formats-bids/)).
+- <Cite id="mumford2008" narrative />: power calculation for group fMRI that accounts for the design and
+  autocorrelation ([scan time](/fmri_encyclopedia/design-acquisition/scan-time/)).
+
+### Preprocessing
+
+- <Cite id="esteban2019" narrative />: fMRIPrep, a robust and analysis-agnostic preprocessing pipeline
+  ([fMRIPrep](/fmri_encyclopedia/preprocessing/fmriprep/)).
+- <Cite id="power2012" narrative />: spurious motion-related correlations, framewise displacement, DVARS and
+  scrubbing ([censoring](/fmri_encyclopedia/preprocessing/censoring/),
+  [motion and connectivity](/fmri_encyclopedia/connectivity/motion-connectivity/)).
+- <Cite id="ciric2017" narrative />: fourteen confound regression strategies benchmarked
+  ([comparing denoising strategies](/fmri_encyclopedia/preprocessing/compare-denoising/)).
+- <Cite id="behzadi2007" narrative />: CompCor, principal components of noise regions used as regressors
+  ([nuisance regression](/fmri_encyclopedia/preprocessing/nuisance-regression/)).
+- <Cite id="pruim2015" narrative />: ICA-AROMA, automatic classification of motion components
+  ([ICA denoising](/fmri_encyclopedia/preprocessing/ica-denoising/)).
+- <Cite id="greve2009" narrative />: boundary-based registration of functional to anatomical images
+  ([coregistration](/fmri_encyclopedia/preprocessing/coregistration/)).
+- <Cite id="power2017" narrative />: the carpet plot as a way to see fMRI data quality
+  ([quality control](/fmri_encyclopedia/preprocessing/quality-control/)).
+
+### Task analysis
+
+- <Cite id="friston1995" narrative />: the GLM for fMRI time series with temporally correlated errors
+  ([the GLM](/fmri_encyclopedia/analysis/glm-intro/), [design matrix](/fmri_encyclopedia/analysis/design-matrix/)).
+- <Cite id="poldrack2011" narrative />: a textbook treatment of first-level modelling, contrasts
+  and parametric modulation ([contrasts](/fmri_encyclopedia/analysis/contrasts/)).
+- <Cite id="handwerker2004" narrative />: HRF variability across people and regions and its effect on GLM
+  results ([HRF modelling](/fmri_encyclopedia/analysis/hrf-modeling/)).
+- <Cite id="haxby2001" narrative />: distributed, overlapping category patterns in ventral temporal cortex, the
+  starting point of pattern analysis ([decoding](/fmri_encyclopedia/analysis/decoding/)).
+- <Cite id="kriegeskorte2008" narrative />: representational dissimilarity matrices as a bridge between
+  brain activity, behaviour and models ([RSA](/fmri_encyclopedia/analysis/rsa/)).
+- <Cite id="mumford2012lss" narrative />: single-trial estimators compared, with LSS best for rapid-design
+  pattern analysis ([single-trial estimates](/fmri_encyclopedia/analysis/single-trial/)).
+
+### Connectivity
+
+- <Cite id="biswal1995" narrative />: correlated slow fluctuations in the resting motor cortex, the first
+  resting-state map ([resting state](/fmri_encyclopedia/connectivity/resting-state/)).
+- <Cite id="greicius2003" narrative />: the default-mode network from seeds at rest
+  ([seed-based connectivity](/fmri_encyclopedia/connectivity/seed-based/)).
+- <Cite id="smith2011" narrative />: a simulation benchmark of network estimation methods
+  ([connectivity estimators](/fmri_encyclopedia/connectivity/fc-estimators/)).
+- <Cite id="yeo2011" narrative /> and <Cite id="schaefer2018" narrative />: the 7- and 17-network
+  atlases and the local–global parcellations built on them
+  ([parcellations](/fmri_encyclopedia/connectivity/parcellations/)).
+- <Cite id="damoiseaux2006" narrative />: ten consistent resting-state networks found with ICA
+  ([ICA networks](/fmri_encyclopedia/connectivity/ica-networks/)).
+- <Cite id="friston1997" narrative />: the original definition of psychophysiological interactions
+  ([PPI](/fmri_encyclopedia/connectivity/ppi/)).
+
+### Group inference
+
+- <Cite id="mumford2009" narrative />: OLS summary statistics at the group level are valid and nearly
+  optimal ([mixed effects](/fmri_encyclopedia/statistics/mixed-effects/)).
+- <Cite id="nichols2003" narrative />: Bonferroni, random field theory and permutation compared for
+  family-wise error control ([multiple comparisons](/fmri_encyclopedia/statistics/multiple-comparisons/)).
+- <Cite id="genovese2002" narrative />: the false discovery rate introduced to neuroimaging
+  ([FDR](/fmri_encyclopedia/statistics/fdr/)).
+- <Cite id="eklund2016" narrative />: parametric cluster inference was invalid in real null data, permutation
+  was not ([cluster inference](/fmri_encyclopedia/statistics/cluster-inference/)).
+- <Cite id="smith2009tfce" narrative />: threshold-free cluster enhancement
+  ([TFCE](/fmri_encyclopedia/statistics/tfce/)).
+- <Cite id="kriegeskorte2009" narrative />: circular analysis ("double dipping") and how to avoid it
+  ([circularity](/fmri_encyclopedia/statistics/circularity/)).
+- <Cite id="button2013" narrative />: low power in neuroscience, inflated effects and poor reproducibility
+  ([power and sample size](/fmri_encyclopedia/statistics/power-sample-size/)).
+
+### Reporting
+
+- <Cite id="nichols2017" narrative />: the OHBM COBIDAS recommendations on analysis, reporting and sharing
+  ([reporting guidelines](/fmri_encyclopedia/reporting/reporting-guidelines/)).
+- <Cite id="poldrack2017" narrative />: reproducibility problems in neuroimaging and suggested practices
+  ([open science](/fmri_encyclopedia/reporting/open-science/)).
+- <Cite id="carp2012b" narrative />: how methods were reported in 241 fMRI articles
+  ([reporting guidelines](/fmri_encyclopedia/reporting/reporting-guidelines/)).
+- <Cite id="poldrack2006" narrative />: reverse inference as Bayes, limited by the selectivity of the region
+  ([reverse inference](/fmri_encyclopedia/reporting/reverse-inference/)).
+- <Cite id="turkeltaub2002" narrative />: activation likelihood estimation for coordinate-based
+  meta-analysis ([meta-analysis](/fmri_encyclopedia/reporting/meta-analysis/)).
+- <Cite id="taylor2023" narrative />: highlight significant results instead of hiding everything else
+  ([visualization](/fmri_encyclopedia/reporting/visualization/)).
+
+The software packages behind these analyses are compared on the [toolboxes page](/fmri_encyclopedia/reference/toolboxes/).
+
+## All references
 
 <References all />

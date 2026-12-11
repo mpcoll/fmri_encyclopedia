@@ -1,0 +1,164 @@
+---
+description: The main fMRI software packages compared - Nilearn, SPM, FSL, AFNI, FreeSurfer and fMRIPrep - with a filterable matrix of which tool does each analysis step the site covers, and notes on mixing tools through BIDS, NIfTI, GIFTI and CIFTI.
+status: draft
+updated: 2026-12-11
+---
+import RtToolMatrix from '../../../components/demos/reference/RtToolMatrix.tsx';
+
+<TLDR>
+Most analyses today use **fMRIPrep** for preprocessing (it calls FreeSurfer, FSL, AFNI and ANTs internally) and then
+one package for statistics: **Nilearn** in Python, or **SPM**, **FSL** or **AFNI**. The four statistics packages
+implement the same GLM, but with different defaults (high-pass cutoff, autocorrelation model, inference method), so
+the package is part of the method and must be reported with its version. Tools mix well when data stay in **BIDS**
+layout and standard formats (NIfTI for volumes, GIFTI and CIFTI for surfaces) and everything is in one named template
+space. The code on this site uses Nilearn wherever an fMRI-specific step is shown.
+</TLDR>
+
+This page compares packages only as far as the site's pages use them. Capabilities, licences and module names change
+between releases: everything below describes the packages **at the time of writing**, and the packages' own
+documentation is the authority.
+
+## The main packages
+
+| Package | Language, licence, platform | Scope | Strengths | Typical use |
+|---|---|---|---|---|
+| **Nilearn** <Cite id="abraham2014" /> | Python; BSD; any platform (pip) | First- and second-level GLM, connectivity, decoding, permutation tests, plotting. No preprocessing. | Scriptable; built on scikit-learn and pandas; reads fMRIPrep outputs and confounds directly. | Analysis of fMRIPrep outputs, machine learning, figures. |
+| **SPM** <Cite id="ashburner2012" /> | MATLAB (a standalone build exists); GPL | Preprocessing, GLM with ReML, random field theory inference, DCM. | Batch system; long-standing reference implementation of the GLM and random field theory; DCM. | Task fMRI from preprocessing to group maps; effective connectivity. |
+| **FSL** <Cite id="jenkinson2012" /> | C++ and shell, with GUIs; FSL licence (free for non-commercial use); Linux, macOS | Preprocessing, GLM (FEAT, FILM), Bayesian group models (FLAME), ICA (MELODIC), permutation (randomise). | Complete GUI pipeline; ICA and dual regression; permutation and TFCE. | Task and resting-state studies; ICA-based analyses. |
+| **AFNI** <Cite id="cox1996" /> | C, shell and Python scripts; open source (mostly GPL); Linux, macOS | Preprocessing, GLM with ARMA noise (3dREMLfit), group models (3dMEMA, 3dttest++), clustering, SUMA surfaces. | Fine-grained command-line control; `afni_proc.py` pipelines with detailed QC. | Script-driven task and resting-state studies. |
+| **FreeSurfer** <Cite id="fischl2012" /> | C/C++ and shell; FreeSurfer licence (free); Linux, macOS | Cortical surface reconstruction, spherical registration (fsaverage), anatomical parcellations; FS-FAST for fMRI. | Reference surface pipeline; boundary-based registration. | Surfaces and anatomy, usually run inside fMRIPrep. |
+| **fMRIPrep** <Cite id="esteban2019" /> | Python (Nipype) in a container; Apache 2.0; Docker or Apptainer | Preprocessing only: anatomical and functional workflows, confounds file, HTML report. | Standardized and adaptive to the BIDS dataset; reports for QC. | First stage of most new analyses, before Nilearn, FSL, SPM or AFNI. |
+
+fMRIPrep is not an alternative to the others so much as a wrapper around them: as the
+[fMRIPrep page](/fmri_encyclopedia/preprocessing/fmriprep/) describes, it uses ANTs for bias correction, brain extraction
+and normalization, FreeSurfer for surfaces and boundary-based registration, FSL's MCFLIRT for head motion and AFNI's
+3dTshift for slice timing. It stops before smoothing, temporal filtering and confound regression, which belong to the
+analysis package.
+
+### Specialized tools the site uses
+
+- **ANTs** <Cite id="avants2008" />: symmetric diffeomorphic (SyN) registration, the normalization step inside fMRIPrep
+  ([normalization](/fmri_encyclopedia/preprocessing/normalization/)).
+- **ICA-AROMA** <Cite id="pruim2015" />: automatic classification of motion components
+  ([ICA denoising](/fmri_encyclopedia/preprocessing/ica-denoising/)).
+- **tedana** <Cite id="dupre2021" />: multi-echo combination and denoising
+  ([multi-echo](/fmri_encyclopedia/design-acquisition/multi-echo/)).
+- **PALM and randomise** <Cite id="winkler2014" />: permutation inference with TFCE
+  ([permutation](/fmri_encyclopedia/statistics/permutation/), [TFCE](/fmri_encyclopedia/statistics/tfce/)).
+- **FLAME** <Cite id="woolrich2004" /> and **3dMEMA** <Cite id="chen2012" />: group models that use first-level
+  variances ([mixed effects](/fmri_encyclopedia/statistics/mixed-effects/)).
+- **HCP pipelines and Connectome Workbench** <Cite id="glasser2013" />: CIFTI grayordinates and the fsLR surfaces
+  ([surface processing](/fmri_encyclopedia/preprocessing/surface-processing/)).
+- **NeuroVault** <Cite id="gorgolewski2015" /> and **OpenNeuro** <Cite id="markiewicz2021" />: sharing maps and data
+  ([open science](/fmri_encyclopedia/reporting/open-science/)).
+
+Others appear on single pages: MRIQC on [quality control](/fmri_encyclopedia/preprocessing/quality-control/), GIFT on
+[ICA networks](/fmri_encyclopedia/connectivity/ica-networks/), BrainIAK on
+[naturalistic paradigms](/fmri_encyclopedia/analysis/naturalistic/), rsatoolbox on [RSA](/fmri_encyclopedia/analysis/rsa/),
+the Brain Connectivity Toolbox on [graph theory](/fmri_encyclopedia/connectivity/graph-theory/), and NiMARE and GingerALE
+on [meta-analysis](/fmri_encyclopedia/reporting/meta-analysis/).
+
+## Which tool for which step
+
+<Demo
+  title="Which tool does each step"
+  caption="One row per analysis step the site covers, with the module of each main package that does it and a link to the page that explains the step. Filter by stage, by package, or by a word. With all stages shown, 30 steps are listed; Nilearn has a module for 17 of them, FSL 16, SPM and AFNI 15 each, FreeSurfer 6 and fMRIPrep 9. fMRIPrep cells are all preprocessing steps, apart from its BIDS input requirement under reporting; Nilearn has none for slice timing, motion, distortion or registration, which it leaves to fMRIPrep."
+>
+  <RtToolMatrix client:visible />
+</Demo>
+
+The matrix reflects what each package offers natively; a dash means the package does not do the step itself, not that
+it cannot be combined with a tool that does. The site's pages explain the step in a package-neutral way and point to
+specific programs only where defaults differ.
+
+### The code on this site
+
+Every page with a **Python code** toggle uses open-source Python. Of the 91 pages that have one, 65 use Nilearn
+(GLMs, maskers, connectivity, plotting, fMRIPrep confounds). The others need no fMRI-specific library: graph measures
+use networkx ([graph theory](/fmri_encyclopedia/connectivity/graph-theory/)), several statistics pages use NumPy, SciPy
+and statsmodels to show a calculation from scratch, and acquisition pages use NiBabel to read headers and BIDS
+sidecars. None of the code calls SPM, FSL or AFNI; where a page compares them it does so in the text.
+
+## Mixing tools
+
+Most real pipelines combine packages. They interoperate when four things are kept consistent.
+
+1. **Data layout: BIDS.** The Brain Imaging Data Structure <Cite id="gorgolewski2016" /> fixes file names, folders and
+   JSON sidecars (repetition time, slice timing, phase-encoding direction), so that fMRIPrep, MRIQC and Nilearn's BIDS
+   readers find what they need without configuration. Derivatives such as fMRIPrep outputs follow the same naming
+   ([formats and BIDS](/fmri_encyclopedia/design-acquisition/formats-bids/)).
+2. **File formats.** Volumes are **NIfTI** in every package. Surfaces and data on them are **GIFTI** (FreeSurfer,
+   Workbench, Nilearn), and the HCP's **CIFTI** combines cortical vertices with subcortical voxels as grayordinates
+   ([surface processing](/fmri_encyclopedia/preprocessing/surface-processing/)). NiBabel reads all three in Python.
+3. **Space.** Each output is in a named space (`T1w`, `MNI152NLin2009cAsym`, `MNI152NLin6Asym`, `fsaverage`, `fsLR`).
+   Atlases, masks and coordinates must be in the same space as the data
+   ([normalization](/fmri_encyclopedia/preprocessing/normalization/),
+   [comparing spaces](/fmri_encyclopedia/preprocessing/compare-spaces/)).
+4. **Confounds.** fMRIPrep writes a tab-separated confounds table next to each run. Nilearn's `load_confounds` and
+   `load_confounds_strategy` read it directly ([fMRIPrep](/fmri_encyclopedia/preprocessing/fmriprep/)); for FSL, SPM
+   or AFNI the chosen columns are exported as a plain text regressor file and entered as nuisance regressors in the
+   first-level design.
+
+Workflow engines such as Nipype <Cite id="gorgolewski2011" />, on which fMRIPrep is built, wrap programs from
+different packages behind one Python interface, which is how a single pipeline can call FSL, AFNI, ANTs and FreeSurfer
+in turn.
+
+<Pitfalls>
+- **Different defaults for the same step.** The high-pass cutoff is 128 s in SPM and 100 s in FSL and Nilearn
+  ([temporal filtering](/fmri_encyclopedia/preprocessing/temporal-filtering/)); autocorrelation is AR(1) in SPM and
+  Nilearn, FILM's prewhitening in FSL and ARMA(1,1) in AFNI's 3dREMLfit
+  ([autocorrelation](/fmri_encyclopedia/analysis/autocorrelation/)). The same data analysed with two packages differ
+  for these reasons, not only because of bugs.
+- **Mixing templates.** An atlas in `MNI152NLin6Asym` applied to data in `MNI152NLin2009cAsym` is slightly misaligned
+  ([normalization](/fmri_encyclopedia/preprocessing/normalization/)).
+- **Double smoothing.** fMRIPrep's ICA-AROMA output is already smoothed; smoothing it again in the analysis package
+  smooths twice ([ICA denoising](/fmri_encyclopedia/preprocessing/ica-denoising/)).
+- **Applying a step twice or not at all.** fMRIPrep does slice timing and motion correction but no smoothing,
+  filtering or confound regression; turning off the analysis package's own versions of the first two, and turning on
+  the last three, is the user's job ([fMRIPrep](/fmri_encyclopedia/preprocessing/fmriprep/)).
+- **Unreported versions.** Outputs change between releases; report each package with its version
+  ([reporting guidelines](/fmri_encyclopedia/reporting/reporting-guidelines/)).
+</Pitfalls>
+
+## Key references
+
+<References
+  ids={[
+    'abraham2014',
+    'ashburner2012',
+    'jenkinson2012',
+    'cox1996',
+    'fischl2012',
+    'esteban2019',
+    'avants2008',
+    'gorgolewski2011',
+    'gorgolewski2016',
+    'pruim2015',
+    'dupre2021',
+    'winkler2014',
+    'woolrich2004',
+    'chen2012',
+    'glasser2013',
+    'gorgolewski2015',
+    'markiewicz2021',
+  ]}
+  notes={{
+    abraham2014: 'The Nilearn paper: machine learning for neuroimaging in Python with scikit-learn.',
+    ashburner2012: 'A history of SPM, the first widely used package for statistical parametric mapping.',
+    jenkinson2012: 'An overview of FSL, its tools and their development.',
+    cox1996: 'The original description of AFNI.',
+    fischl2012: 'An overview of FreeSurfer and its surface-based analysis.',
+    esteban2019: 'fMRIPrep, a robust preprocessing pipeline that combines the other packages.',
+    avants2008: 'SyN, the ANTs registration used for normalization in fMRIPrep.',
+    gorgolewski2011: 'Nipype, the Python framework that wraps programs from different packages.',
+    gorgolewski2016: 'BIDS, the data layout that lets tools work on the same dataset.',
+    pruim2015: 'ICA-AROMA, automatic classification of motion components.',
+    dupre2021: 'tedana, multi-echo combination and denoising.',
+    winkler2014: 'Permutation inference for the GLM, as implemented in PALM and randomise.',
+    woolrich2004: 'FLAME, the Bayesian mixed-effects group model in FSL.',
+    chen2012: '3dMEMA, AFNI\'s mixed-effects group model that uses first-level variances.',
+    glasser2013: 'The Human Connectome Project minimal preprocessing pipelines and CIFTI grayordinates.',
+    gorgolewski2015: 'NeuroVault, a repository for sharing statistical maps.',
+    markiewicz2021: 'OpenNeuro, a repository for sharing raw BIDS datasets.',
+  }}
+/>

@@ -9,7 +9,7 @@ import SurfaceDemo from '../../../components/demos/preproc/SurfaceDemo.tsx';
 The cerebral cortex is a folded sheet 2–4 mm thick, with about two thirds of its area buried in
 sulci. Points on opposite banks of a sulcus can be a few millimetres apart in the volume but several
 centimetres apart along the cortex. **Surface-based processing** reconstructs the white and pial
-surfaces from the T1w image <Cite id="dale1999,fischl2012" />, samples the functional data onto
+surfaces from the T1w image <Cite id="dale1999s,fischl2012" />, samples the functional data onto
 vertices of a mesh, **smooths along the surface** rather than through it, and **registers
 participants by their folding patterns** on a sphere <Cite id="fischl1999" />. Compared with volume
 processing, it keeps activations on the bank where they occur and aligns cortex across people better
@@ -24,7 +24,7 @@ does not cover the cerebellum and subcortex in the same way.
 
 FreeSurfer (or similar tools) segments the T1w image, finds the boundary between white and grey matter
 (the **white surface**) and between grey matter and CSF (the **pial surface**), and represents each as a
-triangle mesh of about 150,000 vertices per hemisphere <Cite id="dale1999,fischl2012" />. A
+triangle mesh of about 150,000 vertices per hemisphere <Cite id="dale1999s,fischl2012" />. A
 **midthickness** surface halfway between them is used for sampling and for measuring distances. The mesh
 can be **inflated** for display, so that sulci become visible, or mapped to a **sphere** for
 registration.
@@ -187,10 +187,10 @@ print("vertices x volumes:", np.column_stack([d.data for d in gii.darrays]).shap
 ## Key references
 
 <References
-  ids={['fischl1999', 'dale1999', 'fischl2012', 'anticevic2008', 'coalson2018', 'hagler2006', 'robinson2014', 'glasser2016', 'glasser2013']}
+  ids={['fischl1999', 'dale1999s', 'fischl2012', 'anticevic2008', 'coalson2018', 'hagler2006', 'robinson2014', 'glasser2016', 'glasser2013']}
   notes={{
     fischl1999: 'The classic result above: spherical registration and a surface coordinate system.',
-    dale1999: 'Cortical surface reconstruction (FreeSurfer).',
+    dale1999s: 'Cortical surface reconstruction (FreeSurfer).',
     fischl2012: 'An overview of FreeSurfer.',
     anticevic2008: 'Surface- versus volume-based registration and smoothing in a patient study.',
     coalson2018: 'How volume-based smoothing and registration degrade the localization of cortical areas.',
