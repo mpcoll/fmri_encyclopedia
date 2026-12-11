@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import DocLayout from '../../layouts/DocLayout.astro';
 import TopicHeader from '../../components/TopicHeader.astro';
 import PrevNext from '../../components/PrevNext.astro';
+import PageFooter from '../../components/PageFooter.astro';
 import Notebook from '../../components/blocks/Notebook.astro';
 import { mdxComponents } from '../../components/blocks';
 import { allTopics, type FlatTopic } from '../../data/structure';
@@ -37,6 +38,7 @@ const siblings = topic.group.topics.filter((t) => t.slug !== topic.slug);
       <>
         <rendered.Content components={mdxComponents} />
         {entry?.data.notebook && <Notebook path={entry.data.notebook} />}
+        {topic.section.id !== 'about' && <PageFooter id={topic.id} title={title} />}
       </>
     ) : (
       <div class="planned-box">

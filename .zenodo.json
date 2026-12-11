@@ -1,0 +1,11 @@
+{
+  "title": "fMRI Encyclopedia",
+  "description": "An interactive, open encyclopedia of fMRI analysis methods, from acquisition and preprocessing to analysis, connectivity, statistics and reporting. Each page gives the method's rationale, interactive demos computed in the browser (many on real data), comparisons, common pitfalls, Nilearn code and references. Website: https://mpcoll.github.io/fmri_encyclopedia/",
+  "upload_type": "lesson",
+  "creators": [{ "name": "Coll, Michel-Pierre", "affiliation": "Université Laval" }],
+  "license": "cc-by-4.0",
+  "keywords": ["fMRI", "neuroimaging", "methods", "education", "Nilearn", "open science"],
+  "related_identifiers": [
+    { "identifier": "https://mpcoll.github.io/fmri_encyclopedia/", "relation": "isDocumentedBy", "resource_type": "other" }
+  ]
+}

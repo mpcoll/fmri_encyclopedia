@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this resource, please cite it as below, and cite the original papers it points to for each method."
+type: software
+title: "fMRI Encyclopedia"
+abstract: >-
+  An interactive, open encyclopedia of fMRI analysis methods, from acquisition and preprocessing to
+  analysis, connectivity, statistics and reporting. Each page gives the method's rationale, interactive
+  demos computed in the browser (many on real data), comparisons, common pitfalls, Nilearn code and
+  references.
+authors:
+  - family-names: Coll
+    given-names: Michel-Pierre
+    affiliation: Université Laval
+version: 1.0.0
+date-released: 2026-12-11
+url: "https://mpcoll.github.io/fmri_encyclopedia/"
+repository-code: "https://github.com/mpcoll/fmri_encyclopedia"
+license: CC-BY-4.0
+keywords:
+  - fMRI
+  - neuroimaging
+  - methods
+  - education
+  - Nilearn
+  - open science

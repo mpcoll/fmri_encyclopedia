@@ -1,0 +1,71 @@
+---
+/**
+ * End of a topic page: the matching pages of the sister EEG Encyclopedia, if any, and how to cite the page.
+ */
+import { EEG_URL, eegLinks, eegTitles } from '../data/eeg-links';
+import { pageApa, pageBibtex } from '../lib/cite';
+import { url } from '../lib/paths';
+import CiteBox from './CiteBox.astro';
+interface Props {
+  id: string;
+  title: string;
+}
+const { id, title } = Astro.props;
+const eeg = (eegLinks[id] ?? []).map((e) => ({ href: `${EEG_URL}/${e}/`, title: eegTitles[e] }));
+const apa = pageApa(title, id);
+const bibtex = pageBibtex(title, id);
+---
+
+<aside class="page-footer" aria-label="Related resources and citation">
+  {
+    eeg.length > 0 && (
+      <p class="pf-eeg">
+        <span class="pf-label">In the EEG Encyclopedia:</span>{' '}
+        {eeg.map((e, i) => (
+          <>
+            {i > 0 && ' · '}
+            <a href={e.href}>{e.title}</a>
+          </>
+        ))}
+      </p>
+    )
+  }
+  <details class="pf-cite">
+    <summary>Cite this page</summary>
+    <div class="pf-cite-body">
+      <CiteBox apa={apa} bibtex={bibtex} />
+      <p class="pf-note">
+        Pages change between versions: cite the version you read. See <a href={url('about/citing')}>how to cite</a> for the
+        whole site and archived versions.
+      </p>
+    </div>
+  </details>
+</aside>
+
+<style>
+  .page-footer {
+    margin: 2.5rem 0 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.92rem;
+  }
+  .pf-label {
+    font-weight: 600;
+  }
+  .pf-eeg {
+    margin: 0 0 0.8rem;
+  }
+  .pf-cite summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .pf-cite-body {
+    margin-top: 0.6rem;
+  }
+  .pf-note {
+    margin: 0.6rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+</style>

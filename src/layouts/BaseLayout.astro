@@ -3,6 +3,8 @@ import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 import { url } from '../lib/paths';
 import { NILEARN_VERSION } from '../data/versions';
+import { SITE_VERSION } from '../data/site';
+import { EEG_URL } from '../data/eeg-links';
 
 interface Props {
   title: string;
@@ -76,7 +78,9 @@ import Search from '../components/Search.astro';
       <p>
         fMRI Encyclopedia{' · '}Code <a href="https://github.com/mpcoll/fmri_encyclopedia/blob/main/LICENSE">MIT</a>{' · '}Content{' '}
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>{' · '}
-        <a href="https://github.com/mpcoll/fmri_encyclopedia/issues">Report an issue</a>
+        <a href="https://github.com/mpcoll/fmri_encyclopedia/issues">Report an issue</a>{' · '}
+        <a href={url('about/citing')}>Version {SITE_VERSION} · How to cite</a>{' · '}
+        Sister site: <a href={`${EEG_URL}/`}>EEG Encyclopedia</a>
       </p>
       <p class="footer-credit">
         An initiative of the <a href="https://painlearninglab.ca/" rel="noopener">Pain and Learning Lab</a> at Université Laval
