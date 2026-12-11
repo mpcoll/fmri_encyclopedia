@@ -85,14 +85,15 @@ def real_run() -> dict:
 
 
 @lru_cache(maxsize=None)
-def _bold_array() -> tuple[np.ndarray, np.ndarray]:
+def bold_array() -> tuple[np.ndarray, np.ndarray]:
+    """The real run's data array (float32) and affine."""
     img = nib.load(real_run()["bold"])
     return np.asarray(img.dataobj, dtype=np.float32), img.affine
 
 
 def grid() -> tuple[tuple[int, int, int], np.ndarray, np.ndarray]:
     """(shape, affine, boolean brain mask) of the 4 mm grid every helper uses."""
-    data, affine = _bold_array()
+    data, affine = bold_array()
     m = nib.load(real_run()["mask"]).get_fdata() > 0
     return data.shape[:3], affine, m
 
@@ -174,7 +175,7 @@ def bold(name, df=None, effects=None, centres=None, n_vols=None, radius_mm=10.0,
     signals: list of (time course of length n_vols, centre, percent) for arbitrary added signals.
     n_vols: keep the first n_vols volumes (or repeat the run if longer).
     """
-    data, affine = _bold_array()
+    data, affine = bold_array()
     data = data.copy()
     if n_vols is not None and n_vols != data.shape[3]:
         reps = int(np.ceil(n_vols / data.shape[3]))

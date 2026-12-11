@@ -1,0 +1,62 @@
+name: Run code snippets
+
+# Runs every Python snippet of the site against real-data fixtures (scripts/snippets). The pinned job uses the
+# Nilearn version the site states; the latest job installs the newest releases, so a change in Nilearn that
+# breaks a snippet shows up before readers meet it. It runs weekly, and when pages or the runner change.
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  push:
+    branches: [main]
+    paths: ['src/content/topics/**', 'scripts/snippets/**', '.github/workflows/snippets.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snippets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    name: Snippets (${{ matrix.deps }} Nilearn)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        deps: [pinned, latest]
+    continue-on-error: ${{ matrix.deps == 'latest' }}
+    env:
+      FMRI_SNIPPET_CACHE: ${{ github.workspace }}/.cache/fmri-snippets
+      NILEARN_DATA: ${{ github.workspace }}/.cache/nilearn_data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: scripts/snippets/requirements.txt
+      - name: Install
+        run: |
+          if [ "${{ matrix.deps }}" = pinned ]; then
+            pip install -r scripts/snippets/requirements.txt
+          else
+            sed 's/==.*//' scripts/snippets/requirements.txt | grep -v '^#' | xargs pip install --upgrade
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: snippet-data-v1
+      - name: Run snippets
+        run: python scripts/snippets/run.py --jobs 4 --timeout 1200 --report build/snippet-report
+      - name: Summary
+        if: always()
+        run: cat build/snippet-report/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snippet-report-${{ matrix.deps }}
+          path: build/snippet-report

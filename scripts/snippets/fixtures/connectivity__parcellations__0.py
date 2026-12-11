@@ -11,7 +11,7 @@ from sklearn.cluster import KMeans
 import fixturelib as F
 
 shape, affine, brain = F.grid()
-data, _ = F._bold_array()
+data, _ = F.bold_array()
 ijk = np.argwhere(brain)
 parcel = KMeans(40, n_init=4, random_state=3).fit_predict(ijk * [1.0, 0.6, 1.6])  # elongated along y
 network = np.random.default_rng(1).permutation(np.arange(40) % 6)                 # 6 networks of 6-7 parcels
