@@ -1,0 +1,49 @@
+---
+description: Every comparison table on the site in one filterable place - one row per method with what it is for, its strengths and its main risk, each compare page's bottom line, and links to the compare and method pages.
+status: draft
+updated: 2026-12-11
+---
+import RfMatrix from '../../../components/demos/reference/RfMatrix.tsx';
+
+<TLDR>
+The site has twelve compare pages, from block versus event-related designs to multiple-comparison corrections. This
+page gathers them: one row per method, with **what it is for**, its **strengths** and its **main risk**, plus each
+page's **bottom line** in one sentence. Filter by section or search across every cell, then follow the links: the
+compare page shows the evidence (usually a demo on real or simulated data) and the method page explains the method.
+</TLDR>
+
+## How to read it
+
+Each block below is one compare page. The table is a summary of that page's own comparison table: where the page has
+a "Typical use", "Best for", "Best when" or "Best design" row, the **What it is for** column copies it, and where it
+has a "Main risk" row, the **Main risk** column copies it; the other cells are condensed from the page's table and
+TL;DR. Open **Full table from the compare page** to see every criterion as the page states it. Search matches the
+summary and the full table, so a query such as "few volumes", "HRF" or "circularity" finds the methods whose
+cells mention it.
+
+<Demo title="All comparison tables" caption="Click a section to narrow the list, or type words that must all appear (case and accents ignored). The readout counts the methods and compare pages shown; matches are highlighted.">
+  <RfMatrix client:visible />
+</Demo>
+
+## What the tables agree on
+
+Read side by side, the compare pages repeat a few lessons.
+
+- **No method wins on every criterion.** Most pages say so in as many words; the right choice depends on the
+  question (detection or shape, description or direct links, location or extent).
+- **Decide before seeing the results.** The smoothing kernel, the exclusion criteria for denoising, the atlas, the
+  task-connectivity method and the correction all change which effects appear, and the pages on
+  [smoothing](../../preprocessing/compare-smoothing/), [denoising](../../preprocessing/compare-denoising/),
+  [parcellations](../../connectivity/parcellations/),
+  [task connectivity](../../connectivity/compare-task-connectivity/) and
+  [corrections](../../statistics/compare-corrections/) ask for the choice to be made in advance.
+- **Validation matters more than the estimator.** Cross-validation by run matters more than the classifier
+  ([classifiers](../../analysis/compare-classifiers/)), single-trial estimates must keep runs separate
+  ([single-trial estimators](../../analysis/compare-single-trial/)), and conclusions should survive a second atlas
+  ([parcellations](../../connectivity/compare-parcellations/)).
+- **Pilot or simulate your own case.** The [protocol](../../design-acquisition/compare-protocols/) and
+  [task-connectivity](../../connectivity/compare-task-connectivity/) pages end with the same advice: test the choice on
+  the regions and the design that matter.
+
+For the defaults these pages lead to, see the [cheat sheets](../cheat-sheets/); for the mistakes they warn against,
+see [common pitfalls](../pitfalls/).

@@ -1,0 +1,50 @@
+---
+description: Recommended defaults at a glance, by pipeline stage - design, acquisition, preprocessing, task GLM, connectivity, group inference and reporting - each with a one-line rationale and a link to the page that justifies it.
+status: draft
+updated: 2026-12-11
+---
+import RfCheatSheets from '../../../components/demos/reference/RfCheatSheets.astro';
+
+<TLDR>
+One table per pipeline stage, listing the defaults the site's own pages recommend in their **Decisions** tables, each
+with the reason in one line and a link to the page that argues for it. Defaults are starting points for a typical
+3 T study, not rules: follow the link before departing from one, and report what you chose. The page prints cleanly
+on a few sheets.
+</TLDR>
+
+Nothing on this page is new advice. Each default is the "Recommended default" of a Decisions table on the linked page,
+shortened, and the rationale condenses the trade-off stated there. When a page's advice depends on the design (task or
+rest, block or event-related), both cases are given.
+
+<RfCheatSheets />
+
+## Design
+
+<RfCheatSheets stage="design" />
+
+## Acquisition
+
+<RfCheatSheets stage="acquisition" />
+
+## Preprocessing
+
+<RfCheatSheets stage="preprocessing" />
+
+## Task GLM
+
+<RfCheatSheets stage="glm" />
+
+## Connectivity
+
+<RfCheatSheets stage="connectivity" />
+
+## Group inference
+
+<RfCheatSheets stage="group" />
+
+## Reporting
+
+<RfCheatSheets stage="reporting" />
+
+For the evidence behind the choices between methods, see the [comparison matrix](../comparison-matrix/); for what goes
+wrong when defaults are ignored, see [common pitfalls](../pitfalls/).

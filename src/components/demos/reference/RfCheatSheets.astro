@@ -1,0 +1,65 @@
+---
+/**
+ * Recommended defaults by pipeline stage, one compact table per stage, each default with its rationale and a
+ * link to the page whose Decisions table gives it. Static (no JavaScript beyond the print button); prints on
+ * a few pages without the site's navigation. Data: src/data/cheatsheets.ts.
+ */
+import { CHEAT_STAGES } from '../../../data/cheatsheets';
+import { allTopics } from '../../../data/structure';
+import { url } from '../../../lib/paths';
+import './reference.css';
+
+interface Props {
+  /** Stage id to render; omit to render the toolbar (print button, count) only. */
+  stage?: string;
+}
+const { stage } = Astro.props;
+const title = (id: string) => allTopics.find((t) => t.id === id)?.title ?? id;
+const total = CHEAT_STAGES.reduce((n, s) => n + s.defaults.length, 0);
+const stages = CHEAT_STAGES.filter((s) => s.id === stage);
+if (stage && !stages.length) throw new Error(`Unknown cheat-sheet stage: ${stage}`);
+---
+
+{
+  !stage && (
+    <div class="rf-cheat-toolbar">
+      <button type="button" class="demo-button" data-rf-print>
+        Print the cheat sheets
+      </button>
+      <span class="demo-note">
+        <span data-claim="defaults">{total}</span> defaults in <span data-claim="stages">{CHEAT_STAGES.length}</span> stages
+      </span>
+    </div>
+  )
+}
+
+{
+  stages.map((s) => (
+    <section class="rf-stage" data-stage={s.id}>
+      <table class="rf-cheat">
+        <thead>
+          <tr>
+            <th>Decision</th>
+            <th>Default</th>
+            <th>Why, and where it is justified</th>
+          </tr>
+        </thead>
+        <tbody>
+          {s.defaults.map((d) => (
+            <tr>
+              <td>{d.decision}</td>
+              <td>{d.value}</td>
+              <td class="rf-why">
+                {d.why} <a href={url(d.page)}>{title(d.page)}</a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  ))
+}
+
+<script>
+  document.querySelectorAll('[data-rf-print]').forEach((b) => b.addEventListener('click', () => window.print()));
+</script>

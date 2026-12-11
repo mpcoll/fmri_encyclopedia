@@ -1,0 +1,41 @@
+---
+description: The fifty mistakes reviewers see most often in fMRI papers, gathered from the pitfalls sections across the site, grouped by stage from design to reporting, each with why it matters and a link to the page that explains it.
+status: draft
+updated: 2026-12-11
+---
+import RfPitfalls from '../../../components/demos/reference/RfPitfalls.tsx';
+
+<TLDR>
+Every topic page ends with its own **Common pitfalls**. This page collects the most important of them, about fifty out
+of more than four hundred, merges the ones that recur on several pages, and groups them by stage. Each entry says why
+it matters in one or two sentences and links to the page that explains it, first, and to other pages that raise the
+same point.
+</TLDR>
+
+## How the list was built
+
+Items were chosen for how often they recur across pages and how much they can change a conclusion: mistakes that
+create false positives (circular selection, leakage, uncorrected maps), that turn artifacts into effects (motion,
+global signal regression, film data treated as rest), or that make results impossible to interpret or reuse
+(coordinates without a space, t maps read as effect sizes). Specialized pitfalls, such as those of a single method,
+stay on their pages.
+
+<Demo title="Common pitfalls" caption="Choose a stage or type words that must all appear (case and accents ignored). Numbers stay fixed so that a filtered list can still be cited; the readout counts the pitfalls shown.">
+  <RfPitfalls client:visible />
+</Demo>
+
+## Three patterns behind most of them
+
+- **Using the same data twice.** Selecting and then testing, fitting a preprocessing step or a feature selection on
+  the whole sample, or choosing the kernel, the atlas or the correction after seeing the map. See
+  [circular analysis](../../statistics/circularity/) and [cross-validation and leakage](../../analysis/cross-validation/).
+- **Mistaking artifacts for effects.** Motion that differs between groups or tracks a trait, signals driven by a
+  shared stimulus, correlations shifted by global signal regression. See
+  [motion and connectivity](../../connectivity/motion-connectivity/) and
+  [global signal regression](../../preprocessing/global-signal/).
+- **Over-reading a statistic.** A t map as an effect size, a blank region as no effect, a peak inside a cluster as
+  significant, a correlation as a direct connection, an active region as proof of a process. See
+  [the multiple comparisons problem](../../statistics/multiple-comparisons/) and
+  [reverse inference](../../reporting/reverse-inference/).
+
+The defaults that avoid many of these are on the [cheat sheets](../cheat-sheets/).

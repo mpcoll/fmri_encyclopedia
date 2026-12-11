@@ -1,0 +1,243 @@
+/* Styles for the reference pages (comparison matrix, pitfalls, cheat sheets). */
+.rf-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+}
+.rf-search {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.rf-search:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.rf-page,
+.rf-pgroup {
+  margin-top: 1.4rem;
+}
+.rf-page-title {
+  font-size: 1.02rem;
+  margin: 0 0 0.3rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+}
+.rf-sec {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.05rem 0.45rem;
+}
+.rf-bottom {
+  font-size: 0.88rem;
+  margin: 0 0 0.4rem;
+  color: var(--text);
+}
+.rf-bottom-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  margin-right: 0.2rem;
+}
+.rf-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.rf-table {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  margin: 0.3rem 0 0;
+  display: table;
+  width: 100%;
+  min-width: 34rem;
+}
+.rf-table th,
+.rf-table td {
+  padding: 0.4rem 0.45rem;
+}
+.rf-table thead th {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.rf-table tbody th {
+  font-weight: 600;
+}
+.rf-method {
+  font-weight: 600;
+  min-width: 8rem;
+}
+.rf-more {
+  display: block;
+  font-weight: 400;
+  font-size: 0.75rem;
+  margin-top: 0.15rem;
+}
+.rf-full {
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+}
+.rf-full summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.rf-table-full {
+  min-width: 40rem;
+}
+.rf-mark {
+  background: var(--accent-soft);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.rf-plist {
+  margin: 0.2rem 0 0;
+  padding-left: 1.6rem;
+}
+.rf-plist li {
+  margin: 0.45rem 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.rf-see {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .rf-table-sum {
+    min-width: 0;
+  }
+  .rf-table-sum,
+  .rf-table-sum tbody,
+  .rf-table-sum tr,
+  .rf-table-sum td {
+    display: block;
+  }
+  .rf-table-sum thead {
+    display: none;
+  }
+  .rf-table-sum tr {
+    border-bottom: 1px solid var(--border);
+    padding: 0.4rem 0;
+  }
+  .rf-table-sum td {
+    border: none;
+    padding: 0.1rem 0;
+  }
+  .rf-table-sum td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+}
+
+/* Cheat sheets */
+.rf-cheat-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0.6rem 0 0.4rem;
+  font-size: 0.85rem;
+}
+.rf-cheat-toolbar a {
+  text-decoration: none;
+}
+.rf-stage {
+  margin: 0.4rem 0 0;
+}
+.rf-cheat {
+  width: 100%;
+  display: table;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  margin: 0.4rem 0 0;
+}
+.rf-cheat th,
+.rf-cheat td {
+  padding: 0.4rem 0.5rem;
+}
+.rf-cheat td:first-child {
+  font-weight: 600;
+  width: 22%;
+}
+.rf-cheat td:nth-child(2) {
+  width: 40%;
+}
+.rf-cheat .rf-why {
+  color: var(--text-muted);
+}
+.rf-cheat .rf-why a {
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .rf-cheat,
+  .rf-cheat tbody,
+  .rf-cheat tr,
+  .rf-cheat td {
+    display: block;
+    width: auto !important;
+  }
+  .rf-cheat thead {
+    display: none;
+  }
+  .rf-cheat tr {
+    border-bottom: 1px solid var(--border);
+    padding: 0.4rem 0;
+  }
+  .rf-cheat td {
+    border: none;
+    padding: 0.1rem 0;
+  }
+}
+@media print {
+  .site-header,
+  .site-footer,
+  .doc-sidebar,
+  .doc-toc,
+  .rf-cheat-toolbar,
+  .rf-noprint {
+    display: none !important;
+  }
+  .doc-shell,
+  .doc-main,
+  .doc-content {
+    display: block !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .rf-cheat {
+    font-size: 9pt;
+  }
+  .rf-cheat tr {
+    break-inside: avoid;
+  }
+  .doc-content h2 {
+    font-size: 13pt;
+    margin: 0.8rem 0 0.2rem;
+    break-after: avoid;
+  }
+  .rf-cheat .rf-why a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
