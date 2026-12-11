@@ -1,0 +1,11 @@
+# Versions the site's code is checked against (see src/data/versions.ts). The "latest" job ignores the pins.
+nilearn==0.14.1
+nibabel==5.5.0
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+scikit-learn==1.10.0
+statsmodels==0.15.0
+networkx==3.7
+scikit-image==0.26.0
+matplotlib==3.11.2

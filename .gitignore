@@ -8,3 +8,4 @@ __pycache__/
 
 # Demo data generated in CI by data/scripts/
 public/data/
+build/

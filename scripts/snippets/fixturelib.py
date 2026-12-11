@@ -69,12 +69,18 @@ def real_run() -> dict:
     assert SUB in bold_path.name, bold_path
     conf = _download(S3 + "desc-confounds_timeseries.tsv", CACHE / f"{SUB}_desc-confounds_timeseries.tsv")
     conf_json = _download(S3 + "desc-confounds_timeseries.json", CACHE / f"{SUB}_desc-confounds_timeseries.json")
-    mask_path = CACHE / f"{SUB}_res-4_desc-brain_mask.nii.gz"
+    mask_path = CACHE / f"{SUB}_res-4_desc-signal_mask.nii.gz"
     if not mask_path.exists():
+        # fMRIPrep's brain mask on the 4 mm grid, minus edge voxels without usable signal (resampling leaves
+        # some with a mean at or below zero, or constant over time).
         hires = _download(S3 + "space-MNI152NLin2009cAsym_res-2_desc-brain_mask.nii.gz", CACHE / f"{SUB}_res-2_mask.nii.gz")
         ref = image.index_img(str(bold_path), 0)
         m = image.resample_to_img(str(hires), ref, interpolation="nearest", force_resample=True, copy_header=True)
-        nib.Nifti1Image((m.get_fdata() > 0.5).astype(np.uint8), ref.affine).to_filename(mask_path)
+        data = np.asarray(nib.load(bold_path).dataobj, dtype=np.float32)
+        keep = (m.get_fdata() > 0.5) & (data.mean(axis=3) > 50) & (data.std(axis=3) > 1e-3)
+        tmp = mask_path.with_name(f"tmp-{os.getpid()}-{mask_path.name}")
+        nib.Nifti1Image(keep.astype(np.uint8), ref.affine).to_filename(tmp)
+        tmp.replace(mask_path)
     return {"bold": bold_path, "mask": mask_path, "confounds": conf, "confounds_json": conf_json}
 
 
