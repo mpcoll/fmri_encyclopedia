@@ -110,9 +110,25 @@ import { connectomeSteps, groupMean } from '../../../../components/demos/connect
 import { simScoreSteps, type Scores } from '../../../../components/demos/connectivity/FcEstimatorsDemo';
 import { realEstimatorSteps, type RealEstimators } from '../../../../components/demos/connectivity/estimatorSteps';
 import { trAverage } from '../../../../components/demos/connectivity/TaskConnParts';
-import { DCM_MODELS, SESSION_SEED, TRUE_ATT, ffxBms, rfxBms, runSession, sessionTally, type DcmModelId } from '../../dcm';
+import {
+  DCM_MODELS,
+  REAL_SPACES,
+  SESSION_SEED,
+  TRUE_ATT,
+  ffxBms,
+  posteriorCorr,
+  posteriorProbs,
+  realAttentionData,
+  removeConfounds,
+  rfxBms,
+  runSession,
+  sessionTally,
+  type DcmModelId,
+} from '../../dcm';
+import dcmReal from '../../../../data/dcm-attention.json';
 import { N_SIM as DCM_N_SIM } from '../../../../components/demos/connectivity/DcmAttentionDemo';
 import { groupMember } from '../../../../components/demos/connectivity/DcmGroupBmsDemo';
+import { fitReal, rSquared } from '../../../../components/demos/connectivity/DcmRealDemo';
 import { expectInCaption, num, pct } from './helpers';
 
 /* ---------------------------------------------------------------- real data (ds000228) */
@@ -1419,6 +1435,54 @@ describe('connectivity/dcm', () => {
           `highest evidence (posterior probability ${num(noisy.post[best])})`,
         );
         expect(base.wins).toBe(DCM_N_SIM); // "always"
+      },
+      120_000,
+    );
+  }
+
+  {
+    // DcmRealDemo: the real V1, V5 and SPC series (src/data/dcm-attention.json) rescaled by realAttentionData, the five
+    // models fitted by fitReal (model without modulation first, warm starts); each model space compares its own models.
+    const title = 'Five models fitted to the real data';
+    it(
+      title,
+      () => {
+        const order = ['none', ...DCM_MODELS.map((m) => m.id).filter((id) => id !== 'none')];
+        const fit = (id: DcmModelId) => fitReal(order.indexOf(id));
+        const F = (id: DcmModelId) => fit(id).F;
+        const par = (id: DcmModelId, key: string) => {
+          const f = fit(id);
+          const k = f.params.findIndex((p) => p.key === key);
+          return `${num(f.theta[k])} ± ${num(f.sd[k])}`;
+        };
+        const space = (id: string) => {
+          const ms = REAL_SPACES.find((s) => s.id === id)!.models;
+          const Fs = ms.map(F);
+          const best = Fs.indexOf(Math.max(...Fs));
+          return { winner: ms[best], post: posteriorProbs(Fs)[best], margin: Fs[best] - Math.max(...Fs.filter((_, k) => k !== best)) };
+        };
+        const s1 = space('bwd');
+        const s2 = space('fb');
+        const s3 = space('gate');
+        const s4 = space('all');
+        expect([s1.winner, s2.winner, s3.winner, s4.winner]).toEqual(['bwd', 'fwd', 'fwd', 'both']);
+        const Y = realAttentionData(dcmReal.y).map(removeConfounds);
+        const r2 = (r: number) => DCM_MODELS.map((m) => Math.round(100 * rSquared(Y[r], fit(m.id).fit[r])));
+        const range = (r: number) => `${Math.min(...r2(r))}–${Math.max(...r2(r))} %`;
+        expect(F('gate')).toBeLessThan(F('fwd'));
+        expectInCaption(
+          page,
+          title,
+          `(posterior probability ${num(s1.post)}, log Bayes factor ${num(s1.margin, 1)})`,
+          `beats the backward one by ${num(s2.margin, 1)} in log evidence, a Bayes factor of about ${(Math.round(Math.exp(s2.margin) / 100) * 100).toLocaleString('en-US')}`,
+          `increasing V1 → V5 by ${par('fwd', 'ba21')}`,
+          `the gating model is ${num(F('fwd') - F('gate'), 1)} worse`,
+          `its gating effect is negative (${par('gate', 'd21')})`,
+          `wins by ${num(s4.margin, 1)}`,
+          `(${par('both', 'ba21')} on V1 → V5, ${par('both', 'ba23')} on SPC → V5)`,
+          `posterior correlation of ${num(posteriorCorr(fit('both'), 'ba21', 'ba23'))}`,
+          `${range(0)} of the variance of V1, ${range(1)} of V5 and ${range(2)} of SPC`,
+        );
       },
       120_000,
     );

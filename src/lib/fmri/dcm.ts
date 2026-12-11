@@ -405,6 +405,8 @@ export interface DcmFit {
   fit: Float64Array[];
   /** Estimated noise variance per region. */
   sigma2: Float64Array;
+  /** Posterior covariance of the parameters (Laplace). */
+  cov: number[][];
   iterations: number;
 }
 
@@ -578,8 +580,16 @@ export function fitDcm(m: DcmModel, y: Float64Array[], opts: FitOpts = {}): DcmF
     complexity,
     fit: pred,
     sigma2: s2,
+    cov: postCov,
     iterations: it,
   };
+}
+
+/** Posterior correlation between two parameters of a fit, by key. */
+export function posteriorCorr(f: DcmFit, a: string, b: string): number {
+  const i = f.params.findIndex((p) => p.key === a);
+  const j = f.params.findIndex((p) => p.key === b);
+  return f.cov[i][j] / Math.sqrt(f.cov[i][i] * f.cov[j][j]);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -887,3 +897,39 @@ export function groupSubject(k: number, truth: DcmModelId, noise: number, outlie
 
 /** True model of participant k when `nFwd` of the participants use the forward model. */
 export const groupTruth = (k: number, nFwd: number): DcmModelId => (k < nFwd ? 'fwd' : 'bwd');
+
+// ---------------------------------------------------------------------------------------------------------
+// Real data (src/data/dcm-attention.json, written by scripts/make_dcm_attention.py)
+// ---------------------------------------------------------------------------------------------------------
+
+/**
+ * SPM's rescaling before inversion (spm_dcm_estimate): all regions are multiplied by one factor so that the range of
+ * the data is at most 4 (data already within that range are left alone).
+ */
+export function spmScale(y: ArrayLike<number>[]): number {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const r of y)
+    for (let i = 0; i < r.length; i++) {
+      lo = Math.min(lo, r[i]);
+      hi = Math.max(hi, r[i]);
+    }
+  return 4 / Math.max(hi - lo, 4);
+}
+
+/** The real V1, V5 and SPC series, rescaled as SPM does. */
+export function realAttentionData(y: number[][]): Float64Array[] {
+  const k = spmScale(y);
+  return y.map((r) => Float64Array.from(r, (v) => v * k));
+}
+
+/**
+ * Model spaces for the real data, in the order the history of this dataset went: is there backward modulation at
+ * all; forward against backward; then gating; then all five models.
+ */
+export const REAL_SPACES: { id: string; label: string; models: DcmModelId[] }[] = [
+  { id: 'bwd', label: 'Backward or none', models: ['none', 'bwd'] },
+  { id: 'fb', label: '+ forward', models: ['none', 'bwd', 'fwd'] },
+  { id: 'gate', label: '+ gating', models: ['none', 'bwd', 'fwd', 'gate'] },
+  { id: 'all', label: 'All five', models: ['none', 'bwd', 'fwd', 'gate', 'both'] },
+];

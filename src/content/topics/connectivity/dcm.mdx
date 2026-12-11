@@ -5,6 +5,7 @@ updated: 2026-12-11
 ---
 import DcmAttentionDemo from '../../../components/demos/connectivity/DcmAttentionDemo.tsx';
 import DcmGroupBmsDemo from '../../../components/demos/connectivity/DcmGroupBmsDemo.tsx';
+import DcmRealDemo from '../../../components/demos/connectivity/DcmRealDemo.tsx';
 
 <TLDR>
 **Dynamic causal modelling** writes down how the experimental inputs drive a few regions, which connections
@@ -115,6 +116,32 @@ regression, which makes whole-brain networks feasible <Cite id="frassle2017" />.
   a family comparison, and it can be clear when the choice between individual models is not
   <Cite id="penny2010" />.
 
+### The real data
+
+The simulations know the truth; the real study does not. The dataset distributed with SPM gives one participant's
+360 scans <Cite id="buchel1997" />, and the SPM manual's tutorial defines the three regions on it: V1 from the
+photic contrast, V5 from the motion contrast and SPC from the attention contrast. The demo below extracts them the
+same way and fits the five models above with the same simplified inversion. Choosing which models enter the
+comparison replays the history of this dataset.
+
+<Demo title="Five models fitted to the real data" todo="Step through Models compared from Backward or none to All five and watch the winner change; click each model to see its fit and its attention effects, and plot V1 and SPC as well as V5." insight="On the same data the winner depends on which models compete, and a winning model whose parameters trade off against each other says less than its evidence suggests." caption="Compared only with the model without modulation, the backward model, in which attention modulates SPC → V5, wins (posterior probability 0.98, log Bayes factor 3.9): the kind of conclusion the first DCM paper drew. Add the forward model and it beats the backward one by 7.4 in log evidence, a Bayes factor of about 1,700 (2,966 with SPM), with attention increasing V1 → V5 by 0.16 ± 0.05. Here this inversion parts company with the published history: the gating model is 6.6 worse than the forward one, and its gating effect is negative (−0.75 ± 0.23), where SPM found positive gating that beat forward modulation. With all five models, the model in which attention modulates both connections wins by 9.0, but its two effects are large and of opposite sign (0.89 ± 0.26 on V1 → V5, −2.38 ± 0.71 on SPC → V5), with a posterior correlation of −0.96: the data constrain their combination, not each one. The fits barely differ: every model explains 84–85 % of the variance of V1, 62–65 % of V5 and 57–59 % of SPC.">
+  <DcmRealDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **The winner follows the model space.** Each added model takes the lead or loses to the incumbent, and the
+  posterior probabilities are always relative to the models in the comparison.
+- **The fits look alike.** The differences in log evidence come from small differences in the attention blocks,
+  mostly in V5; the variance explained hardly changes between models.
+- **Trade-offs hide behind a winner.** A posterior correlation near −1 means that a larger forward effect can be
+  offset by a more negative backward one; report it, and compare families or simpler models before interpreting
+  either parameter.
+- **The inversion scheme matters.** With fixed haemodynamics and white noise (real residuals are autocorrelated,
+  which makes the evidence overconfident) this inversion does not reproduce SPM's gating result. Results from
+  different DCM implementations, priors or haemodynamic models are not interchangeable
+  <Cite id="stephan2010" />.
+
 ### From single subjects to a group
 
 Each participant gives a log evidence for each model. The simplest group analysis adds them: the group log
@@ -209,7 +236,8 @@ moving dots and stationary dots, after a dummy block <Cite id="friston2003" />. 
 sessions concatenated there are 360 volumes, and the conventional analysis used the regressors photic, motion and
 attention <Cite id="stephan2008" />. The data are distributed with SPM's DCM tutorial
 ([fil.ion.ucl.ac.uk/spm/data/attention](https://www.fil.ion.ucl.ac.uk/spm/data/attention/)), so the analyses can be
-reproduced; the demos above use the study's design but simulated data.
+reproduced; the first and last demos on this page simulate data on the study's design, and "Five models fitted
+to the real data" fits this participant's own time series.
 
 #### What they found
 

@@ -94,6 +94,11 @@ fsaverage5 surface vertices within 8 mm of 40 regions of the Seitzman et al. atl
 (`scripts/extract_group_rois.py`, then `scripts/make_real_group.py`). Connectivity, censoring and the
 benchmarks are computed in your browser. Many of the connectivity pages use the same region series.
 
+The real-data demo on the [DCM](../../connectivity/dcm/) page uses the attention-to-visual-motion dataset
+distributed with SPM by the Wellcome Centre for Human Neuroimaging <Cite id="buchel1997" />: one participant's
+smoothed, normalised images, from which the V1, V5 and parietal time series are extracted as in the SPM manual's
+tutorial (`scripts/make_dcm_attention.py`). Only those three series, 360 values each, are included in the site.
+
 The group analysis and reporting pages use whole-brain maps of the same 155 participants on the cortical
 surface. Each participant's fsaverage5 run was cleaned (non-aggressive ICA-AROMA, white-matter, CSF and drift
 regressors), averaged onto the coarser fsaverage4 mesh (4,663 cortical vertices after removing the medial

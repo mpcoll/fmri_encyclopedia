@@ -251,6 +251,24 @@ export default {
   ],
   dcm: [
     {
+      q: 'Fitted to real data, the winning DCM lets attention modulate two connections; the two effects are large, of opposite sign and have a posterior correlation of −0.96. How should you report them?',
+      options: [
+        {
+          text: 'As two strong attention effects, since the model has the highest evidence.',
+          why: 'High evidence for the model does not mean each parameter is well determined: with a correlation near −1, a larger effect on one connection is offset by a smaller one on the other.',
+        },
+        {
+          text: 'As a well-determined combination of two effects that cannot be separated, ideally alongside a family comparison or simpler models.',
+          correct: true,
+          why: 'The data constrain what the two effects do together, not each one; report the correlation and ask the question at the level the data can answer, such as forward against backward families.',
+        },
+        {
+          text: 'By dropping the model, because opposite-signed modulations are impossible.',
+          why: 'Negative modulations are allowed and sometimes plausible; the problem is that these two parameters trade off, not their signs.',
+        },
+      ],
+    },
+    {
       q: 'In one participant, the model in which attention modulates V1 → V5 has a log evidence 4 higher than the model in which it modulates SPC → V5. What does this tell you?',
       options: [
         {

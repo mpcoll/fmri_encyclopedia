@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { simulateBalloon } from '../balloon';
+import real from '../../../data/dcm-attention.json';
 import {
   BLOCK_STARTS,
+  posteriorCorr,
+  realAttentionData,
+  spmScale,
   DCM_DF,
   DCM_MODELS,
   DCM_SCANS,
@@ -123,5 +127,37 @@ describe('group Bayesian model selection', () => {
     const exact = exceedance([6, 3])[0];
     const k3 = exceedance([6, 3, 1e-6], 40000, 2)[0];
     expect(Math.abs(exact - k3)).toBeLessThan(0.01);
+  });
+});
+
+describe('real attention data', () => {
+  it('holds three regions of 360 scans, defined as in the SPM manual', () => {
+    expect(real.scans).toBe(360);
+    expect(real.tr).toBe(3.22);
+    expect(real.regions.map((r) => r.name)).toEqual(['V1', 'V5', 'SPC']);
+    expect(real.regions.map((r) => r.contrast)).toEqual(['Photic', 'Motion', 'Attention']);
+    for (const r of real.regions) {
+      expect(Math.hypot(...r.peak.map((v, k) => v - r.centre[k]))).toBeLessThanOrEqual(8);
+      expect(r.tPeak).toBeGreaterThan(real.tThreshold);
+      expect(r.voxels).toBeGreaterThan(5);
+    }
+    for (const y of real.y) {
+      expect(y).toHaveLength(360);
+      expect(y.every(Number.isFinite)).toBe(true);
+    }
+  });
+
+  it('is rescaled as SPM does: one factor for all regions, range at most 4', () => {
+    const y = realAttentionData(real.y);
+    const all = y.flatMap((r) => Array.from(r));
+    expect(Math.max(...all) - Math.min(...all)).toBeCloseTo(4, 6);
+    expect(y[1][17] / real.y[1][17]).toBeCloseTo(spmScale(real.y), 12);
+    expect(spmScale([[0, 1, 2]])).toBe(1); // already within range: unchanged
+  });
+
+  it('gives a posterior correlation of 1 for a parameter with itself', () => {
+    const f = fitDcm(modelById('fwd'), realAttentionData(real.y), { maxIter: 3 });
+    expect(posteriorCorr(f, 'ba21', 'ba21')).toBeCloseTo(1, 10);
+    expect(Math.abs(posteriorCorr(f, 'ba21', 'a21'))).toBeLessThanOrEqual(1);
   });
 });
