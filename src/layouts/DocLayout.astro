@@ -20,7 +20,7 @@ const { title, description, currentId, currentSection, headings = [] } = Astro.p
       <Sidebar currentId={currentId} currentSection={currentSection} />
     </aside>
     <main id="main" class="doc-main">
-      <article class="doc-content">
+      <article class="doc-content" data-pagefind-body>
         <slot />
       </article>
     </main>
