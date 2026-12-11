@@ -254,7 +254,7 @@ export const STEPS: Step[] = [
   {
     stage: 'connectivity',
     step: 'Effective connectivity (DCM)',
-    pages: ['connectivity/effective-connectivity'],
+    pages: ['connectivity/effective-connectivity', 'connectivity/dcm'],
     tools: { spm: 'DCM' },
   },
   {

@@ -110,6 +110,9 @@ import { connectomeSteps, groupMean } from '../../../../components/demos/connect
 import { simScoreSteps, type Scores } from '../../../../components/demos/connectivity/FcEstimatorsDemo';
 import { realEstimatorSteps, type RealEstimators } from '../../../../components/demos/connectivity/estimatorSteps';
 import { trAverage } from '../../../../components/demos/connectivity/TaskConnParts';
+import { DCM_MODELS, SESSION_SEED, TRUE_ATT, ffxBms, rfxBms, runSession, sessionTally, type DcmModelId } from '../../dcm';
+import { N_SIM as DCM_N_SIM } from '../../../../components/demos/connectivity/DcmAttentionDemo';
+import { groupMember } from '../../../../components/demos/connectivity/DcmGroupBmsDemo';
 import { expectInCaption, num, pct } from './helpers';
 
 /* ---------------------------------------------------------------- real data (ds000228) */
@@ -1369,4 +1372,96 @@ describe('connectivity/compare-parcellations', () => {
     },
     120_000,
   );
+});
+
+describe('connectivity/dcm', () => {
+  const page = 'connectivity/dcm';
+
+  {
+    // DcmAttentionDemo: the session shown is simulateSession(truth, noise, SESSION_SEED), fitted model by model with the
+    // model without modulation first and warm starts (= runSession / fitModels); the tally adds tallyScore(truth, noise, k)
+    // for k = 0 … N_SIM − 1 (= sessionTally). Defaults: true model forward, noise 0.25.
+    const title = 'Which connection does attention modulate?';
+    it(
+      title,
+      () => {
+        const ix = (id: DcmModelId) => DCM_MODELS.findIndex((m) => m.id === id);
+        const one = runSession({ truth: 'fwd', noise: 0.25, seed: SESSION_SEED });
+        const fwd = one.fits[ix('fwd')];
+        const k = fwd.params.findIndex((p) => p.key === 'ba21');
+        expect(Math.max(...one.F)).toBe(one.F[ix('fwd')]);
+        const T = (truth: DcmModelId, noise: number) => sessionTally(truth, noise, DCM_N_SIM);
+        const P = (k: number) => pct(k, DCM_N_SIM);
+        const base = T('fwd', 0.25);
+        const bwd = T('bwd', 0.25);
+        const gate = T('gate', 0.25);
+        const both = T('both', 0.25);
+        const mid = T('fwd', 0.5);
+        const high = T('fwd', 1);
+        const noisy = runSession({ truth: 'fwd', noise: 1, seed: SESSION_SEED });
+        const best = noisy.F.indexOf(Math.max(...noisy.F));
+        expect(DCM_MODELS[best].id).toBe('none'); // "the model without modulation has the highest evidence"
+        expect(both.wins).toBe(0); // "never wins"
+        expect(DCM_N_SIM).toBe(20);
+        expectInCaption(
+          page,
+          title,
+          `the true forward model (posterior probability ${num(one.post[ix('fwd')])})`,
+          `fits it worse by ${num(one.F[ix('fwd')] - one.F[ix('bwd')], 1)} in log evidence`,
+          `attention is ${num(fwd.theta[k])} ± ${num(fwd.sd[k])} (true value ${num(TRUE_ATT.fwd.ba21)})`,
+          `Over ${DCM_N_SIM} simulated sessions the true model always has the highest evidence (${P(base.wins)}, mean posterior probability ${num(base.sumPost / base.n)})`,
+          `comes in only ${P(base.routeStrong)}`,
+          `${P(bwd.routeStrong)} of sessions give strong evidence for its route`,
+          `true model best in ${P(gate.wins)}, mean log Bayes factor for its route ${num(gate.sumRouteLogBF / gate.n, 1)}`,
+          `never wins (${P(both.wins)})`,
+          `still wins in ${P(mid.wins)} of sessions, with strong evidence for its route in ${P(mid.routeStrong)}`,
+          `At 1 it wins in ${P(high.wins)}`,
+          `highest evidence (posterior probability ${num(noisy.post[best])})`,
+        );
+        expect(base.wins).toBe(DCM_N_SIM); // "always"
+      },
+      120_000,
+    );
+  }
+
+  {
+    // DcmGroupBmsDemo: participants groupMember(k, n, nFwd, noise, outlier) for k = 0 … n − 1, plus k = n for the extra
+    // participant; ffxBms and rfxBms of their log evidences (forward, backward). Defaults: 16 participants, 75 % forward,
+    // noise 0.5, no extra participant.
+    const title = 'From single subjects to a group';
+    it(
+      title,
+      () => {
+        const group = (n: number, share: number, outlier: boolean) => {
+          const nFwd = Math.round(share * n);
+          const subs = Array.from({ length: n + (outlier ? 1 : 0) }, (_, k) => groupMember(k, n, nFwd, 0.5, outlier));
+          const lme = subs.map((s) => s.F);
+          return { subs, nFwd, ffx: ffxBms(lme), rfx: rfxBms(lme) };
+        };
+        const g = group(16, 0.75, false);
+        const lbf = g.subs.map((s) => s.F[0] - s.F[1]);
+        const o = group(16, 0.75, true);
+        const half = group(16, 0.5, false);
+        const all = group(16, 1, false);
+        expectInCaption(
+          page,
+          title,
+          `${g.nFwd} of them with the forward model`,
+          `${lbf.filter((v) => v > 0).length} of 16 favour forward, only one by more than 3`,
+          `group log Bayes factor of ${num(g.ffx.sumF[0] - g.ffx.sumF[1], 1)} for forward`,
+          `expected frequency of ${num(g.rfx.r[0])} and an exceedance probability of ${num(g.rfx.xp[0], 3)} (protected ${num(g.rfx.pxp[0], 3)}, with a Bayesian omnibus risk of ${num(g.rfx.bor, 3)})`,
+          `its log Bayes factor of ${num(o.subs[16].F[0] - o.subs[16].F[1], 1)} outweighs`,
+          `(group log Bayes factor ${num(o.ffx.sumF[0] - o.ffx.sumF[1], 1)})`,
+          `(expected frequency ${num(o.rfx.r[0])}, exceedance probability ${num(o.rfx.xp[0], 3)})`,
+          `expected frequency of ${num(half.rfx.r[0])} and an exceedance probability of ${num(half.rfx.xp[0], 3)}`,
+          `(posterior probability of forward ${num(half.ffx.post[0], 3)})`,
+          `the omnibus risk falls to ${num(all.rfx.bor, 3)}`,
+        );
+        expect(lbf.filter((v) => Math.abs(v) > 3).length).toBe(1);
+        expect(o.ffx.sumF[0]).toBeLessThan(o.ffx.sumF[1]); // fixed effects favour backward with the extra participant
+        expect(o.rfx.r[0]).toBeGreaterThan(0.5); // random effects still favour forward
+      },
+      120_000,
+    );
+  }
 });

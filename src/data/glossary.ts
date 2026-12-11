@@ -772,7 +772,7 @@ export const glossary: Record<string, GlossaryEntry> = {
     term: 'Dynamic causal modelling (DCM)',
     definition:
       'A biophysical model of how regions influence each other, fitted to fMRI data and compared across alternative network models.',
-    see: 'connectivity/effective-connectivity',
+    see: 'connectivity/dcm',
   },
   granger: {
     term: 'Granger causality',

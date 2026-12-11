@@ -90,6 +90,7 @@ export const eegLinks: Record<string, string[]> = {
   'connectivity/fc-estimators': ['analysis/connectivity-intro', 'analysis/compare-connectivity'],
   'connectivity/compare-fc-estimators': ['analysis/compare-connectivity'],
   'connectivity/effective-connectivity': ['analysis/directed-connectivity'],
+  'connectivity/dcm': ['analysis/directed-connectivity'],
   'connectivity/graph-theory': ['analysis/graph-metrics'],
   'connectivity/dynamic-fc': ['analysis/microstates'],
   'connectivity/resting-state': ['analysis/envelope-correlation'],

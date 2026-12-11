@@ -65,20 +65,13 @@ come out significant, and are the directions they report reproducible?
 
 ### Dynamic causal modelling
 
-DCM takes the opposite approach. It starts from hypotheses about which regions receive the experimental
-inputs, which connections exist and which connections the experimental conditions modulate. The neural
-model is a bilinear differential equation: each region's activity changes according to its connections to
-the others, with connection strengths that can change with the experimental context, plus direct driving
-inputs <Cite id="friston2003" />. A haemodynamic model with region-specific parameters turns the neural
-activity into predicted BOLD. Parameters are estimated in a Bayesian framework, and competing models
-(different architectures) are compared by their model evidence, which rewards fit and penalizes complexity
-<Cite id="stephan2010" />. The bilinear terms play the role of PPI interactions inside a model with an
-explicit direction.
-
-DCM's answer is only as good as its model space: it chooses between the models it is given, and the
-evidence for direction comes from features of the response that the haemodynamic model cannot mimic. The
-toy below keeps only the essentials: two regions, two candidate architectures, a fixed neural time
-constant, and either a fixed HRF or one whose delay is estimated for each region.
+DCM takes the opposite approach: it starts from hypotheses about which regions receive the experimental inputs,
+which connections exist and which connections the conditions modulate, predicts BOLD through a haemodynamic
+model, and compares the hypotheses by their model evidence <Cite id="friston2003,stephan2010" />. It has its own
+page, [dynamic causal modelling](../dcm/), built around the attention-to-motion study; the toy below keeps only
+the question that matters here: can model comparison recover direction when the haemodynamics differ between
+regions? It has two regions, two candidate architectures, a fixed neural time constant, and either a fixed HRF or
+one whose delay is estimated for each region.
 
 <Demo title="Model comparison in a DCM-style toy" todo="With the defaults, note which model wins; then set B's true HRF shift to −1 s, tick Estimate each region's HRF delay, and finally raise the Noise or switch Design to blocks." insight="Model comparison is only as good as the model's assumptions: a wrong HRF can make the wrong architecture win decisively, and allowing for HRF differences protects against this at the cost of much weaker evidence." caption="With slow events, noise at half the signal's SD and the canonical HRF assumed for both regions, the true architecture (task → A → B) wins strongly in all 30 simulated runs (mean log Bayes factor 222.7). Shift B's true HRF 1 s earlier while the fit still assumes the canonical HRF: the wrong model wins strongly in 90 % of runs. Let the fit estimate each region's HRF delay: it finds B's −1 s shift in this run, the wrong conclusion disappears and the true model wins in 83 % of runs, but with a much smaller mean log Bayes factor (5.1). The remaining evidence comes from the shape of the responses: double the noise and 97 % of runs are inconclusive. With 20-s blocks and estimated delays every run is inconclusive (mean 0.3); with fast events, 83 % favour the true model.">
   <DcmDemo client:visible />
@@ -152,8 +145,8 @@ connections was much harder than detecting them <Cite id="smith2011" />.
 </ClassicResult>
 
 <Choosing>
-- **A specific hypothesis about direction or modulation in a task**: DCM, with a small model space defined
-  in advance <Cite id="stephan2010" />.
+- **A specific hypothesis about direction or modulation in a task**: [DCM](../dcm/), with a small model space
+  defined in advance <Cite id="stephan2010" />.
 - **Undirected task-dependent coupling**: [PPI](../ppi/) or [beta series](../beta-series/) are simpler and
   make fewer assumptions.
 - **Resting state**: direction is especially weakly constrained; prefer undirected measures

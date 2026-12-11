@@ -240,6 +240,7 @@ export const sections: Section[] = [
         title: 'Networks and prediction',
         topics: [
           { slug: 'effective-connectivity', title: 'Effective connectivity', summary: 'Dynamic causal modelling and Granger causality, and why direction is hard to infer from BOLD.', kind: 'method' },
+          { slug: 'dcm', title: 'Dynamic causal modelling', summary: 'Generative models of how designed inputs perturb a network, and Bayesian comparison of the hypotheses they encode, from one participant to a group.', kind: 'method' },
           { slug: 'graph-theory', title: 'Graph theory', summary: 'Summarizing connectomes as networks: thresholding, metrics and pitfalls.', kind: 'method' },
           { slug: 'predictive-modelling', title: 'Predicting traits from brain data', summary: 'Connectome-based prediction, brain-wide association studies and the sample sizes they need.', kind: 'method' },
         ],

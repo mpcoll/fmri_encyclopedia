@@ -249,6 +249,62 @@ export default {
       ],
     },
   ],
+  dcm: [
+    {
+      q: 'In one participant, the model in which attention modulates V1 → V5 has a log evidence 4 higher than the model in which it modulates SPC → V5. What does this tell you?',
+      options: [
+        {
+          text: 'Attention acts on the V1 → V5 connection in this brain, with about 98 % certainty.',
+          why: 'The probability is conditional on the models compared: a model outside the set, or one that contains both effects, could explain the data as well or better.',
+        },
+        {
+          text: 'Among the models compared, the data favour the forward model strongly, with a Bayes factor of about 55.',
+          correct: true,
+          why: 'A log Bayes factor of 4 means the data are about e⁴ ≈ 55 times more probable under one model than the other; it ranks the hypotheses you wrote down, nothing more.',
+        },
+        {
+          text: 'Nothing, because the difference is below the threshold of 10 needed for strong evidence.',
+          why: 'By the usual convention a log Bayes factor above 3 (a ratio of about 20) is already called strong evidence.',
+        },
+      ],
+    },
+    {
+      q: 'Fifteen participants weakly favour model A (log Bayes factors of 1 to 2) and one participant favours model B with a log Bayes factor of 60. Which group analysis should you trust?',
+      options: [
+        {
+          text: 'Fixed effects, because summing log evidences uses all the information in the data.',
+          why: 'Summing assumes every participant uses the same model, so a single participant with a very large Bayes factor decides the result for the whole group.',
+        },
+        {
+          text: 'Random-effects BMS, because it estimates how frequent each model is in the population.',
+          correct: true,
+          why: 'Treating the model as a random effect counts each participant once; it is robust to outliers and reports expected frequencies and exceedance probabilities.',
+        },
+        {
+          text: 'Neither: average the parameter estimates of model B across participants instead.',
+          why: 'Averaging parameters of a model most participants do not support skips the question the comparison was meant to answer.',
+        },
+      ],
+    },
+    {
+      q: 'You want to know whether attention changes the forward input to V5 at all, whatever else it does. You have eight models that differ in several respects. What is the most direct analysis?',
+      options: [
+        {
+          text: 'Pick the single best model and check whether it contains a modulated V1 → V5 connection.',
+          why: 'The best model can win by a small margin over many close competitors; its other features are confounded with the question.',
+        },
+        {
+          text: 'Compare families: models with and without attentional modulation of V1 → V5, pooling the evidence within each family.',
+          correct: true,
+          why: 'Family-level inference removes uncertainty about the other aspects of model structure and answers the question about the feature of interest.',
+        },
+        {
+          text: 'Fit the largest model only, since it contains every possible effect.',
+          why: 'The full model is usually not the most probable one, and its parameters are less precise; the evidence for a feature comes from comparing models with and without it.',
+        },
+      ],
+    },
+  ],
   'dynamic-fc': [
     {
       q: 'With 30-volume windows, the correlation between two regions ranges from about 0 to 0.6 across a resting run. What can you conclude?',
