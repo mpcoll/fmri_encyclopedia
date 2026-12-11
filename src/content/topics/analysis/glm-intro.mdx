@@ -22,7 +22,7 @@ model of the noise.
 
 Think of a single voxel. Its signal goes up and down over a run. The GLM asks: how much of this time
 series looks like the response we would expect to faces, how much like the response to houses, and how
-much is slow drift? It builds one predicted time course per effect, the **regressors**, and finds the
+much is slow drift? It builds one predicted time course per effect, the <Term id="regressor">**regressors**</Term>, and finds the
 weights that make their sum closest to the data. The same regression is run independently in every voxel
 (the "mass-univariate" approach), and the weights and their t values are written into brain maps.
 

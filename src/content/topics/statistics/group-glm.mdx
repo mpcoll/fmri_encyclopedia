@@ -22,7 +22,7 @@ import GmGroupGlmDemo from '../../../components/demos/group/GmGroupGlmDemo.tsx';
 ### Two stages
 
 Fitting one huge model with every participant's time series is possible, but it is rarely done. Instead, the
-**summary-statistics** approach estimates each participant's effect separately, then treats those estimates
+<Term id="summary-statistics">**summary-statistics**</Term> approach estimates each participant's effect separately, then treats those estimates
 as data <Cite id="friston2005,beckmann2003" />. Under reasonable assumptions the two give the same answer for
 the group mean, and the second stage is just an ordinary regression with one row per participant. The
 difference between the simple and the weighted versions of the second stage is the subject of
