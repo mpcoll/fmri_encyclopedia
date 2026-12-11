@@ -18,7 +18,8 @@ export default function TsnrVoxelDemo() {
   }, [f]);
   const now = at(voxel);
   const yMax = Math.max(...curve.snr0.slice(0, 31).filter((v) => v < 500), 1 / LAMBDA) * 1.05;
-  const regime = now.physRatio < 0.6 ? 'thermal noise dominates' : now.physRatio > 1.4 ? 'physiological noise dominates' : 'both noise sources matter';
+  const regime =
+    now.physRatio < 0.6 ? 'thermal noise dominates' : now.physRatio > 1.4 ? 'physiological noise dominates' : 'both noise sources matter';
 
   return (
     <div>
@@ -71,9 +72,13 @@ export default function TsnrVoxelDemo() {
         </span>
       </div>
       <p className="demo-note">
-        TR 2 s and TE {Math.round(te)} ms. Image SNR grows with voxel volume (and with field strength); physiological noise grows with
-        the signal itself, so temporal SNR levels off near 1/λ. Scaling between field strengths follows the noise measurements of
-        Triantafyllou et al. (2005); absolute values are illustrative and depend on the coil, the region and the participant.
+        TR 2 s and a target TE of {Math.round(te)} ms
+        {now.timing.tes[0] > te + 0.5
+          ? ` (${Math.round(now.timing.tes[0])} ms at this voxel size: without acceleration, the longer readout of a finer matrix cannot reach the target)`
+          : ''}
+        . Image SNR grows with voxel volume (and with field strength); physiological noise grows with the signal itself, so temporal SNR
+        levels off near 1/λ. Scaling between field strengths follows the noise measurements of Triantafyllou et al. (2005); absolute values
+        are illustrative and depend on the coil, the region and the participant.
       </p>
     </div>
   );

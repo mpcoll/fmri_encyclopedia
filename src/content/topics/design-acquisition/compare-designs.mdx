@@ -19,7 +19,7 @@ strategy) often decide between designs as much as efficiency does.
 
 <div class="compare-table">
 
-| | Block | Slow event-related | Rapid event-related |
+| <span class="visually-hidden">Property</span> | Block | Slow event-related | Rapid event-related |
 |---|---|---|---|
 | **Detection power** | highest | lowest | intermediate |
 | **Estimating the response shape** | poor (not possible with strictly periodic blocks) | possible, few trials | best |
@@ -37,7 +37,7 @@ The three designs below last 8 minutes and use the same 1-s trials. The simulate
 each trial with an HRF that you choose; each design is analysed in two ways: a GLM with the canonical
 HRF (detection) and an FIR model that makes no assumption about the response shape (estimation).
 
-<Demo title="Three designs, same voxel" todo="Set True hemodynamic response to Peaks 2 s later, then Wider, and compare each design's power and recovered response shape with Canonical. Then raise Noise SD and see which design loses power first." insight="A block design detects reliably even when the real response differs from the assumed HRF, while event-related designs lose power when that assumption is wrong, although a flexible FIR model can still recover the true shape." caption="Each panel shows the response shape recovered by an FIR model (mean ± SD over 300 simulated runs) against the true response to one trial, and the detection power of a canonical-HRF GLM. Make the true HRF peak later or wider: detection drops most for the event-related designs, which depend on the response shape, while the FIR estimates follow the truth. Increase the noise to see power fall in every design; the slow design, which fits the fewest trials into the same 8 minutes, would need a much longer scan to keep up.">
+<Demo title="Three designs, same voxel" todo="Set True hemodynamic response to Peaks 2 s later, then Wider, and compare each design's power and recovered response shape with Canonical. Then raise Noise SD and see which design loses power first." insight="A block design detects reliably even when the real response differs from the assumed HRF, while event-related designs lose power when that assumption is wrong, although a flexible FIR model can still recover the true shape." caption="Each panel shows the response shape recovered by an FIR model (mean ± SD over 300 simulated runs) against the true response to one trial, and the detection power of a canonical-HRF GLM. Make the true HRF peak later or wider: detection drops most for the event-related designs, which depend on the response shape, while the FIR estimates follow the truth. Increase the noise: the t values fall in every design and power falls in the event-related ones; the slow design, which fits the fewest trials into the same 8 minutes, would need a much longer scan to keep up.">
   <DesignArenaDemo client:visible />
 </Demo>
 

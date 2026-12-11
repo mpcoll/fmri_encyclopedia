@@ -118,8 +118,8 @@ export function f2(x: number, d = 2): string {
 }
 
 /**
- * Label of a compact vertex: hemisphere, Yeo network and mid-thickness coordinates. (Uses the Yeo labels rather than
- * vertexRegion: the Desikan labels in mesh.json are not aligned with the fsaverage4 vertex order.)
+ * Label of a compact vertex: hemisphere, Yeo network and mid-thickness coordinates. (The Desikan region is available
+ * from vertexRegion.)
  */
 export function vertexLabel(s: SurfData, v: number): string {
   const net = vertexNetwork(s, v);
