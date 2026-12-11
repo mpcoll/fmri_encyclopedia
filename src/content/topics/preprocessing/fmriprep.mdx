@@ -96,7 +96,7 @@ benchmarked pipelines <Cite id="wang2024" />.
   title="From the confounds file to code"
   todo="Change the confound groups and watch the regressor count, the warnings and the generated code; untick the High-pass box with aCompCor selected, then raise Volumes or TR. The Reset button returns to the default."
   insight="A denoising strategy is an exact list of confound columns, some of which depend on each other, and each costs a degree of freedom; reporting the code that selects them is the clearest way to make it reproducible."
-  caption="Pick confound groups as Nilearn names them. The default is the 'simple' preset: 24 motion parameters, the mean white-matter and CSF signals and the cosine terms, 35 regressors for 300 volumes at TR 2 s. Turn on scrubbing and set white matter and CSF to 'full' to reach the 'scrubbing' preset; add the global signal to any preset with one argument. Choose aCompCor without the high-pass filter to see why the cosine terms are required. Double the run's duration, by doubling the volumes or the TR, and the number of cosine terms roughly doubles, because a 128-s filter needs more terms for a longer run."
+  caption="Pick confound groups as Nilearn names them. The default is the 'simple' preset: 24 motion parameters, the mean white-matter and CSF signals and the cosine terms, 34 regressors for 300 volumes at TR 2 s. Turn on scrubbing and set white matter and CSF to 'full' to reach the 'scrubbing' preset; add the global signal to any preset with one argument. Choose aCompCor without the high-pass filter to see why the cosine terms are required. Double the run's duration, by doubling the volumes or the TR, and the number of cosine terms roughly doubles, because a 128-s filter needs more terms for a longer run."
 >
   <FmriprepConfoundsDemo client:visible />
 </Demo>
@@ -215,6 +215,8 @@ print(f"mean FD {fd.mean():.2f} mm, volumes with FD > 0.5 mm: {(fd > 0.5).sum()}
 ```
 
 </CodeToggle>
+
+<Quiz />
 
 ## Key references
 

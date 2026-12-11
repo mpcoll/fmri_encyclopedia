@@ -82,7 +82,7 @@ correction, partly because artifact is itself reliable <Cite id="noble2019" />. 
 networks precisely takes far longer: tens of minutes to hours <Cite id="laumann2015" />. See
 [reliability](../../statistics/reliability/).
 
-<Demo title="How stable is connectivity after a few minutes?" todo="Follow the individual and group curves as more minutes of data are used, then switch Confound model to Drift terms only and Participants to Adults." insight="Plan scan length for the level of inference: a few minutes per person give a stable group matrix, but studies of individual differences need much longer scans than the 2.8 minutes shown here." caption="For each of 155 real participants, connectivity between 40 regions is computed from the first minutes of their run and correlated with their connectivity from the last 2.7 minutes. With 24 motion terms and the white-matter and CSF signals regressed out, the individual similarity rises from 0.34 with 20 seconds of data to 0.65 with 2.8 minutes and is still rising; the group-mean matrix is already similar after 20 seconds (0.91) and reaches 0.97. With drift terms only, the individual similarity is lower (0.27 to 0.55). Group averages need little data per person; individual connectomes need much more. With only the 33 adults, the group matrix is less stable (0.84 to 0.94): group averages also need participants. The two halves come from one session of film watching, so this measures within-session stability, and stable artifacts inflate it.">
+<Demo title="How stable is connectivity after a few minutes?" todo="Follow the individual and group curves as more minutes of data are used, then switch Confound model to Drift terms only and Participants to Adults." insight="Plan scan length for the level of inference: a few minutes per person give a stable group matrix, but studies of individual differences need much longer scans than the 2.8 minutes shown here." caption="For each of 155 real participants, connectivity between 40 regions is computed from the first minutes of their run and correlated with their connectivity from the last 2.7 minutes. With 24 motion terms and the white-matter and CSF signals regressed out, the individual similarity rises from 0.34 with 20 seconds of data to 0.65 with 2.8 minutes and is still rising; the group-mean matrix is already similar after 20 seconds (0.91) and reaches 0.97. With drift terms only, the individual similarity is lower (0.26 to 0.55). Group averages need little data per person; individual connectomes need much more. With only the 33 adults, the group matrix is less stable (0.83 to 0.94): group averages also need participants. The two halves come from one session of film watching, so this measures within-session stability, and stable artifacts inflate it.">
   <RestScanLengthDemo client:visible />
 </Demo>
 
@@ -235,6 +235,8 @@ for m in [15, 30, 60, len(ts) - 60]:
 ```
 
 </CodeToggle>
+
+<Quiz />
 
 ## Key references
 

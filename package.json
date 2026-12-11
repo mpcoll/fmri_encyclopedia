@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && pagefind --site dist --exclude-selectors \".katex-mathml, .demo-body\"",
+    "build": "astro build && pagefind --site dist --exclude-selectors \".katex-mathml, .demo-body, .quiz\"",
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run --passWithNoTests"

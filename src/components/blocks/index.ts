@@ -12,5 +12,6 @@ import Cite from './Cite.astro';
 import References from './References.astro';
 import ClassicResult from './ClassicResult.astro';
 import CodeToggle from './CodeToggle.astro';
+import Quiz from './Quiz.astro';
 
-export const mdxComponents = { TLDR, Choosing, Decisions, Pitfalls, Reporting, TheMath, Term, Demo, Notebook, Cite, References, ClassicResult, CodeToggle };
+export const mdxComponents = { TLDR, Choosing, Decisions, Pitfalls, Reporting, TheMath, Term, Demo, Notebook, Cite, References, ClassicResult, CodeToggle, Quiz };

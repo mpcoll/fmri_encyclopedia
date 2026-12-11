@@ -137,7 +137,7 @@ cross-validation and leave-one-participant-out selection <Cite id="esterman2010"
 - **Circular selection** (the same data and contrast for selection and test), including selecting by a
   correlation with behaviour and reporting that correlation (see [circularity](../../statistics/circularity/)).
 - **Non-orthogonal "independent" contrasts**, such as selecting with A > baseline and testing A > B,
-  which are correlated when B is weaker than A.
+  whose estimates share the A estimate, so their noise is correlated whatever the true effect of B.
 - **Peak-voxel effect sizes** from a whole-brain map, which are inflated by selection.
 - **Unreported ROI flexibility**: trying several ROI definitions and reporting the one that works.
 - **Dividing β by the baseline and calling it percent signal change**, which depends on the regressor's
@@ -196,6 +196,8 @@ print("LOSO ROI effect:", np.mean(loso).round(3))
 ```
 
 </CodeToggle>
+
+<Quiz />
 
 ## Key references
 

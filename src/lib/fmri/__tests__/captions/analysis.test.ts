@@ -90,7 +90,11 @@ describe('analysis/autocorrelation', () => {
     if (d === 'events') {
       const { rand } = rng(3);
       const on = eventOnsets({ duration: N * TR - 12, meanSoa: 6, minSoa: 3, jitter: 'uniform', start: 4, rand });
-      return regressor(on.map((onset) => ({ onset, duration: 1 })), TR, N);
+      return regressor(
+        on.map((onset) => ({ onset, duration: 1 })),
+        TR,
+        N,
+      );
     }
     const period = d === 'b20' ? 20 : d === 'b40' ? 40 : 80;
     const ev = [];
@@ -133,11 +137,18 @@ describe('analysis/autocorrelation', () => {
 describe('analysis/compare-classifiers', () => {
   // ClassifierArenaDemo: 10 participants (seeds 200 + i) and 10 null participants (seeds 400 + i), 8 runs × 8 trials,
   // trial autocorrelation 0.5, 5 informative voxels for 'sparse' (strength × 3); defaults: distributed, 0.3, 100 voxels.
-  const arena = (o: { signal?: Exclude<SignalKind, 'none'>; noiseCorr?: number; scheme?: 'run' | 'kfold'; order?: 'random' | 'blocked' }) => {
+  const arena = (o: {
+    signal?: Exclude<SignalKind, 'none'>;
+    noiseCorr?: number;
+    scheme?: 'run' | 'kfold';
+    order?: 'random' | 'blocked';
+  }) => {
     const { signal = 'distributed', noiseCorr = 0, scheme = 'run', order = 'random' } = o;
     const strength = 0.3;
     const common = { nRuns: 8, trialsPerRun: 8, nVox: 100, noiseCorr, order, trialAutocorr: 0.5, nInformative: 5 };
-    const sets = Array.from({ length: 10 }, (_, i) => simulatePatterns({ ...common, signal, strength: signal === 'sparse' ? 3 * strength : strength, seed: 200 + i }));
+    const sets = Array.from({ length: 10 }, (_, i) =>
+      simulatePatterns({ ...common, signal, strength: signal === 'sparse' ? 3 * strength : strength, seed: 200 + i }),
+    );
     const nulls = Array.from({ length: 10 }, (_, i) => simulatePatterns({ ...common, signal: 'none', seed: 400 + i }));
     const thr = binomialThreshold(64);
     const out = {} as Record<ClassifierName, { mean: number; sd: number; nullMean: number; nullSig: number }>;
@@ -146,40 +157,49 @@ describe('analysis/compare-classifiers', () => {
       const nul = nulls.map((d) => crossValidate(d, c.id, scheme));
       const m = a.reduce((p, v) => p + v, 0) / a.length;
       const sd = Math.sqrt(a.reduce((p, v) => p + (v - m) ** 2, 0) / (a.length - 1));
-      out[c.id] = { mean: m, sd, nullMean: nul.reduce((p, x) => p + x.accuracy, 0) / 10, nullSig: nul.filter((x) => x.correct >= thr).length / 10 };
+      out[c.id] = {
+        mean: m,
+        sd,
+        nullMean: nul.reduce((p, x) => p + x.accuracy, 0) / 10,
+        nullSig: nul.filter((x) => x.correct >= thr).length / 10,
+      };
     }
     return out;
   };
   const page = 'analysis/compare-classifiers';
   const title = 'Six classifiers, the same participants';
 
-  it(title, () => {
-    const def = arena({});
-    const nc = arena({ noiseCorr: 0.5 });
-    const sp = arena({ signal: 'sparse' });
-    const mean = arena({ signal: 'mean' });
-    const kb = arena({ scheme: 'kfold', order: 'blocked' });
-    const kr = arena({ scheme: 'kfold' });
-    const linear: ClassifierName[] = ['correlation', 'lda', 'svm', 'rbf'];
-    const all = CLASSIFIERS.map((c) => c.id);
-    const notCorr = all.filter((c) => c !== 'correlation');
-    for (const c of linear) expect([4, 5]).toContain(Math.round(100 * def[c].sd));
-    for (const c of all) expect(def[c].nullSig).toBeLessThanOrEqual(0.2);
-    expect(Math.min(...all.map((c) => kb[c].nullSig))).toBeGreaterThanOrEqual(0.9);
-    expect(Math.max(sp.correlation.mean, sp.lda.mean)).toBe(Math.max(...all.map((c) => sp[c].mean)));
-    expectInCaption(
-      page,
-      title,
-      `decode at ${range(linear.map((c) => def[c].mean))}, naive Bayes and k-nearest neighbours at ${pct(def.gnb.mean)}`,
-      `rise to ${range(['correlation', 'lda', 'svm'].map((c) => nc[c as ClassifierName].mean))}`,
-      `naive Bayes falls to ${pct(nc.gnb.mean)}`,
-      `lead (${range([sp.correlation.mean, sp.lda.mean])})`,
-      `at chance (${pct(mean.correlation.mean)}) while the others decode at ${range(notCorr.map((c) => mean[c].mean))}`,
-      `pure noise at ${range(all.map((c) => kb[c].nullMean))}`,
-      `below chance (${range(all.map((c) => kr[c].nullMean))})`,
-    );
-    expect(p100(def.knn.mean)).toBe(p100(def.gnb.mean));
-  }, 60_000);
+  it(
+    title,
+    () => {
+      const def = arena({});
+      const nc = arena({ noiseCorr: 0.5 });
+      const sp = arena({ signal: 'sparse' });
+      const mean = arena({ signal: 'mean' });
+      const kb = arena({ scheme: 'kfold', order: 'blocked' });
+      const kr = arena({ scheme: 'kfold' });
+      const linear: ClassifierName[] = ['correlation', 'lda', 'svm', 'rbf'];
+      const all = CLASSIFIERS.map((c) => c.id);
+      const notCorr = all.filter((c) => c !== 'correlation');
+      for (const c of linear) expect([4, 5]).toContain(Math.round(100 * def[c].sd));
+      for (const c of all) expect(def[c].nullSig).toBeLessThanOrEqual(0.2);
+      expect(Math.min(...all.map((c) => kb[c].nullSig))).toBeGreaterThanOrEqual(0.9);
+      expect(Math.max(sp.correlation.mean, sp.lda.mean)).toBe(Math.max(...all.map((c) => sp[c].mean)));
+      expectInCaption(
+        page,
+        title,
+        `decode at ${range(linear.map((c) => def[c].mean))}, naive Bayes and k-nearest neighbours at ${pct(def.gnb.mean)}`,
+        `rise to ${range(['correlation', 'lda', 'svm'].map((c) => nc[c as ClassifierName].mean))}`,
+        `naive Bayes falls to ${pct(nc.gnb.mean)}`,
+        `lead (${range([sp.correlation.mean, sp.lda.mean])})`,
+        `at chance (${pct(mean.correlation.mean)}) while the others decode at ${range(notCorr.map((c) => mean[c].mean))}`,
+        `pure noise at ${range(all.map((c) => kb[c].nullMean))}`,
+        `below chance (${range(all.map((c) => kr[c].nullMean))})`,
+      );
+      expect(p100(def.knn.mean)).toBe(p100(def.gnb.mean));
+    },
+    60_000,
+  );
 });
 
 describe('analysis/compare-hrf', () => {
@@ -261,12 +281,21 @@ describe('analysis/contrasts', () => {
     const { rand } = rng(31);
     const on = eventOnsets({ duration: N * TR - 20, meanSoa: 7, minSoa: 4, jitter: 'uniform', start: 6, rand });
     const cond = assignConditions(on.length, 3, rand);
-    const reg = [0, 1, 2].map((c) => regressor(on.filter((_, i) => cond[i] === c).map((onset) => ({ onset, duration: 2 })), TR, N));
+    const reg = [0, 1, 2].map((c) =>
+      regressor(
+        on.filter((_, i) => cond[i] === c).map((onset) => ({ onset, duration: 2 })),
+        TR,
+        N,
+      ),
+    );
     const e = arPlusWhite(N, 0.5, 0.8, 0.6, rng(83).randn);
     const X = [...reg, ...cosineDrift(N, TR, 1 / 128), constant(N)];
     const pad = (c: number[]) => [...c, ...Array(X.length - c.length).fill(0)];
     const analyse = (b: number[]) => {
-      const fit = ols(X, Float64Array.from({ length: N }, (_, i) => 100 + b[0] * reg[0][i] + b[1] * reg[1][i] + b[2] * reg[2][i] + 0.5 * e[i]));
+      const fit = ols(
+        X,
+        Float64Array.from({ length: N }, (_, i) => 100 + b[0] * reg[0][i] + b[1] * reg[1][i] + b[2] * reg[2][i] + 0.5 * e[i]),
+      );
       const t = (c: number[]) => {
         const r = contrast(fit, pad(c));
         return { t: r.t, p: 1 - tCdf(r.t, fit.df) };
@@ -274,8 +303,21 @@ describe('analysis/contrasts', () => {
       return {
         base: t([1, 0, 0]),
         diffs: [t([1, -1, 0]), t([1, -0.5, -0.5]), t([1, 0, -1])],
-        fAny: fContrast(fit, [[1, -1, 0], [0, 1, -1]].map(pad)),
-        fAll: fContrast(fit, [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(pad)),
+        fAny: fContrast(
+          fit,
+          [
+            [1, -1, 0],
+            [0, 1, -1],
+          ].map(pad),
+        ),
+        fAll: fContrast(
+          fit,
+          [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+          ].map(pad),
+        ),
       };
     };
     const def = analyse([1, 0.5, 0.4]);
@@ -291,7 +333,12 @@ describe('analysis/contrasts', () => {
     expect(equal.fAny.p).toBeGreaterThan(0.05);
     expect(equal.base.p).toBeLessThan(0.05);
     expect(equal.fAll.p).toBeLessThan(0.05);
-    expectInCaption('analysis/contrasts', 'One voxel, six contrasts', `largest t (about ${Math.round(def.base.t)})`, `significant (t about 4)`);
+    expectInCaption(
+      'analysis/contrasts',
+      'One voxel, six contrasts',
+      `largest t (about ${Math.round(def.base.t)})`,
+      `significant (t about 4)`,
+    );
   });
 
   it('Conjunction: which null?', () => {
@@ -366,7 +413,16 @@ describe('analysis/cross-validation', () => {
   const thr = binomialThreshold(80) / 80;
   const run = (effect: number, order: 'random' | 'blocked') => {
     const sets = Array.from({ length: 30 }, (_, i) =>
-      simulatePatterns({ nRuns: 8, trialsPerRun: 10, nVox: 200, signal: effect ? 'distributed' : 'none', strength: effect, order, trialAutocorr: 0.5, seed: 100 + i }),
+      simulatePatterns({
+        nRuns: 8,
+        trialsPerRun: 10,
+        nVox: 200,
+        signal: effect ? 'distributed' : 'none',
+        strength: effect,
+        order,
+        trialAutocorr: 0.5,
+        seed: 100 + i,
+      }),
     );
     return (s: Scheme) => {
       const acc = sets.map((d) => accuracyFor(d, s));
@@ -376,33 +432,37 @@ describe('analysis/cross-validation', () => {
   const page = 'analysis/cross-validation';
   const title = 'Six ways to estimate accuracy';
 
-  it(title, () => {
-    const nullR = run(0, 'random');
-    const nullB = run(0, 'blocked');
-    const eff = run(0.15, 'random');
-    const loro = nullR('loro');
-    const selAll = nullR('selAll');
-    const nested = nullR('nested');
-    expect(selAll.sig).toBe(1);
-    expect(loro.sig).toBeLessThan(0.1);
-    expect(Math.abs(nullR('selTrain').mean - 0.5)).toBeLessThan(0.03);
-    expect(Math.abs(nested.mean - 0.5)).toBeLessThan(0.03);
-    expect(Math.abs(nullB('loro').mean - 0.5)).toBeLessThan(0.03);
-    const effLoro = eff('loro');
-    expect(effLoro.sig).toBe(1);
-    expect(eff('selTrain').mean).toBeLessThan(effLoro.mean);
-    expectInCaption(
-      page,
-      title,
-      `(mean ${pct(loro.mean)}, a few percent`,
-      `range from about ${p100(Math.min(...loro.acc))} to ${pct(Math.max(...loro.acc))}`,
-      `all the data first gives ${pct(selAll.mean)}`,
-      `raises the mean to ${pct(nullR('tuneTest').mean)} and the false-positive rate to about ${pct(nullR('tuneTest').sig)}`,
-      `below chance (${pct(nullR('kfold').mean)})`,
-      `reaches ${pct(nullB('kfold').mean)} on pure noise`,
-      `let about ${pct(nullB('loro').sig)} of null data sets pass`,
-    );
-  }, 60_000);
+  it(
+    title,
+    () => {
+      const nullR = run(0, 'random');
+      const nullB = run(0, 'blocked');
+      const eff = run(0.15, 'random');
+      const loro = nullR('loro');
+      const selAll = nullR('selAll');
+      const nested = nullR('nested');
+      expect(selAll.sig).toBe(1);
+      expect(loro.sig).toBeLessThan(0.1);
+      expect(Math.abs(nullR('selTrain').mean - 0.5)).toBeLessThan(0.03);
+      expect(Math.abs(nested.mean - 0.5)).toBeLessThan(0.03);
+      expect(Math.abs(nullB('loro').mean - 0.5)).toBeLessThan(0.03);
+      const effLoro = eff('loro');
+      expect(effLoro.sig).toBe(1);
+      expect(eff('selTrain').mean).toBeLessThan(effLoro.mean);
+      expectInCaption(
+        page,
+        title,
+        `(mean ${pct(loro.mean)}, a few percent`,
+        `range from about ${p100(Math.min(...loro.acc))} to ${pct(Math.max(...loro.acc))}`,
+        `all the data first gives ${pct(selAll.mean)}`,
+        `raises the mean to ${pct(nullR('tuneTest').mean)} and the false-positive rate to about ${pct(nullR('tuneTest').sig)}`,
+        `below chance (${pct(nullR('kfold').mean)})`,
+        `reaches ${pct(nullB('kfold').mean)} on pure noise`,
+        `let about ${pct(nullB('loro').sig)} of null data sets pass`,
+      );
+    },
+    60_000,
+  );
 });
 
 describe('analysis/decoding', () => {
@@ -441,19 +501,42 @@ describe('analysis/decoding', () => {
       }
     const data: PatternData = { X, y, run };
     const only = (j: number): PatternData => ({ ...data, X: X.map((x) => [x[j]]) });
-    const acc = [crossValidate(only(0), 'lda', 'run').accuracy, crossValidate(only(1), 'lda', 'run').accuracy, crossValidate(data, 'lda', 'run').accuracy];
+    const acc = [
+      crossValidate(only(0), 'lda', 'run').accuracy,
+      crossValidate(only(1), 'lda', 'run').accuracy,
+      crossValidate(data, 'lda', 'run').accuracy,
+    ];
     const maha = Math.sqrt((delta[0] ** 2 + delta[1] ** 2 - 2 * rho * delta[0] * delta[1]) / (1 - rho * rho));
     const expected = [asNormCdf(Math.abs(delta[0]) / 2), asNormCdf(Math.abs(delta[1]) / 2), asNormCdf(maha / 2)];
     const roi = X.map((x) => (x[0] + x[1]) / 2);
-    return { acc, expected, tRoi: tTest(roi.filter((_, i) => !y[i]), roi.filter((_, i) => y[i])) };
+    return {
+      acc,
+      expected,
+      tRoi: tTest(
+        roi.filter((_, i) => !y[i]),
+        roi.filter((_, i) => y[i]),
+      ),
+    };
   };
   const VCOUNTS = [1, 2, 5, 10, 20, 50, 100, 200];
   const many = (nPer: number) => {
-    const sets = [1, 2, 3].map((seed) => simulatePatterns({ nRuns: 8, trialsPerRun: nPer, nVox: 200, signal: 'distributed', strength: 0.25, seed }));
-    const curve = VCOUNTS.map((V) => sets.reduce((a, ds) => a + crossValidate({ ...ds, X: ds.X.map((x) => x.slice(0, V)) }, 'lda', 'run').accuracy, 0) / sets.length);
+    const sets = [1, 2, 3].map((seed) =>
+      simulatePatterns({ nRuns: 8, trialsPerRun: nPer, nVox: 200, signal: 'distributed', strength: 0.25, seed }),
+    );
+    const curve = VCOUNTS.map(
+      (V) =>
+        sets.reduce((a, ds) => a + crossValidate({ ...ds, X: ds.X.map((x) => x.slice(0, V)) }, 'lda', 'run').accuracy, 0) / sets.length,
+    );
     const ds = sets[0];
     const roi = ds.X.map((x) => x.reduce((p, v) => p + v, 0) / x.length);
-    return { curve, thr: binomialThreshold(8 * nPer) / (8 * nPer), tRoi: tTest(roi.filter((_, i) => !ds.y[i]), roi.filter((_, i) => ds.y[i])) };
+    return {
+      curve,
+      thr: binomialThreshold(8 * nPer) / (8 * nPer),
+      tRoi: tTest(
+        roi.filter((_, i) => !ds.y[i]),
+        roi.filter((_, i) => ds.y[i]),
+      ),
+    };
   };
   const page = 'analysis/decoding';
   const title = 'Information in patterns';
@@ -504,8 +587,16 @@ describe('analysis/design-matrix', () => {
   };
   const run = (cti: number, fix: 'none' | 'jitter' | 'catch' = 'none', orthTarget = false) => {
     const tri = trials(cti, fix);
-    const cueR = regressor(tri.cue.map((onset) => ({ onset, duration: 0.5 })), TR, N);
-    const tgtR = regressor(tri.target.map((onset) => ({ onset, duration: 0.5 })), TR, N);
+    const cueR = regressor(
+      tri.cue.map((onset) => ({ onset, duration: 0.5 })),
+      TR,
+      N,
+    );
+    const tgtR = regressor(
+      tri.target.map((onset) => ({ onset, duration: 0.5 })),
+      TR,
+      N,
+    );
     const nuis = [...cosineDrift(N, TR, 1 / 128), constant(N)];
     const signal = Float64Array.from(cueR, (v, i) => v + tgtR[i]);
     const X = [cueR, orthTarget ? orthogonalize(tgtR, [cueR, ...nuis]) : tgtR, ...nuis];
@@ -513,7 +604,11 @@ describe('analysis/design-matrix', () => {
     const est: { x: number; y: number }[] = [];
     for (let s = 0; s < 300; s++) {
       const e = arPlusWhite(N, 0.6, 0.12, 0.1, rng(1000 + s).randn);
-      const f = ols(X, Float64Array.from(signal, (v, i) => v + e[i]), inv);
+      const f = ols(
+        X,
+        Float64Array.from(signal, (v, i) => v + e[i]),
+        inv,
+      );
       est.push({ x: f.beta[0], y: f.beta[1] });
     }
     return {
@@ -521,7 +616,10 @@ describe('analysis/design-matrix', () => {
       vif: vif([cueR, tgtR, ...nuis], 0),
       bx: meanSd(est.map((p) => p.x)),
       by: meanSd(est.map((p) => p.y)),
-      rEst: corr(est.map((p) => p.x), est.map((p) => p.y)),
+      rEst: corr(
+        est.map((p) => p.x),
+        est.map((p) => p.y),
+      ),
     };
   };
   const page = 'analysis/design-matrix';
@@ -569,7 +667,11 @@ describe('analysis/glm-intro', () => {
     const fitWith = (drift: boolean) => {
       const X: Column[] = [faces, houses, ...(drift ? cosineDrift(N, TR, 1 / 128) : []), constant(N)];
       const f = ols(X, y);
-      const c = (j: number) => contrast(f, X.map((_, k) => (k === j ? 1 : 0)));
+      const c = (j: number) =>
+        contrast(
+          f,
+          X.map((_, k) => (k === j ? 1 : 0)),
+        );
       return { sd: Math.sqrt(f.sigma2), se: [c(0).se, c(1).se], t: [c(0).t, c(1).t] };
     };
     const a = fitWith(true);
@@ -631,7 +733,12 @@ describe('analysis/model-based', () => {
   };
   const task = learningTask();
   const reg = (onsets: number[], amps?: number[]) =>
-    kernelRegressor(onsets.map((o, i) => ({ onset: o, duration: 1, amplitude: amps ? amps[i] : 1 })), task.tr, task.nScans, canonical);
+    kernelRegressor(
+      onsets.map((o, i) => ({ onset: o, duration: 1, amplitude: amps ? amps[i] : 1 })),
+      task.tr,
+      task.nScans,
+      canonical,
+    );
   const cue = reg(task.cue);
   const out = reg(task.outcome);
   const one = new Float64Array(task.nScans).fill(1);
@@ -665,7 +772,12 @@ describe('analysis/model-based', () => {
     expect(Math.abs(rew.decomp.v)).toBeLessThan(1);
     // Learning rates 0.1 (index 2) to 0.8 (index 30).
     const span = pe.tCurve.slice(2, 31);
-    expectInCaption(page, title, `(about ${num(Math.min(...span), 1)} to ${num(Math.max(...span), 1)})`, `correlate at about ${num(pe.corr, 1)}`);
+    expectInCaption(
+      page,
+      title,
+      `(about ${num(Math.min(...span), 1)} to ${num(Math.max(...span), 1)})`,
+      `correlate at about ${num(pe.corr, 1)}`,
+    );
   });
 });
 
@@ -691,7 +803,12 @@ describe('analysis/parametric-modulation', () => {
   const nuis = [...cosineDrift(N, TR, 1 / 128), constant(N)];
   const md = diff.reduce((a, b) => a + b, 0) / N_TRIALS;
   const mr = rt.reduce((a, b) => a + b, 0) / N_TRIALS;
-  const mk = (amp: (k: number) => number) => regressor(onsets.map((onset, k) => ({ onset, duration: 1, amplitude: amp(k) })), TR, N);
+  const mk = (amp: (k: number) => number) =>
+    regressor(
+      onsets.map((onset, k) => ({ onset, duration: 1, amplitude: amp(k) })),
+      TR,
+      N,
+    );
   const regs = { main: mk(() => 1), diffRaw: mk((k) => diff[k]), diffC: mk((k) => diff[k] - md), rtC: mk((k) => rt[k] - mr) };
   type Model = 'uncentered' | 'centered' | 'both' | 'serial';
   const fit = (model: Model, sDiff = 0, sRt = 2) => {
@@ -710,10 +827,18 @@ describe('analysis/parametric-modulation', () => {
     const seSum = X.map(() => 0);
     for (let s = 0; s < 200; s++) {
       const e = arPlusWhite(N, 0.5, 0.25, 0.2, rng(500 + s).randn);
-      const f = ols(full, Float64Array.from(signal, (v, i) => 100 + v + e[i]), inv);
+      const f = ols(
+        full,
+        Float64Array.from(signal, (v, i) => 100 + v + e[i]),
+        inv,
+      );
       X.forEach((_, j) => {
         est[j].push(f.beta[j]);
-        seSum[j] += contrast(f, full.map((__, k) => (k === j ? 1 : 0))).se / 200;
+        seSum[j] +=
+          contrast(
+            f,
+            full.map((__, k) => (k === j ? 1 : 0)),
+          ).se / 200;
       });
     }
     return est.map((v, j) => ({ b: meanSd(v).mean, t: meanSd(v).mean / seSum[j] }));
@@ -782,7 +907,10 @@ describe('analysis/roi-analysis', () => {
       for (let t = 10; t < N * TR - 30; t += s) events.push({ onset: t, duration: dur });
       const x = regressor(events, TR, N);
       const iso = Math.max(...regressor([{ onset: 10, duration: dur }], TR, 40));
-      const fit = ols([x, constant(N)], Float64Array.from(x, (v) => 800 * (1 + v / 100)));
+      const fit = ols(
+        [x, constant(N)],
+        Float64Array.from(x, (v) => 800 * (1 + v / 100)),
+      );
       const [beta, base] = fit.beta;
       return { naive: (100 * beta) / base, byMax: (100 * beta * Math.max(...x)) / base, byIso: (100 * beta * iso) / base, trueIso: iso };
     };
@@ -841,26 +969,33 @@ describe('analysis/searchlight', () => {
   const page = 'analysis/searchlight';
   const title = 'One map, four kinds of information';
 
-  it(title, () => {
-    const r = [1, 2, 3].map((radius) => run(radius));
-    r.forEach((x, i) => expect(x.counts.single).toBe(discOffsets(i + 1).length));
-    expect(r[1].counts.fine).toBeGreaterThan(16);
-    expect(r[2].counts.fine).toBeGreaterThan(16);
-    expect(r[1].counts.uniform).toBeGreaterThan(0);
-    const many = run(2, 10);
-    expect(many.counts.none).toBeGreaterThan(0);
-    for (const radius of [1, 2, 3]) {
-      const ratio = nullRate(radius, 10) / 0.001;
-      expect(ratio).toBeGreaterThanOrEqual(2);
-      expect(ratio).toBeLessThanOrEqual(4);
-    }
-    expectInCaption(
-      page,
-      title,
-      `(${[1, 2, 3].map((k) => discOffsets(k).length).join(', ').replace(/, (\d+)$/, ' or $1')} for radii 1–3)`,
-      `(${r[0].broadHit} of 100 voxels at radius 1, ${r[2].broadHit} at radius 3)`,
-    );
-  }, 60_000);
+  it(
+    title,
+    () => {
+      const r = [1, 2, 3].map((radius) => run(radius));
+      r.forEach((x, i) => expect(x.counts.single).toBe(discOffsets(i + 1).length));
+      expect(r[1].counts.fine).toBeGreaterThan(16);
+      expect(r[2].counts.fine).toBeGreaterThan(16);
+      expect(r[1].counts.uniform).toBeGreaterThan(0);
+      const many = run(2, 10);
+      expect(many.counts.none).toBeGreaterThan(0);
+      for (const radius of [1, 2, 3]) {
+        const ratio = nullRate(radius, 10) / 0.001;
+        expect(ratio).toBeGreaterThanOrEqual(2);
+        expect(ratio).toBeLessThanOrEqual(4);
+      }
+      expectInCaption(
+        page,
+        title,
+        `(${[1, 2, 3]
+          .map((k) => discOffsets(k).length)
+          .join(', ')
+          .replace(/, (\d+)$/, ' or $1')} for radii 1–3)`,
+        `(${r[0].broadHit} of 100 voxels at radius 1, ${r[2].broadHit} at radius 3)`,
+      );
+    },
+    60_000,
+  );
 });
 
 describe('analysis/single-trial', () => {

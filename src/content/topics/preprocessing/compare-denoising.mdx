@@ -68,7 +68,7 @@ match to true networks).
   title="Six strategies, 155 real runs"
   todo="Switch Participants between All, Adults and Children and read QC-FC and the number of participants kept on each card; then, with All selected, tick the box to exclude participants with high mean FD."
   insight="A strategy that works well in low-motion adults can fail in children, so a published ranking of denoising strategies may not hold for your sample; check QC-FC in your own data."
-  caption="The six strategies applied to 155 real runs. With everyone included, the five regression strategies leave 32 to 35 % of connections related to motion; only censoring brings QC-FC down, to 1 %, by analysing 89 of 155 participants. Switch to the adults: aCompCor (8 %), GSR (9 %), censoring (8 %) and ICA-AROMA (6 %, with almost no distance dependence) all work. Switch to the children: only censoring helps (2 %), and it keeps 58 of 122. With everyone included again, exclude participants with mean FD above 0.25 mm (77 of 155): every strategy improves (3 to 11 %). Part of that is the narrower range of motion, which also leaves less power to detect residual artifact."
+  caption="The six strategies applied to 155 real runs. With everyone included, the five regression strategies leave 32 to 35 % of connections related to motion; only censoring brings QC-FC down, to 1 %, by analysing 89 of 155 participants. Switch to the adults: aCompCor (8 %), GSR (9 %), censoring (8 %) and ICA-AROMA (6 %, with almost no distance dependence) all work. Switch to the children: only censoring helps (2 %), and it keeps 58 of 122. With everyone included again, exclude participants with mean FD above 0.25 mm (77 of 155): every regression strategy improves (4 to 11 %), and censoring stays low (3 %). Part of that is the narrower range of motion, which also leaves less power to detect residual artifact."
 >
   <RealArenaDemo client:visible />
 </Demo>
@@ -193,6 +193,8 @@ some strategies behaved differently across datasets or fMRIPrep versions <Cite i
     }}
   />
 </Demo>
+
+<Quiz />
 
 ## Key references
 

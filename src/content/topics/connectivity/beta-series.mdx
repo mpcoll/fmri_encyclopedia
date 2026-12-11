@@ -45,7 +45,7 @@ better depends on how large true trial-to-trial variability is relative to noise
 <Cite id="abdulrahman2016" />. Correlated errors of neighbouring trials are shared by every region, so
 they inflate beta-series correlations in both conditions.
 
-<Demo title="Correlating single-trial estimates" todo="Under Design, compare Slow events and Fast events, switching the Single-trial estimator between LSS and LSA and reading the detection rate; then set Extra coupling in A to 0 to see the false-alarm rate." insight="Power to detect a coupling change grows with the number of trials, and with closely spaced trials LSS gives far more power than LSA, even though both recover each trial's amplitude about equally well." caption="In the slow design (59 trials) the seed's LSS betas track its true trial amplitudes (r = 0.69), and for this participant the seed–target correlation across trials is 0.58 in A and 0.47 in B; the difference is detected in 23 % of 40 simulated participants (LSA: 25 %). Switch to fast events (145 trials): LSS detects 53 %, LSA only 15 %, although both recover the seed's amplitudes about equally well (r ≈ 0.64). With the 19 blocks as 'trials', 20 %. Back in the slow design, raise the extra coupling to 1.5: 55 %. Set it to 0: false alarms are 5 % in the slow design, 10 % with LSS and 3 % with LSA in the fast design.">
+<Demo title="Correlating single-trial estimates" todo="Under Design, compare Slow events and Fast events, switching the Single-trial estimator between LSS and LSA and reading the detection rate; then set Extra coupling in A to 0 to see the false-alarm rate." insight="Power to detect a coupling change grows with the number of trials, and with closely spaced trials LSS gives far more power than LSA, even though both recover each trial's amplitude about equally well." caption="In the slow design (59 trials) the seed's LSS betas track its true trial amplitudes (r = 0.69), and for this participant the seed–target correlation across trials is 0.58 in A and 0.47 in B; the difference is detected in 23 % of 40 simulated participants (LSA: 25 %). Switch to fast events (145 trials): LSS detects 53 %, LSA only 15 %, although both recover the seed's amplitudes about equally well (r ≈ 0.63). With the 19 blocks as 'trials', 20 %. Back in the slow design, raise the extra coupling to 1.5: 55 %. Set it to 0: false alarms are 5 % in the slow design, 10 % with LSS and 3 % with LSA in the fast design.">
   <BetaSeriesDemo client:visible />
 </Demo>
 
@@ -190,6 +190,8 @@ print(f"Fisher z difference = {z_a - z_b:.2f}; within-run Z = {(z_a - z_b) / np.
 ```
 
 </CodeToggle>
+
+<Quiz />
 
 ## Key references
 

@@ -50,7 +50,7 @@ export default function FmriprepConfoundsDemo() {
   const [nVol, setNVol] = useState(300);
   const set = <K extends keyof Config>(k: K, v: Config[K]) => setC((o) => ({ ...o, [k]: v }));
 
-  const nCos = c.highPass ? Math.floor((2 * nVol * tr) / 128) : 0;
+  const nCos = c.highPass ? Math.max(0, Math.floor((2 * nVol * tr) / 128) - 1) : 0;
   const nMotion = 6 * PER[c.motion];
   const nWm = 2 * PER[c.wmCsf];
   const nGs = PER[c.gs];
@@ -194,7 +194,7 @@ export default function FmriprepConfoundsDemo() {
       )}
       <p className="demo-note">
         Column names follow fMRIPrep&apos;s confounds file and parameter names follow Nilearn&apos;s load_confounds (version 0.13 or later, whose
-        scrubbing defaults are FD 0.5 mm and standardized DVARS 1.5). The number of cosine terms is ⌊2 × duration / 128 s⌋.
+        scrubbing defaults are FD 0.5 mm and standardized DVARS 1.5). The number of cosine terms is ⌊2 × duration / 128 s⌋ − 1 (the constant term is left out).
       </p>
     </div>
   );

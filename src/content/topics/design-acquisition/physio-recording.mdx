@@ -35,8 +35,8 @@ trigger pulses on the same clock. The same rule applies to eye tracking and beha
 
 Each slice of an fMRI volume is sampled once per TR. A fluctuation faster than half the sampling rate
 (the Nyquist frequency, 0.25 Hz at TR 2 s) cannot be represented: it folds back to an apparent lower
-frequency. The heartbeat (around 1 Hz) and breathing (0.2–0.3 Hz) are at or above the Nyquist
-frequency at common TRs, so they appear at frequencies that depend on the exact heart and breathing
+frequency. The heartbeat (around 1 Hz) is above the Nyquist frequency at
+any TR longer than 0.5 s, and breathing (0.2–0.3 Hz) is at or above it at TRs of about 2 s or longer, so they appear at frequencies that depend on the exact heart and breathing
 rates, and can land in the band of the task or of resting-state fluctuations.
 
 <Demo title="Aliasing of physiological fluctuations" todo="At a TR of 2 s, change Heart rate by a few beats per minute and watch where the cardiac peak lands in the lower plot. Then drag TR below 0.4 s and see it return to its true frequency." insight="At typical TRs the heartbeat is sampled too slowly and reappears as a slow fluctuation at an unpredictable frequency, so filtering cannot remove it; recording cardiac and respiratory signals lets you model it instead." caption="Top: a cardiac and respiratory signal (grey) and what one slice samples once per TR (red). At TR 2 s, the fast pulsation turns into a slow, irregular wave. Bottom: the true frequencies (dashed) and where they appear after sampling. Change the heart rate by a few beats per minute: the aliased cardiac frequency jumps around, often into the task band. Shorten TR below about 0.4 s, possible with multiband: the cardiac signal is then sampled properly and can be filtered.">
@@ -201,6 +201,8 @@ print(regressors.shape, f"mean heart rate {60 / np.mean(np.diff(tp)):.0f} bpm")
 ```
 
 </CodeToggle>
+
+<Quiz />
 
 ## Key references
 

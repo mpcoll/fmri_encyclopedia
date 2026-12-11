@@ -153,13 +153,20 @@ import numpy as np
 from nilearn.glm.first_level import FirstLevelModel
 from nilearn.maskers import NiftiMasker
 
-# loc_imgs/loc_events: localizer runs; task_imgs/task_events: main experiment (independent runs)
+# Localizer runs and main-experiment runs are independent data
+bold = "sub-01_task-{}_run-{}_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+loc_imgs = [bold.format("localizer", r) for r in (1, 2)]
+loc_events = [f"sub-01_task-localizer_run-{r}_events.tsv" for r in (1, 2)]
+task_imgs = [bold.format("main", r) for r in (1, 2)]
+task_events = [f"sub-01_task-main_run-{r}_events.tsv" for r in (1, 2)]
+search_space_img = "sub-01_space-MNI152NLin2009cAsym_desc-fusiform_mask.nii.gz"
+
 loc_model = FirstLevelModel(t_r=2.0, hrf_model="glover", smoothing_fwhm=4)
 loc_model.fit(loc_imgs, events=loc_events)
 loc_t = loc_model.compute_contrast("faces - objects", stat_type="t", output_type="stat")
 
 # Top 100 voxels within an anatomical search space (a binary mask image)
-masker = NiftiMasker(mask_img=search_space_img).fit()
+masker = NiftiMasker(mask_img=search_space_img, standardize=None).fit()
 t_vals = masker.transform(loc_t).ravel()
 roi = np.zeros_like(t_vals)
 roi[np.argsort(t_vals)[-100:]] = 1
@@ -169,10 +176,12 @@ roi_img = masker.inverse_transform(roi)
 task_model = FirstLevelModel(t_r=2.0, hrf_model="glover", mask_img=roi_img)
 task_model.fit(task_imgs, events=task_events)
 effect = task_model.compute_contrast("X - Y", output_type="effect_size")
-print(NiftiMasker(mask_img=roi_img).fit_transform(effect).mean())
+print(NiftiMasker(mask_img=roi_img, standardize=None).fit_transform(effect).mean())
 ```
 
 </CodeToggle>
+
+<Quiz />
 
 ## Key references
 

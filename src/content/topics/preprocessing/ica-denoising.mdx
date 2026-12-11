@@ -65,7 +65,7 @@ methods differ in what they target:
   title="Classify, then remove"
   todo="With AROMA rules, compare Non-aggressive and Aggressive removal, move Task-locked head motion to 0 and then to 0.8, and finally click the button on the task component to remove it."
   insight="When head motion is correlated with the task, aggressive removal also removes task signal, and a misclassified component can remove the effect itself; check the component labels instead of trusting the classifier blindly."
-  caption="Eight components of a simulated block-design run. With the default amount of task-locked motion, AROMA's rules flag the two motion components (above the dashed line), the CSF component (CSF fraction) and the slice artifact (high frequencies), and keep the three networks and the scanner drift, which is left for the high-pass filter. Removing the noise roughly doubles the task t in the task region with non-aggressive removal; aggressive removal gains less, because the translation component's time course shares variance with the task and takes some task signal with it. Set the task-locked motion to zero and the two kinds of removal give nearly the same result. Raise it to the maximum: the motion components now carry much of the task's time course, so aggressive removal cuts the task t to about a third of the non-aggressive result. AROMA still keeps the task component here, because little of it lies at the brain's edge; a task network near the edge can be misclassified. Override the task component's label to see the cost: removing it destroys the effect."
+  caption="Eight components of a simulated block-design run. With the default amount of task-locked motion, AROMA's rules flag the two motion components (above the dashed line), the CSF component (CSF fraction) and the slice artifact (high frequencies), and keep the three networks and the scanner drift, which is left for the high-pass filter. Removing the noise raises the task t in the task region from 8.1 to 12.8 with non-aggressive removal; aggressive removal gains less, because the translation component's time course shares variance with the task and takes some task signal with it. Set the task-locked motion to zero and the two kinds of removal give nearly the same result. Raise it to the maximum: the motion components now carry much of the task's time course, so aggressive removal cuts the task t to about a third of the non-aggressive result. AROMA still keeps the task component here, because little of it lies at the brain's edge; a task network near the edge can be misclassified. Override the task component's label to see the cost: removing it destroys the effect."
 >
   <IcaDemo client:visible />
 </Demo>
@@ -219,6 +219,8 @@ for aggressive in (False, True):
 ```
 
 </CodeToggle>
+
+<Quiz />
 
 ## Key references
 

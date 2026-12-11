@@ -40,7 +40,7 @@ registration itself.
   title="Realigning a moving head"
   todo="Drag the Volume slider through the run and compare the difference images before and after realignment, then raise Size of the movements and toggle Spin-history effects."
   insight="Realignment corrects the position of the head but not the intensity changes that movement causes, so motion effects remain in realigned data and must be modelled or censored."
-  caption="Two abrupt movements and a slow drift, on a 2D slice. The difference from the first volume shows bright edges wherever the head has moved; after realignment, the edges largely vanish and the estimated parameters follow the true ones closely. FD peaks at the two movements. With spin-history effects on (the default; untick the box to compare), a banded intensity change remains after realignment for a few volumes following each movement: realignment cannot remove it, and it must be modelled or censored. Increase the movement size and watch the FD peaks cross the 0.5 mm threshold."
+  caption="Two abrupt movements and a slow drift, on a 2D slice. The difference from the first volume shows bright edges wherever the head has moved; after realignment, the edges largely vanish and the estimated parameters follow the true ones closely. FD peaks at the two movements. With spin-history effects on (the default; untick the box to compare), a banded intensity change remains after realignment for a few volumes following each movement: realignment cannot remove it, and it must be modelled or censored. At the default size the FD peaks reach about 2 mm, far above the 0.5 mm threshold; reduce the movement size to 0.3 mm and they stay below it."
 >
   <MotionCorrectionDemo client:visible />
 </Demo>
@@ -187,6 +187,8 @@ for cond in events["trial_type"].unique():
 ```
 
 </CodeToggle>
+
+<Quiz />
 
 ## Key references
 

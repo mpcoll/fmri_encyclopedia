@@ -139,8 +139,8 @@ acquire.
 <Pitfalls>
 - **Re-shimming between the field map and the BOLD runs**, or moving the participant table. The map
   then describes a different field.
-- **Wrong sign or readout time.** A wrong `PhaseEncodingDirection` (j vs j−) or `TotalReadoutTime`
-  doubles the distortion instead of removing it. Check corrected images against the T1-weighted image.
+- **Wrong sign or readout time.** A wrong `PhaseEncodingDirection` (j vs j−)
+  doubles the distortion instead of removing it; a wrong `TotalReadoutTime` over- or under-corrects in proportion to the error. Check corrected images against the T1-weighted image.
 - **Unwrapping failures.** Residual wraps produce local errors of several voxels; inspect the field map.
 - **Expecting dropout to be fixed.** Distortion correction does not restore lost signal.
 - **Assuming one map fits all.** Large head motion changes the field; check the regions near the
@@ -188,6 +188,8 @@ nib.save(nib.Nifti1Image(fmap_hz.astype(np.float32), pd_img.affine), "sub-01_fie
 ```
 
 </CodeToggle>
+
+<Quiz />
 
 ## Key references
 

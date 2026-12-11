@@ -69,7 +69,7 @@ the central difficulty of denoising.
   title="Taking a voxel apart"
   todo="Untick the components one at a time and watch the time series and the spectrum, then lower the TR from 2 to 0.5 s, and use the Map buttons to see where each source is strongest."
   insight="At typical TRs, cardiac and respiratory noise fold into the same low frequencies as task and resting-state signals, so filtering cannot separate them; they need their own models."
-  caption="One grey-matter voxel in a block-design experiment, built from six components. Turn components off to see what each contributes to the time series and the spectrum. At TR 2 s, the cardiac pulse (about 1.1 Hz) folds back to around 0.1 Hz, smeared by heart-rate variability into the band where task and resting-state signals live, and slow changes in breathing depth sit right next to the task frequency (0.025 Hz). Shorten the TR to 0.5 s: the cardiac and breathing peaks move to their true frequencies, where filtering could separate them, but the slow breathing changes stay put. Use the map buttons to see where each source is typically strongest."
+  caption="One grey-matter voxel in a block-design experiment, built from six components. Turn components off to see what each contributes to the time series and the spectrum. At TR 2 s, the cardiac pulse (about 1.1 Hz) folds back to around 0.1 Hz, smeared by heart-rate variability into the band where task and resting-state signals live, and slow changes in breathing depth sit right next to the task frequency (0.025 Hz). Shorten the TR to 0.5 s: the breathing peak moves to its true frequency and the cardiac peak, still slightly aliased, to about 0.9 Hz, both far above the task band, where filtering could separate them, but the slow breathing changes stay put. Use the map buttons to see where each source is typically strongest."
 >
   <NoiseSourcesDemo client:visible />
 </Demo>
@@ -80,7 +80,7 @@ the central difficulty of denoising.
 |---|---|---|---|
 | **Thermal** | white, independent | flat | uniform (relatively largest where signal is low) |
 | **Drift** | slow, monotonic or wandering | below ~0.01 Hz | strongest at intensity edges |
-| **Cardiac** | periodic, ~1 Hz | aliased at TR above 0.5 s | vessels, ventricles, brainstem, insula |
+| **Cardiac** | periodic, ~1 Hz | aliased unless the TR is below about 0.45 s | vessels, ventricles, brainstem, insula |
 | **Respiratory** | periodic, 0.2–0.3 Hz, plus slow depth changes | aliased; slow part 0.01–0.1 Hz | widespread; edges (field changes); grey matter (CO₂) |
 | **Motion** | abrupt jumps, lasting changes | broadband | brain edges, ventricles |
 | **Neural (spontaneous)** | slow, network-coherent | 0.01–0.1 Hz | grey matter, organized in networks |
@@ -215,6 +215,8 @@ print(f"cardiac at {f_card} Hz appears at {alias:.3f} Hz (Nyquist {1 / (2 * tr):
 ```
 
 </CodeToggle>
+
+<Quiz />
 
 ## Key references
 
