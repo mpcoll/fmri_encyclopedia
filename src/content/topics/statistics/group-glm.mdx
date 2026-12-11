@@ -114,31 +114,31 @@ participants than the fixed-effects analyses common in early neuroimaging.
 </ClassicResult>
 
 <Choosing>
-  - **Is there an effect on average?** One-sample t-test on the participants' maps. - **Do two groups differ?** Two-sample t-test (an
-  intercept and a group indicator), with covariates if justified. - **Does the effect vary with age, symptoms or performance?** Regression
-  on the centred covariate. - **Several conditions per participant** (a within-participant factor): a paired test on the difference maps, or
-  a repeated-measures model with participant terms. - **Participants differ a lot in data quality**: consider a weighted
-  [mixed-effects](../mixed-effects/) model; ordinary least squares remains valid. - **Assumptions doubtful** (skewed maps, small samples): a
-  [permutation test](../permutation/) of the same model.
+- **Is there an effect on average?** One-sample t-test on the participants' maps.
+- **Do two groups differ?** Two-sample t-test (an intercept and a group indicator), with covariates if justified.
+- **Does the effect vary with age, symptoms or performance?** Regression on the centred covariate.
+- **Several conditions per participant** (a within-participant factor): a paired test on the difference maps, or a repeated-measures model with participant terms.
+- **Participants differ a lot in data quality**: consider a weighted [mixed-effects](../mixed-effects/) model; ordinary least squares remains valid.
+- **Assumptions doubtful** (skewed maps, small samples): a [permutation test](../permutation/) of the same model.
 </Choosing>
 
 <Decisions>
-  | Decision | Recommended default | Trade-off | |---|---|---| | **First-level summary** | One contrast estimate (not a t map) per
-  participant | t maps mix effect size with each participant's noise. | | **Second-level estimator** | OLS on the summary statistics |
-  Weighted mixed effects gains a little power when data quality varies <Cite id="mumford2009" />. | | **Covariates** | Only those justified
-  in advance (age, sex, motion for connectivity) | Each costs a degree of freedom and changes what the group effect means. | | **Threshold**
-  | A corrected threshold (see [multiple comparisons](../multiple-comparisons/)) | Uncorrected maps are for display only. | | **Effect
-  size** | Report Cohen's d or partial r, ideally with confidence intervals, from independent data or the whole map | Peak effect sizes from
-  the same thresholded map are inflated. |
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **First-level summary** | One contrast estimate (not a t map) per participant | t maps mix effect size with each participant's noise. |
+| **Second-level estimator** | OLS on the summary statistics | Weighted mixed effects gains a little power when data quality varies <Cite id="mumford2009" />. |
+| **Covariates** | Only those justified in advance (age, sex, motion for connectivity) | Each costs a degree of freedom and changes what the group effect means. |
+| **Threshold** | A corrected threshold (see [multiple comparisons](../multiple-comparisons/)) | Uncorrected maps are for display only. |
+| **Effect size** | Report Cohen's d or partial r, ideally with confidence intervals, from independent data or the whole map | Peak effect sizes from the same thresholded map are inflated. |
 </Decisions>
 
 <Pitfalls>
-  - **Fixed-effects inference presented as population inference**: testing against scan-to-scan noise generalizes only to the participants
-  scanned. - **Entering first-level t maps instead of contrast estimates**, which weights participants by their noise in an uncontrolled
-  way. - **Interpreting a significant t as a large effect**, especially with large samples. - **Reporting the effect size at the peak** of
-  the map that was used to find the peak. - **Unbalanced group comparisons with unequal variances**: the pooled-variance test assumes equal
-  variances; use a model with separate variance groups or a permutation test when groups differ a lot in size and spread. - **Comparing two
-  groups by testing each separately** ("significant in patients, not in controls"): only the direct contrast tests a difference.
+- **Fixed-effects inference presented as population inference**: testing against scan-to-scan noise generalizes only to the participants scanned.
+- **Entering first-level t maps instead of contrast estimates**, which weights participants by their noise in an uncontrolled way.
+- **Interpreting a significant t as a large effect**, especially with large samples.
+- **Reporting the effect size at the peak** of the map that was used to find the peak.
+- **Unbalanced group comparisons with unequal variances**: the pooled-variance test assumes equal variances; use a model with separate variance groups or a permutation test when groups differ a lot in size and spread.
+- **Comparing two groups by testing each separately** ("significant in patients, not in controls"): only the direct contrast tests a difference.
 </Pitfalls>
 
 <Reporting>

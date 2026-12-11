@@ -128,32 +128,29 @@ Bayes factor. It gives fMRI studies a way to report that an effect is absent, no
 </ClassicResult>
 
 <Choosing>
-  - **You want to claim that a region does not respond, or that groups do not differ**: a Bayes factor for the null (in an independent
-  region, or across the map), with the prior stated. - **You want effect sizes with uncertainty**: Bayesian or frequentist estimation with
-  intervals, rather than tests alone. - **Whole-brain mapping with error control**: classical corrected inference remains the standard (see
-  [comparing corrections](../compare-corrections/)); Bayesian maps are a complement, not a correction. - **Multilevel data, few observations
-  per participant**: hierarchical models that pool information across participants and levels <Cite id="friston2002" />.
+- **You want to claim that a region does not respond, or that groups do not differ**: a Bayes factor for the null (in an independent region, or across the map), with the prior stated.
+- **You want effect sizes with uncertainty**: Bayesian or frequentist estimation with intervals, rather than tests alone.
+- **Whole-brain mapping with error control**: classical corrected inference remains the standard (see [comparing corrections](../compare-corrections/)); Bayesian maps are a complement, not a correction.
+- **Multilevel data, few observations per participant**: hierarchical models that pool information across participants and levels <Cite id="friston2002" />.
 </Choosing>
 
 <Decisions>
-  | Decision | Recommended default | Trade-off | |---|---|---| | **Prior on effect size** | JZS Cauchy with scale 0.707, plus a robustness
-  check | Wider priors favour the null for small effects; narrower favour weak effects. | | **Evidence thresholds** | Describe: above 3
-  moderate, above 10 strong, symmetric for the null | Thresholds are conventions; report the values. | | **Test or estimate** | Report
-  effect sizes with credible or confidence intervals alongside | Tests alone hide magnitude. | | **Many regions or vertices** | Lower prior
-  odds or hierarchical shrinkage | Vertex-wise Bayes factors are not corrected. | | **Software** | JASP or BayesFactor for t tests;
-  hierarchical models in SPM, FSL FLAME, brms or Stan | Complex models need checking of convergence and priors. |
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Prior on effect size** | JZS Cauchy with scale 0.707, plus a robustness check | Wider priors favour the null for small effects; narrower favour weak effects. |
+| **Evidence thresholds** | Describe: above 3 moderate, above 10 strong, symmetric for the null | Thresholds are conventions; report the values. |
+| **Test or estimate** | Report effect sizes with credible or confidence intervals alongside | Tests alone hide magnitude. |
+| **Many regions or vertices** | Lower prior odds or hierarchical shrinkage | Vertex-wise Bayes factors are not corrected. |
+| **Software** | JASP or BayesFactor for t tests; hierarchical models in SPM, FSL FLAME, brms or Stan | Complex models need checking of convergence and priors. |
 </Decisions>
 
 <Pitfalls>
-- **Reading $BF_{10} < 1$ as evidence for the null when it is close to 1**: values between 1/3 and 3 are
-  inconclusive.
+- **Reading $BF_{10} < 1$ as evidence for the null when it is close to 1**: values between 1/3 and 3 are inconclusive.
 - **Not stating the prior**, or choosing it after seeing the data.
 - **Treating vertex-wise Bayes factors as corrected for multiple comparisons.**
 - **Confusing the Bayes factor with the posterior probability**: they agree only with even prior odds.
-- **Computing a Bayes factor in a region selected for its effect**: selection biases Bayesian estimates too
-  (see [circular analysis](../circularity/)).
-- **Assuming a Bayesian label fixes low power**: small samples give inconclusive Bayes factors rather than
-  false certainty, which is honest but not informative.
+- **Computing a Bayes factor in a region selected for its effect**: selection biases Bayesian estimates too (see [circular analysis](../circularity/)).
+- **Assuming a Bayesian label fixes low power**: small samples give inconclusive Bayes factors rather than false certainty, which is honest but not informative.
 </Pitfalls>
 
 <Reporting>

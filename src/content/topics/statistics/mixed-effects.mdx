@@ -128,29 +128,27 @@ choice between OLS and mixed effects is usually a matter of modest power, not va
 </ClassicResult>
 
 <Choosing>
-  - **Typical study, similar data quality across participants**: OLS summary statistics. - **Data quality varies a lot** (different run
-  lengths, trial counts or censoring): a weighted mixed-effects model such as FSL FLAME, AFNI 3dMEMA or SPM's ReML, with first-level
-  variances passed up. - **Inference only about the participants scanned** (a case study, a single-participant replication): fixed effects,
-  stated as such. - **Multiple sessions per participant**: a three-level model (sessions within participants), or fixed effects across
-  sessions within each participant, then OLS or mixed effects across participants. - **Outliers or non-normal effects**: a robust method or
-  a [permutation test](../permutation/).
+- **Typical study, similar data quality across participants**: OLS summary statistics.
+- **Data quality varies a lot** (different run lengths, trial counts or censoring): a weighted mixed-effects model such as FSL FLAME, AFNI 3dMEMA or SPM's ReML, with first-level variances passed up.
+- **Inference only about the participants scanned** (a case study, a single-participant replication): fixed effects, stated as such.
+- **Multiple sessions per participant**: a three-level model (sessions within participants), or fixed effects across sessions within each participant, then OLS or mixed effects across participants.
+- **Outliers or non-normal effects**: a robust method or a [permutation test](../permutation/).
 </Choosing>
 
 <Decisions>
-  | Decision | Recommended default | Trade-off | |---|---|---| | **Estimator** | OLS; mixed effects when first-level precision varies widely
-  | Mixed effects needs well-estimated first-level variances <Cite id="mumford2009,chen2012" />. | | **What to pass up** | Contrast
-  estimates (and their variances for mixed effects) | Passing t statistics conflates effect and precision. | | **Fixed effects** | Within
-  participant across runs or sessions only | Across participants it does not generalize to the population. | | **Degrees of freedom** | $n -
-  p$ | Corrections such as Satterthwaite made OLS more conservative in Mumford and Nichols' evaluation <Cite id="mumford2009" />. |
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Estimator** | OLS; mixed effects when first-level precision varies widely | Mixed effects needs well-estimated first-level variances <Cite id="mumford2009,chen2012" />. |
+| **What to pass up** | Contrast estimates (and their variances for mixed effects) | Passing t statistics conflates effect and precision. |
+| **Fixed effects** | Within participant across runs or sessions only | Across participants it does not generalize to the population. |
+| **Degrees of freedom** | $n - p$ | Corrections such as Satterthwaite made OLS more conservative in Mumford and Nichols' evaluation <Cite id="mumford2009" />. |
 </Decisions>
 
 <Pitfalls>
-  - **Fixed-effects group results reported as population findings**: the standard error leaves out the between-participant variance, so
-  false positives are frequent whenever people differ. - **Mixed-effects weights from unreliable first-level variances**, for example with
-  strongly autocorrelated noise that was not modelled, which gives some participants too much weight. - **Expecting mixed effects to fix
-  outliers**: an outlier with a small first-level variance gets a large weight. - **Combining runs by fixed effects, then treating the
-  result as one more participant** in a group with single-run participants: their precision differs, which OLS ignores and mixed effects can
-  model.
+- **Fixed-effects group results reported as population findings**: the standard error leaves out the between-participant variance, so false positives are frequent whenever people differ.
+- **Mixed-effects weights from unreliable first-level variances**, for example with strongly autocorrelated noise that was not modelled, which gives some participants too much weight.
+- **Expecting mixed effects to fix outliers**: an outlier with a small first-level variance gets a large weight.
+- **Combining runs by fixed effects, then treating the result as one more participant** in a group with single-run participants: their precision differs, which OLS ignores and mixed effects can model.
 </Pitfalls>
 
 <Reporting>

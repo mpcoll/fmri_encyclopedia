@@ -133,32 +133,30 @@ accounted for at the group level, not only in preprocessing.
 </ClassicResult>
 
 <Choosing>
-  - **The covariate is the question** (age, symptoms, performance): enter it, centred, and test its slope. - **A nuisance variable that
-  differs between groups and affects the measure** (motion in connectivity, scanner site): include it, centred on the whole sample, and
-  report results with and without it. - **A nuisance variable that does not differ between groups**: including it only removes noise;
-  centring choice does not affect the group difference. - **The covariate is part of what defines the groups** (age in a
-  children-versus-adults study, severity in patients versus controls): do not adjust for it; match the groups or change the question
-  <Cite id="miller2001" />. - **The slope may differ between groups**: add a group × covariate interaction, and centre so that the group
-  difference is evaluated at a meaningful value.
+- **The covariate is the question** (age, symptoms, performance): enter it, centred, and test its slope.
+- **A nuisance variable that differs between groups and affects the measure** (motion in connectivity, scanner site): include it, centred on the whole sample, and report results with and without it.
+- **A nuisance variable that does not differ between groups**: including it only removes noise; centring choice does not affect the group difference.
+- **The covariate is part of what defines the groups** (age in a children-versus-adults study, severity in patients versus controls): do not adjust for it; match the groups or change the question <Cite id="miller2001" />.
+- **The slope may differ between groups**: add a group × covariate interaction, and centre so that the group difference is evaluated at a meaningful value.
 </Choosing>
 
 <Decisions>
-  | Decision | Recommended default | Trade-off | |---|---|---| | **Which covariates** | A short list chosen before analysis (age, sex;
-  motion for connectivity) | Many covariates cost degrees of freedom and invite flexibility. | | **Centring** | On the whole sample's mean |
-  Within-group centring gives back the unadjusted group difference. | | **Interactions** | Only with a reason; centre the covariate first |
-  Group differences then depend on where the covariate is centred. | | **Collinearity check** | Report VIFs; worry above about 5–10 | High
-  VIF: the data cannot separate the two effects. | | **Motion** | Mean framewise displacement as a group-level covariate, plus exclusion
-  criteria | Motion can also carry true group differences, so adjusting may remove real effects. |
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Which covariates** | A short list chosen before analysis (age, sex; motion for connectivity) | Many covariates cost degrees of freedom and invite flexibility. |
+| **Centring** | On the whole sample's mean | Within-group centring gives back the unadjusted group difference. |
+| **Interactions** | Only with a reason; centre the covariate first | Group differences then depend on where the covariate is centred. |
+| **Collinearity check** | Report VIFs; worry above about 5–10 | High VIF: the data cannot separate the two effects. |
+| **Motion** | Mean framewise displacement as a group-level covariate, plus exclusion criteria | Motion can also carry true group differences, so adjusting may remove real effects. |
 </Decisions>
 
 <Pitfalls>
-  - **"Controlling for" a variable that differs between groups** and concluding that the groups are now comparable: the adjustment
-  extrapolates and cannot remove differences tied to group membership
-  <Cite id="miller2001" />. - **Within-group centring by default**, which undoes the adjustment the covariate was meant to provide. -
-  **Testing the intercept of a model with an uncentred covariate**, which tests the effect at covariate zero. - **A behavioural correlation
-  that is really age**: in children, most abilities rise with age, so a brain–behaviour relation needs age in the model. - **Orthogonalizing
-  covariates without saying so**, which changes what the coefficients mean
-  <Cite id="mumford2015" />. - **Choosing covariates after seeing which give the best result** (see [multiverse analysis](../multiverse/)).
+- **"Controlling for" a variable that differs between groups** and concluding that the groups are now comparable: the adjustment extrapolates and cannot remove differences tied to group membership <Cite id="miller2001" />.
+- **Within-group centring by default**, which undoes the adjustment the covariate was meant to provide.
+- **Testing the intercept of a model with an uncentred covariate**, which tests the effect at covariate zero.
+- **A behavioural correlation that is really age**: in children, most abilities rise with age, so a brain–behaviour relation needs age in the model.
+- **Orthogonalizing covariates without saying so**, which changes what the coefficients mean <Cite id="mumford2015" />.
+- **Choosing covariates after seeing which give the best result** (see [multiverse analysis](../multiverse/)).
 </Pitfalls>
 
 <Reporting>

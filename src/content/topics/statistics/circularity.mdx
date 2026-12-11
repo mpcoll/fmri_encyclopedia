@@ -117,32 +117,29 @@ puzzlingly high and traced many of them to non-independent voxel selection <Cite
 </ClassicResult>
 
 <Choosing>
-  - **You need a region of interest**: define it from an independent localizer, an atlas, coordinates from the literature, or a split of
-  your own data, before looking at the effect of interest (see [small-volume correction and ROI tests](../small-volume/)). - **You want to
-  report the effect size at a whole-brain peak**: report it as biased, or estimate it in held-out data (other runs, other participants). -
-  **You correlate brain measures with behaviour across participants**: test the whole map with correction for multiple comparisons, or
-  select and estimate in separate participants, or use a cross-validated prediction model (see [predictive
-  modelling](../../connectivity/predictive-modelling/)). - **You decode or predict**: put every data-dependent step (feature selection,
-  scaling, hyperparameter choice) inside the cross-validation loop.
+- **You need a region of interest**: define it from an independent localizer, an atlas, coordinates from the literature, or a split of your own data, before looking at the effect of interest (see [small-volume correction and ROI tests](../small-volume/)).
+- **You want to report the effect size at a whole-brain peak**: report it as biased, or estimate it in held-out data (other runs, other participants).
+- **You correlate brain measures with behaviour across participants**: test the whole map with correction for multiple comparisons, or select and estimate in separate participants, or use a cross-validated prediction model (see [predictive modelling](../../connectivity/predictive-modelling/)).
+- **You decode or predict**: put every data-dependent step (feature selection, scaling, hyperparameter choice) inside the cross-validation loop.
 </Choosing>
 
 <Decisions>
-  | Decision | Recommended default | Trade-off | |---|---|---| | **Region definition** | Independent: localizer, atlas or prior coordinates
-  | Atlas regions may not match individual functional anatomy. | | **Split of own data** | By runs, or by participants for
-  between-participant effects | Halves the data for each step; cross-validate selection to use all of it. | | **Effect size at whole-brain
-  peaks** | Do not report as an estimate, or estimate in held-out data | Held-out data cost sample size. | | **Feature selection for
-  decoding** | Inside each training fold | More computation; the selected features differ between folds. | | **Orthogonal contrasts** | Only
-  when the design is balanced and estimates are uncorrelated | Imbalance or shared noise reintroduces dependence. |
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Region definition** | Independent: localizer, atlas or prior coordinates | Atlas regions may not match individual functional anatomy. |
+| **Split of own data** | By runs, or by participants for between-participant effects | Halves the data for each step; cross-validate selection to use all of it. |
+| **Effect size at whole-brain peaks** | Do not report as an estimate, or estimate in held-out data | Held-out data cost sample size. |
+| **Feature selection for decoding** | Inside each training fold | More computation; the selected features differ between folds. |
+| **Orthogonal contrasts** | Only when the design is balanced and estimates are uncorrelated | Imbalance or shared noise reintroduces dependence. |
 </Decisions>
 
 <Pitfalls>
-  - **Reporting the correlation at the voxels selected for that correlation** as an estimate of its size. - **Plotting the time course at
-  the peak of the tested effect** and presenting it as additional evidence. - **Testing a region defined by the same contrast**, or a
-  cluster's mean for the effect that defined it. - **Selecting features on all data before cross-validation**: accuracy is inflated, even
-  with random labels (see [predictive modelling](../../connectivity/predictive-modelling/)). - **Assuming that a non-circular test makes the
-  effect size unbiased**: the whole-brain test can be valid while the reported peak effect is still inflated by selection{' '}
-  <Cite id="kriegeskorte2009" />. - **Hidden selection**: choosing among preprocessing pipelines, regions or time windows after seeing the
-  results is selection too (see [analytic flexibility](../multiverse/)).
+- **Reporting the correlation at the voxels selected for that correlation** as an estimate of its size.
+- **Plotting the time course at the peak of the tested effect** and presenting it as additional evidence.
+- **Testing a region defined by the same contrast**, or a cluster's mean for the effect that defined it.
+- **Selecting features on all data before cross-validation**: accuracy is inflated, even with random labels (see [predictive modelling](../../connectivity/predictive-modelling/)).
+- **Assuming that a non-circular test makes the effect size unbiased**: the whole-brain test can be valid while the reported peak effect is still inflated by selection<Cite id="kriegeskorte2009" />.
+- **Hidden selection**: choosing among preprocessing pipelines, regions or time windows after seeing the results is selection too (see [analytic flexibility](../multiverse/)).
 </Pitfalls>
 
 <Reporting>
