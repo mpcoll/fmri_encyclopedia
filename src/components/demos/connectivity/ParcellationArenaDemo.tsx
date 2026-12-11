@@ -241,7 +241,7 @@ export default function ParcellationArenaDemo() {
               const s = res.cards[c.id];
               return (
                 <div key={c.id} className="arena-card" style={best === c.id ? { outline: '2px solid var(--accent)' } : undefined}>
-                  <h5>{c.label}</h5>
+                  <h4>{c.label}</h4>
                   <p
                     style={{
                       fontSize: '0.75rem',

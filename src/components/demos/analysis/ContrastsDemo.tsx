@@ -63,7 +63,9 @@ export default function ContrastsDemo() {
           <table className="demo-table">
             <thead>
               <tr>
-                <th />
+                <th>
+                  <span className="visually-hidden">Contrast</span>
+                </th>
                 {NAMES.map((n) => (
                   <th key={n}>{n}</th>
                 ))}

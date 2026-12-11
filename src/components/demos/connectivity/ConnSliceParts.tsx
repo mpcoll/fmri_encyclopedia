@@ -176,7 +176,13 @@ export function SliceMap(props: SliceMapProps) {
   );
   if (!onClick) return svg;
   return (
-    <button type="button" onClick={onClick} aria-pressed={selected} style={{ all: 'unset', cursor: 'pointer', display: 'block' }}>
+    <button
+      type="button"
+      className="focus-ring"
+      onClick={onClick}
+      aria-pressed={selected}
+      style={{ all: 'unset', cursor: 'pointer', display: 'block' }}
+    >
       {svg}
     </button>
   );

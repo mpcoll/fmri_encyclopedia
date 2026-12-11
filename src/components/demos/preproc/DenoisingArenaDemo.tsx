@@ -44,7 +44,7 @@ export default function DenoisingArenaDemo() {
           const b = res[s.id];
           return (
             <div key={s.id} className="arena-card">
-              <h5>{s.label}</h5>
+              <h4>{s.label}</h4>
               <p style={{ fontSize: '0.75rem', margin: '0 0 0.4rem', color: 'var(--text-muted)' }}>{s.detail}</p>
               <div className="demo-readout" style={{ display: 'block' }}>
                 <div>

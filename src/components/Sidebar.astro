@@ -115,7 +115,7 @@ const activeSection = currentSection ?? currentId?.split('/')[0];
   }
   a.planned {
     color: var(--text-muted);
-    opacity: 0.75;
+    font-style: italic;
   }
   a.compare::before {
     content: '⇄ ';
@@ -138,6 +138,6 @@ const activeSection = currentSection ?? currentId?.split('/')[0];
     padding-left: 0.4rem;
   }
   .sb-legend .planned {
-    opacity: 0.75;
+    font-style: italic;
   }
 </style>

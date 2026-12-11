@@ -78,7 +78,7 @@ export default function TaskConnArenaDemo() {
       <div className="arena-grid">
         {cards.map((c) => (
           <div key={c.id} className="arena-card">
-            <h5>{c.label}</h5>
+            <h4>{c.label}</h4>
             <p className="demo-note" style={{ marginTop: 0 }}>
               {c.detail}
             </p>

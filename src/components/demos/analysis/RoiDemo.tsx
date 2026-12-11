@@ -48,7 +48,7 @@ export default function RoiDemo() {
             const r = sim.results.find((x) => x.method === c.id)!;
             return (
               <div className="arena-card" key={c.id}>
-                <h5 style={{ color: c.color }}>{c.label}</h5>
+                <h4 style={{ color: c.color }}>{c.label}</h4>
                 <p className="demo-note" style={{ marginTop: 0 }}>{c.desc}</p>
                 <div>
                   mean estimate <b>{fmt(r.estimate, 2)}</b>

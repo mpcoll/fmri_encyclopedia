@@ -125,7 +125,7 @@ export default function GmMixedDemo() {
           <tr>
             <th>Over {REPS} simulated studies</th>
             {METHODS.map((m) => (
-              <th key={m} style={{ color: MCOL[m] }}>
+              <th key={m} style={{ boxShadow: `inset 0 -3px 0 ${MCOL[m]}` }}>
                 {MIXED_LABELS[m]}
               </th>
             ))}

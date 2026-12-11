@@ -116,6 +116,13 @@ export default function RvPeakDemo() {
               <tr
                 key={k}
                 onClick={() => setSel(k)}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSel(k);
+                  }
+                }}
                 style={{ cursor: 'pointer', background: k === sel ? 'var(--surface-2, rgba(0,0,0,0.06))' : undefined }}
                 aria-selected={k === sel}
               >

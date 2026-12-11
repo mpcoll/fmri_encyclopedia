@@ -140,7 +140,9 @@ export default function RfMatrix() {
                 <table className="rf-table rf-table-full">
                   <thead>
                     <tr>
-                      <th></th>
+                      <th>
+                        <span className="visually-hidden">Property</span>
+                      </th>
                       {p.table.methods.map((m) => (
                         <th key={m}>{m}</th>
                       ))}

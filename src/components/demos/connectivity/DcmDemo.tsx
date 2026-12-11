@@ -107,7 +107,7 @@ export default function DcmDemo() {
         )}
       </div>
       <div className="arena-card" style={{ marginTop: '0.6rem' }}>
-        <h5>Model comparison in {N_SIM} simulated runs</h5>
+        <h4>Model comparison in {N_SIM} simulated runs</h4>
         {!done && <ProgressBar value={items.length / (N_SIM / CHUNK)} label="Fitting…" />}
         {t && (
           <div className="demo-readout" style={{ display: 'block' }}>

@@ -114,7 +114,7 @@ export default function SpacesArenaDemo() {
       <div className="arena-grid">
         {cards.map((c) => (
           <div key={c.id} className="arena-card">
-            <h5 style={{ color: c.color }}>{c.name}</h5>
+            <h4 style={{ color: c.color }}>{c.name}</h4>
             <p className="demo-note" style={{ marginTop: 0 }}>{c.desc}</p>
             <div className="demo-readout" style={{ display: 'block' }}>
               <div>

@@ -21,7 +21,7 @@ const FOLD_AT = 220;
 const fold = !!caption && caption.length > FOLD_AT;
 ---
 <figure class="demo">
-  <div class="demo-head"><span class="demo-tag">Interactive</span> {title}</div>
+  <h3 class="demo-head"><span class="demo-tag">Interactive</span> {title}</h3>
   {(todo || insight) && (
     <div class="demo-guide">
       {todo && <p><span class="demo-label">Try</span> {todo}</p>}
@@ -64,9 +64,13 @@ const fold = !!caption && caption.length > FOLD_AT;
     overflow: hidden;
   }
   .demo-head {
+    margin: 0;
     padding: 0.6rem 1rem;
     font-weight: 600;
     font-size: 0.95rem;
+    line-height: 1.5;
+    letter-spacing: normal;
+    font-family: var(--font-sans);
     border-bottom: 1px solid var(--border);
     background: var(--bg-muted);
   }

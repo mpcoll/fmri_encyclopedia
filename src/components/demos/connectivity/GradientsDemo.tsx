@@ -262,7 +262,7 @@ export default function GradientsDemo() {
                 <tr>
                   <th style={{ textAlign: 'left' }}>network mean</th>
                   {group.nets.map((n) => (
-                    <th key={n} style={{ color: NET_COLORS[n] }}>
+                    <th key={n} style={{ boxShadow: `inset 0 -3px 0 ${NET_COLORS[n]}` }}>
                       {NET_LABELS[n]}
                     </th>
                   ))}

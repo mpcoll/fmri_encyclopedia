@@ -16,7 +16,7 @@ const { title, description, currentId, currentSection, headings = [] } = Astro.p
 
 <BaseLayout title={title} description={description}>
   <div class="doc-shell">
-    <aside class="doc-sidebar">
+    <aside class="doc-sidebar" aria-label="All pages">
       <Sidebar currentId={currentId} currentSection={currentSection} />
     </aside>
     <main id="main" class="doc-main">
@@ -24,7 +24,7 @@ const { title, description, currentId, currentSection, headings = [] } = Astro.p
         <slot />
       </article>
     </main>
-    <aside class="doc-toc">
+    <aside class="doc-toc" aria-label="On this page">
       <Toc headings={headings} />
     </aside>
   </div>

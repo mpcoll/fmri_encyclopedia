@@ -158,54 +158,72 @@ export default function GrangerRealDemo() {
   const [a, b] = cell;
   const bounds = group.rois.map((r, i) => (i > 0 && r.net !== group.rois[i - 1].net ? i : -1)).filter((i) => i > 0);
 
+  // Arrow keys move the selected cell (skipping the diagonal), for readers who cannot click a cell.
+  const onKey = (e: React.KeyboardEvent) => {
+    const step: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    const s = step[e.key];
+    if (!s) return;
+    e.preventDefault();
+    let [i, j] = [Math.min(N - 1, Math.max(0, a + s[0])), Math.min(N - 1, Math.max(0, b + s[1]))];
+    if (i === j) [i, j] = [Math.min(N - 1, Math.max(0, i + s[0])), Math.min(N - 1, Math.max(0, j + s[1]))];
+    if (i !== j) setCell([i, j]);
+  };
+
   return (
     <div>
       <div className="demo-pair">
-        <ImageView
-          data={stats.mean}
-          w={N}
-          h={N}
-          colormap="rdbu"
-          vmin={-stats.vmax}
-          vmax={stats.vmax}
-          colorbarLabel="asymmetry"
-          title="Mean Granger asymmetry, row → column"
-          note="Red: row → column dominates. Click a cell."
-          pixelated
-          overlay={
-            <g>
-              {bounds.map((q) => (
-                <g key={q}>
-                  <line x1={q} x2={q} y1={0} y2={N} stroke="var(--text)" strokeWidth={0.12} />
-                  <line y1={q} y2={q} x1={0} x2={N} stroke="var(--text)" strokeWidth={0.12} />
-                </g>
-              ))}
-              {group.nets.map((n) => {
-                const i0 = group.rois.findIndex((r) => r.net === n);
-                const len = group.rois.filter((r) => r.net === n).length;
-                return <rect key={n} x={0} y={i0} width={0.6} height={len} fill={NET_COLORS[n] ?? 'gray'} />;
-              })}
-              {Array.from({ length: N * N }, (_, q) => {
-                const i = Math.floor(q / N);
-                const j = q % N;
-                if (i === j) return null;
-                return (
-                  <rect
-                    key={q}
-                    x={j}
-                    y={i}
-                    width={1}
-                    height={1}
-                    fill="transparent"
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => setCell([i, j])}
-                  />
-                );
-              })}
-              <rect x={b} y={a} width={1} height={1} fill="none" stroke="var(--text)" strokeWidth={0.25} />
-            </g>
-          }
-        />
+        <div
+          tabIndex={0}
+          className="focus-ring"
+          onKeyDown={onKey}
+          aria-label={`Granger asymmetry matrix. Selected: ${name(a)} to ${name(b)}. Use the arrow keys to choose another pair.`}
+        >
+          <ImageView
+            data={stats.mean}
+            w={N}
+            h={N}
+            colormap="rdbu"
+            vmin={-stats.vmax}
+            vmax={stats.vmax}
+            colorbarLabel="asymmetry"
+            title="Mean Granger asymmetry, row → column"
+            note="Red: row → column dominates. Click a cell."
+            pixelated
+            overlay={
+              <g>
+                {bounds.map((q) => (
+                  <g key={q}>
+                    <line x1={q} x2={q} y1={0} y2={N} stroke="var(--text)" strokeWidth={0.12} />
+                    <line y1={q} y2={q} x1={0} x2={N} stroke="var(--text)" strokeWidth={0.12} />
+                  </g>
+                ))}
+                {group.nets.map((n) => {
+                  const i0 = group.rois.findIndex((r) => r.net === n);
+                  const len = group.rois.filter((r) => r.net === n).length;
+                  return <rect key={n} x={0} y={i0} width={0.6} height={len} fill={NET_COLORS[n] ?? 'gray'} />;
+                })}
+                {Array.from({ length: N * N }, (_, q) => {
+                  const i = Math.floor(q / N);
+                  const j = q % N;
+                  if (i === j) return null;
+                  return (
+                    <rect
+                      key={q}
+                      x={j}
+                      y={i}
+                      width={1}
+                      height={1}
+                      fill="transparent"
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => setCell([i, j])}
+                    />
+                  );
+                })}
+                <rect x={b} y={a} width={1} height={1} fill="none" stroke="var(--text)" strokeWidth={0.25} />
+              </g>
+            }
+          />
+        </div>
         <div>
           <div className="demo-panel-title">
             {name(a)} and {name(b)}

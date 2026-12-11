@@ -34,7 +34,7 @@ export default function HrfArenaDemo() {
           const c = COLORS[r.id];
           return (
             <div className="arena-card" key={r.id}>
-              <h5 style={{ color: c }}>{m.label}</h5>
+              <h4 style={{ color: c }}>{m.label}</h4>
               <p className="demo-note" style={{ marginTop: 0 }}>{DESC[r.id]}</p>
               <div>
                 detected in a single participant (p &lt; 0.001) <b>{Math.round(100 * r.power)} %</b>

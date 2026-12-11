@@ -153,7 +153,7 @@ export default function FcEstimatorsDemo() {
           const s = scores?.[id];
           return (
             <div className="arena-card" key={id}>
-              <h5>{SHORT[id]}</h5>
+              <h4>{SHORT[id]}</h4>
               {!s ? (
                 <div style={{ color: 'var(--text-muted)' }}>computing…</div>
               ) : !Number.isFinite(s.mean.auc) ? (

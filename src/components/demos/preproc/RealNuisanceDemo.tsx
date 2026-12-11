@@ -87,7 +87,7 @@ export default function RealNuisanceDemo() {
           const r = res[key(m)];
           return (
             <div key={m} className="arena-card" style={m === model ? { outline: '2px solid var(--accent)' } : undefined}>
-              <h5>{REAL_MODEL_LABELS[m]}</h5>
+              <h4>{REAL_MODEL_LABELS[m]}</h4>
               {r ? (
                 <>
                   <div>

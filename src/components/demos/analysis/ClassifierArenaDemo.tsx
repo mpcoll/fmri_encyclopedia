@@ -61,7 +61,7 @@ export default function ClassifierArenaDemo() {
       <div className="arena-grid">
         {rows.map((r) => (
           <div key={r.id} className="arena-card">
-            <h5>{r.label}</h5>
+            <h4>{r.label}</h4>
             <p className="demo-note" style={{ marginTop: 0 }}>{NOTES[r.id]}</p>
             <div className="demo-readout" style={{ display: 'block' }}>
               <div>

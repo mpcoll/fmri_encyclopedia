@@ -68,7 +68,7 @@ export default function NuisanceDemo() {
       <div className="arena-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
         {MODELS.map((m) => (
           <div key={m} className="arena-card" style={m === model ? { outline: '2px solid var(--accent)' } : undefined}>
-            <h5>{MODEL_LABELS[m]}</h5>
+            <h4>{MODEL_LABELS[m]}</h4>
             <div>
               QC-FC significant <b>{Math.round(100 * all[m].pctSig)} %</b>
             </div>

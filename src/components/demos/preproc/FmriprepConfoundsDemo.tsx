@@ -182,7 +182,10 @@ export default function FmriprepConfoundsDemo() {
           Nilearn preset <b>{preset ?? 'none (custom)'}</b>
         </span>
       </div>
-      <pre style={{ fontSize: '0.78rem', overflowX: 'auto', background: 'var(--bg-soft, transparent)', border: '1px solid var(--border)', borderRadius: 6, padding: '0.6rem' }}>
+      <pre
+        tabIndex={0}
+        aria-label="Generated Nilearn code"
+        style={{ fontSize: '0.78rem', overflowX: 'auto', background: 'var(--bg-soft, transparent)', border: '1px solid var(--border)', borderRadius: 6, padding: '0.6rem' }}>
         <code>{code}</code>
       </pre>
       {warnings.length > 0 && (

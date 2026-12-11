@@ -29,7 +29,7 @@ export default function CodeBlock(props: { code: string; title?: string; note?: 
           </div>
           <div className="code-panel-body">
             <button type="button" className="demo-button code-copy" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
-            <pre><code>{code}</code></pre>
+            <pre tabIndex={0}><code>{code}</code></pre>
           </div>
           {props.note && <p className="demo-note">{props.note}</p>}
         </div>

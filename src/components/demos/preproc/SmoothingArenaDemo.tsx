@@ -121,7 +121,7 @@ export default function SmoothingArenaDemo() {
       <div className="arena-grid">
         {rows.map((r) => (
           <div key={r.f} className="arena-card">
-            <h5>{r.f === 0 ? 'No smoothing' : `${r.f} mm`}</h5>
+            <h4>{r.f === 0 ? 'No smoothing' : `${r.f} mm`}</h4>
             <div className="demo-readout" style={{ display: 'block' }}>
               <div>small effect z <b>{fmt(r.zs, 2)}</b></div>
               <ArenaBar value={r.zs} max={mx('zs')} color="var(--c-pitfall)" />

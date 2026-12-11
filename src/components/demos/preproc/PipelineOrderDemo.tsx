@@ -104,7 +104,7 @@ export default function PipelineOrderDemo() {
       <div className="arena-grid">
         {PIPES.map((p) => (
           <div key={p.id} className="arena-card">
-            <h5>{p.name}</h5>
+            <h4>{p.name}</h4>
             <div className="demo-readout" style={{ display: 'block' }}>
               <div>
                 mean voxel–voxel correlation <b>{m[p.id].r.toFixed(2)}</b>

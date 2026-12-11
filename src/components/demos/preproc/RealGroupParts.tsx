@@ -80,7 +80,7 @@ export function BenchCard(props: { title: string; b?: RealBenchmarks; nTotal: nu
   const c = props.color ?? 'var(--c-pitfall)';
   return (
     <div className="arena-card" style={props.highlight ? { outline: '2px solid var(--accent)' } : undefined}>
-      <h5>{props.title}</h5>
+      <h4>{props.title}</h4>
       {props.children}
       {!b ? (
         <div style={{ color: 'var(--text-muted)' }}>computing…</div>

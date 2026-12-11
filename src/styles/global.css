@@ -24,16 +24,16 @@
   /* Block colours (page template) */
   --c-tldr: #be123c;
   --c-choose: #7a4cc2;
-  --c-decide: #0e8a6a;
+  --c-decide: #0b7a5e;
   --c-pitfall: #c2410c;
   --c-report: #4b5563;
   --c-math: #8a6d0e;
   --c-classic: #0369a1;
 
   /* Section colours (pipeline map) */
-  --s-foundations: #64748b;
+  --s-foundations: #5b6678;
   --s-design-acquisition: #0e7490;
-  --s-preprocessing: #0e8a6a;
+  --s-preprocessing: #0b7a5e;
   --s-analysis: #be123c;
   --s-connectivity: #7a4cc2;
   --s-statistics: #c2410c;
@@ -472,7 +472,12 @@ a.card:hover {
   background: var(--bg-elev);
   font-size: 0.85rem;
 }
-.arena-card h5 {
+/* Sub-headings inside demos (h4 under the demo's h3 title). */
+.demo-body h4 {
+  font-size: 0.85rem;
+  margin: 1rem 0 0.4rem;
+}
+.arena-card h4 {
   margin: 0 0 0.2rem;
   font-size: 0.95rem;
 }
@@ -493,4 +498,11 @@ a.card:hover {
   color: var(--c-pitfall);
   font-size: 0.85rem;
   margin: 0.4rem 0;
+}
+
+/* Keyboard focus on custom interactive elements of demos (buttons with all: unset, focusable figures, table rows). */
+.focus-ring:focus-visible,
+.demo-body tr[tabindex]:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
 }

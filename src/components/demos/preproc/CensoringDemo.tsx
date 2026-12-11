@@ -79,7 +79,7 @@ export default function CensoringDemo() {
       </div>
       <div className="arena-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         <div className="arena-card">
-          <h5>Regression only ({BASE})</h5>
+          <h4>Regression only ({BASE})</h4>
           <div>
             edges with significant QC-FC <b>{Math.round(100 * base.pctSig)} %</b>
           </div>
@@ -97,7 +97,7 @@ export default function CensoringDemo() {
           </div>
         </div>
         <div className="arena-card" style={{ outline: '2px solid var(--accent)' }}>
-          <h5>Regression + censoring</h5>
+          <h4>Regression + censoring</h4>
           <div>
             edges with significant QC-FC <b>{Math.round(100 * cens.pctSig)} %</b>
           </div>

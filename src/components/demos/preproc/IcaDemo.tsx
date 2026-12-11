@@ -83,9 +83,9 @@ export default function IcaDemo() {
       <div className="arena-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
         {scene.comps.map((c, k) => (
           <div key={c.name} className="arena-card" style={{ borderColor: labels[k] ? 'var(--c-pitfall)' : undefined }}>
-            <h5>
+            <h4>
               {k + 1}. {c.name}
-            </h5>
+            </h4>
             <ImageView data={c.map} w={scene.n} h={scene.n} colormap="rdbu" vmin={-1.5} vmax={1.5} pixelated />
             <LinePlot x={time} series={[{ y: Array.from(c.tc), color: labels[k] ? 'var(--c-pitfall)' : 'var(--accent)' }]} height={70} width={300} yDomain={[-3.5, 3.5]} />
             <div style={{ fontSize: '0.75rem', lineHeight: 1.35 }}>

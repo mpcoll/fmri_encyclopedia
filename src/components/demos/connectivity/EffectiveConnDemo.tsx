@@ -120,7 +120,7 @@ export default function EffectiveConnDemo() {
         </span>
       </div>
       <div className="arena-card" style={{ marginTop: '0.6rem' }}>
-        <h5>Granger tests in {N_SIM} simulated runs (order 1, p &lt; 0.05 per direction)</h5>
+        <h4>Granger tests in {N_SIM} simulated runs (order 1, p &lt; 0.05 per direction)</h4>
         {!done && <ProgressBar value={items.length / (N_SIM / CHUNK)} label="Simulating…" />}
         {t && (
           <div className="demo-readout" style={{ display: 'block' }}>

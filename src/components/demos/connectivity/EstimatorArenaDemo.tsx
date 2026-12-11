@@ -93,7 +93,7 @@ export default function EstimatorArenaDemo() {
           const r = c.real ? real?.results[c.id as RealEstimatorId] : undefined;
           return (
             <div className="arena-card" key={c.id}>
-              <h5>{c.title}</h5>
+              <h4>{c.title}</h4>
               <div className="demo-readout" style={{ display: 'block' }}>
                 <div className="demo-sub">Simulation ({T} volumes, 10 scans)</div>
                 {!c.sim ? (

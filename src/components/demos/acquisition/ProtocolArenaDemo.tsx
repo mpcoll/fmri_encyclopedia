@@ -55,7 +55,7 @@ export default function ProtocolArenaDemo() {
       <div className="arena-grid">
         {rows.map((r) => (
           <div key={r.id} className="arena-card">
-            <h5>{r.name}</h5>
+            <h4>{r.name}</h4>
             <p className="demo-note" style={{ marginTop: 0 }}>{r.desc}</p>
             <div className="demo-readout" style={{ display: 'block' }}>
               <div>
