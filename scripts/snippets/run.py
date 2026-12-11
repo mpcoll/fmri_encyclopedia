@@ -37,8 +37,14 @@ def tail(text: str, n: int = 25) -> str:
     return "\n".join(text.strip().splitlines()[-n:])
 
 
-def run_one(sid: str, code: str, timeout: int) -> dict:
+THREADS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+
+
+def run_one(sid: str, code: str, timeout: int, threads: int) -> dict:
     env = dict(os.environ, PYTHONPATH=str(HERE), MPLBACKEND="Agg", PYTHONHASHSEED="0")
+    # Snippets run side by side: one BLAS thread each, unless the caller set otherwise.
+    for var in THREADS:
+        env.setdefault(var, str(threads))
     fixture = HERE / "fixtures" / f"{sid}.py"
     res = {"id": sid, "status": "pass", "seconds": 0.0, "setup": fixture.exists(), "warnings": [], "error": ""}
     with tempfile.TemporaryDirectory(prefix=f"snip-{sid}-") as tmp:
@@ -88,7 +94,8 @@ def main() -> int:
 
     results = []
     with ThreadPoolExecutor(args.jobs) as pool:
-        for r in pool.map(lambda t: run_one(t[0], t[1], args.timeout), todo):
+        threads = max(1, (os.cpu_count() or 1) // args.jobs)
+        for r in pool.map(lambda t: run_one(t[0], t[1], args.timeout, threads), todo):
             mark = {"pass": "ok  ", "fail": "FAIL", "timeout": "TIME", "setup-error": "SETUP"}[r["status"]]
             print(f"{mark} {r['seconds']:6.1f}s {r['id']}" + (f"  ({len(r['warnings'])} warnings)" if r["warnings"] else ""), flush=True)
             results.append(r)
