@@ -1,0 +1,214 @@
+---
+description: Voxel-wise family-wise error control - Bonferroni, random field theory (smoothness, resels, the Euler characteristic) and the permutation maximum statistic, on simulated smooth fields where the truth is known and on real cortical maps.
+status: draft
+updated: 2026-12-10
+---
+import McRftDemo from '../../../components/demos/group/McRftDemo.tsx';
+import McRealFweDemo from '../../../components/demos/group/McRealFweDemo.tsx';
+
+<TLDR>
+**Voxel-wise (or vertex-wise) family-wise error control** sets one threshold for the whole map so that, when
+there is no effect anywhere, the largest statistic exceeds it in only 5 % of experiments. **Bonferroni**
+divides α by the number of tests; it is always valid but too strict for smooth images, where neighbouring
+tests are correlated. **Random field theory** treats the map as a smooth continuous field and uses its
+smoothness, counted in resolution elements (resels), to approximate the distribution of the maximum through
+the expected **Euler characteristic** of the suprathreshold set <Cite id="worsley1992,worsley1996" />. It is
+accurate for smooth maps and conservative for rough ones. **Permutation** estimates the distribution of the
+maximum directly from the data, with fewer assumptions <Cite id="nichols2003,nichols2002" />. A voxel that
+survives a voxel-wise FWE threshold is individually significant: this is the strongest, and the least
+sensitive, form of inference on a map.
+</TLDR>
+
+## Intuition
+
+### Correlated tests are fewer tests
+
+Bonferroni assumes nothing about the dependence between tests, which makes it valid but blunt. Smoothing makes
+neighbouring voxels nearly copies of each other; a map of 50 000 voxels smoothed with an 8 mm kernel behaves
+like a few hundred independent pieces. Correcting for 50 000 tests is then far more conservative than needed.
+The question is how many "effective" tests a smooth map holds, or more directly, how high the maximum of a
+smooth null map tends to go.
+
+### Random field theory: count blobs, not voxels
+
+Random field theory answers with geometry. Threshold a smooth noise image at a high level u and look at what is
+left: a few isolated blobs. The **Euler characteristic** of that excursion set counts blobs minus holes; at high
+thresholds there are no holes and rarely more than one blob, so its expected value is close to the probability
+that the maximum exceeds u. For Gaussian fields this expectation has a closed form that depends only on the
+threshold and on the size of the search region measured in resels, volumes of one FWHM of smoothness on a
+side <Cite id="worsley1992,worsley1996" />. Setting it to 0.05 gives the FWE threshold. The demo checks this on
+simulated two-dimensional fields where the smoothness is known.
+
+<Demo title="Random field theory on simulated smooth fields" caption="Each smoothness setting simulates 200 independent Gaussian noise fields of 64 × 64 pixels with that FWHM. In the Euler characteristic plot, the mean Euler characteristic of the pixels above u (dots) follows the random field theory expectation (curve); in the image, yellow pixels are above u. The threshold plot shows the one-sided 5 % FWE thresholds. Bonferroni ignores smoothness (z = 4.22 for 4096 pixels); the empirical threshold (a dot for each smoothness visited with the slider), the 95th percentile of the 200 maxima, falls from 4.12 at FWHM 1 to 3.64 at 6 and 3.25 at 16. Random field theory is stricter than Bonferroni for rough fields (4.72 at FWHM 1, where only 0.5 % of the simulated maxima exceed it), equals it near FWHM 3 (4.21), is somewhat conservative at FWHM 4 to 8 (3.85 at 6, FWE 1.5 %) and close to the empirical threshold for smooth fields (3.47 against 3.51 at FWHM 12, 3.30 against 3.25 at 16). With 200 fields each FWE estimate is uncertain by about ±1.5 percentage points.">
+  <McRftDemo client:visible />
+</Demo>
+
+### When the assumptions fail
+
+Random field theory needs the map to be smooth relative to the voxel size (an FWHM of at least about three
+voxels), the smoothness to be estimated well, and, in its usual form, the same smoothness everywhere. With
+little smoothing it is more conservative than Bonferroni; with few degrees of freedom the smoothness estimate
+and the t-field approximations degrade <Cite id="nichols2003" />. These problems mostly make voxel-wise RFT
+conservative; the inflated false positives found by Eklund and colleagues concerned cluster-level inference
+(see [cluster-extent inference](../cluster-inference/)) <Cite id="eklund2016" />.
+
+### The permutation maximum
+
+Permutation sidesteps the geometry: relabel participants many times, record the largest statistic in each
+relabelled map, and take its 95th percentile as the threshold (see [permutation tests](../permutation/)). It
+adapts to whatever smoothness and dependence the data have. Converting its threshold into the number of
+independent tests Bonferroni would need gives a feel for how much smoothness reduces the multiple comparisons
+problem, though that number depends on the threshold and is only a summary <Cite id="nichols2003" />.
+
+<Demo title="Bonferroni and permutation thresholds on real maps" caption="Adults against children at each of 4663 cortical vertices (ds000228; the participants watched a film), with 1000 random relabellings of the participants. For the intersubject correlation maps of all 33 adults and 122 children, the Bonferroni threshold is |t| > 4.55 (192 vertices survive), and the 95th percentile of the largest |t| over relabellings is 4.06 (377 vertices): the permutation threshold corresponds to Bonferroni for about 640 independent tests instead of 4663. Adults show more intersubject correlation in visual cortex and less in the cingulate. With the seed maps the thresholds are almost the same (4.55 and 4.05; 139 and 281 vertices). With 20 adults and 20 children both thresholds rise (5.07 and 4.57) and far fewer vertices survive (15 and 45 for intersubject correlation). Caveat: intersubject correlation is computed against all other participants, most of them children.">
+  <McRealFweDemo client:visible />
+</Demo>
+
+<TheMath>
+**Bonferroni.** Reject at voxel v if $p_v \le \alpha/m$. Then $\text{FWER} \le \alpha$ for any dependence.
+
+**Maximum statistic.** FWER control at α requires a threshold u with $P(\max_v T_v \ge u) \le \alpha$ under the
+null hypothesis everywhere.
+
+**Euler characteristic heuristic.** For a high threshold, the excursion set $A_u = \{v : T_v \ge u\}$ is empty
+or one blob, so $P(\max_v T_v \ge u) \approx E[\chi(A_u)]$.
+
+**Expected Euler characteristic.** For a stationary Gaussian field with smoothness FWHM over a search region S
+in D dimensions <Cite id="worsley1996" />:
+
+$$
+E[\chi(A_u)] = \sum_{d=0}^{D} R_d(S)\,\rho_d(u),
+$$
+
+with resel counts $R_d$ (for a 2-D square of side L: $R_0 = 1$, $R_1 = 2L/\text{FWHM}$,
+$R_2 = (L/\text{FWHM})^2$) and Euler characteristic densities
+
+$$
+\rho_0 = 1 - \Phi(u), \quad
+\rho_1 = \frac{(4\ln 2)^{1/2}}{2\pi} e^{-u^2/2}, \quad
+\rho_2 = \frac{4\ln 2}{(2\pi)^{3/2}}\, u\, e^{-u^2/2}, \quad
+\rho_3 = \frac{(4\ln 2)^{3/2}}{(2\pi)^2} (u^2 - 1)\, e^{-u^2/2}.
+$$
+
+The FWE threshold solves $E[\chi(A_u)] = \alpha$. Similar densities exist for t, F and χ² fields.
+
+**Smoothness.** In practice the FWHM is estimated from the spatial derivatives of the standardized residuals;
+it is a property of the data, larger than the applied smoothing kernel.
+
+**Effective number of tests.** For a permutation threshold $u^*$ with uncorrected p value $p^*$, the number of
+independent tests with the same Bonferroni threshold is $\alpha/p^*$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="worsley1992" title="The Euler characteristic of activation images">
+
+#### The study
+
+PET activation studies compared images under baseline and stimulation, often averaged over several subjects,
+standardized to unit variance and searched for local maxima. The problem was deciding which maxima were
+significant. Worsley, Evans, Marrett and Neelin developed a method based on the theory of Gaussian random
+fields for an approximate p value for the global maximum of a three-dimensional image.
+
+#### What they found
+
+The p value is proportional to the volume searched divided by the product of the full widths at half maximum
+of the image smoothness, the number of resolution elements. Instead of local maxima, the method works with the
+Euler characteristic of the set of voxels above a threshold, which depends only on the topology of the regions
+of high activation; at high thresholds it approximately counts the isolated activated regions. The method
+therefore not only tests whether any activation occurred, but also estimates how many isolated regions are
+present.
+
+#### Why it matters for this method
+
+This became the basis of family-wise error control in SPM, later unified for searches of any shape and size and
+for Gaussian, t, χ² and F fields <Cite id="worsley1996" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Smooth data (FWHM of at least about three voxels), standard GLM, many degrees of freedom**: random field
+  theory and permutation agree; RFT is fast.
+- **Little smoothing, small samples or unusual statistics**: [permutation](../permutation/); RFT is
+  conservative there <Cite id="nichols2003" />.
+- **Very few tests (a handful of ROIs)**: Bonferroni or Holm.
+- **You want more sensitivity to extended effects**: [cluster-extent inference](../cluster-inference/) or
+  [TFCE](../tfce/), at the cost of spatial specificity.
+- **Many expected true effects**: the [false discovery rate](../fdr/).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Method** | Permutation maximum statistic, or RFT with adequate smoothness | RFT is fast but needs smoothness and stationarity; permutation needs exchangeability and computation. |
+| **Search region** | The whole brain mask (or cortical surface), stated in advance | A smaller region lowers the threshold; see [small-volume correction](../small-volume/). |
+| **Smoothing** | Chosen for the expected effect size, not to pass RFT's assumptions | More smoothing lowers the RFT threshold but blurs small effects. |
+| **Level** | α = 0.05, two-sided or both one-sided maps at α/2 | |
+| **Reporting peaks** | Report FWE-corrected p values for peaks with coordinates | |
+</Decisions>
+
+<Pitfalls>
+- **Bonferroni on smoothed data**: valid, but it can miss effects that permutation or RFT would detect.
+- **RFT on rough data**: with an FWHM near the voxel size, RFT can be more conservative than Bonferroni.
+- **Taking the applied kernel as the smoothness**: the smoothness of the residuals is larger, and it is what
+  RFT needs.
+- **Treating the effective number of tests as a property of the data**: it changes with the threshold and the
+  error rate <Cite id="nichols2003" />.
+- **Equating voxel-wise and cluster-wise FWE**: they test different things and fail in different ways
+  <Cite id="eklund2016" />.
+</Pitfalls>
+
+<Reporting>
+State the search region (number of voxels or vertices), the method (Bonferroni, RFT with the estimated
+smoothness and resel count, or permutation with the number of permutations), the error rate and level, and
+whether tests were one- or two-sided. For each reported peak give coordinates, the statistic, and the
+FWE-corrected p value.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from scipy import ndimage, stats
+
+rng = np.random.default_rng(1)
+L, fwhm, n_fields = 64, 6.0, 300
+sigma = fwhm / np.sqrt(8 * np.log(2))
+
+def smooth_field():
+    pad = int(4 * sigma)
+    x = ndimage.gaussian_filter(rng.standard_normal((L + 2 * pad, L + 2 * pad)), sigma)[pad:-pad, pad:-pad]
+    return x / x.std()  # approximately unit variance (crude; fine for a demonstration)
+
+def expected_ec(u, L, fwhm):
+    r0, r1, r2 = 1, 2 * L / fwhm, (L / fwhm) ** 2
+    e = np.exp(-u**2 / 2)
+    return r0 * stats.norm.sf(u) + r1 * np.sqrt(4 * np.log(2)) * e / (2 * np.pi) + r2 * 4 * np.log(2) * u * e / (2 * np.pi) ** 1.5
+
+us = np.linspace(2, 6, 4001)
+u_rft = us[np.argmax(expected_ec(us, L, fwhm) <= 0.05)]
+u_bonf = stats.norm.isf(0.05 / L**2)
+maxima = np.array([smooth_field().max() for _ in range(n_fields)])
+print(f"Bonferroni z {u_bonf:.2f} (FWE {np.mean(maxima > u_bonf):.3f})")
+print(f"RFT        z {u_rft:.2f} (FWE {np.mean(maxima > u_rft):.3f})")
+print(f"empirical 95th percentile of the maximum: {np.quantile(maxima, 0.95):.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['worsley1992', 'worsley1996', 'nichols2003', 'friston1994', 'nichols2002', 'eklund2016', 'richardson2018']}
+  notes={{
+    worsley1992: 'The classic result above: the Euler characteristic and resels for the maximum of a 3-D image.',
+    worsley1996: 'The unified random field theory for searches of any shape, for Gaussian, t, χ² and F fields.',
+    nichols2003: 'Bonferroni, random field theory and permutation compared on simulations and real data.',
+    friston1994: 'Statistical parametric maps and the general linear approach.',
+    nichols2002: 'Permutation tests and the maximum statistic.',
+    eklund2016: 'Real null data showed inflated false positives for cluster-level, not voxel-level, inference.',
+    richardson2018: 'The ds000228 dataset used in the second demo.',
+  }}
+/>

@@ -1,0 +1,206 @@
+---
+description: Bayesian approaches to fMRI group analysis - Bayes factors that can support the null hypothesis, default (JZS) priors and their scale, posterior probabilities, hierarchical and empirical Bayes models, and how Bayesian results differ from p values.
+status: draft
+updated: 2026-12-11
+---
+
+import VaBayesDemo from '../../../components/demos/group/VaBayesDemo.tsx';
+
+<TLDR>
+  Classical tests ask how surprising the data would be if there were no effect; a non-significant result cannot say that the effect is
+  absent. **Bayesian** analyses compare how well hypotheses predict the data, or describe what is believed about an effect after seeing the
+  data. A **Bayes factor** $BF_{10}$ is the ratio of the evidence for an effect to the evidence for no effect: values above 3 (or 10) favour
+  an effect, values below 1/3 favour its absence, and values in between say the data are not informative
+  <Cite id="rouder2009" />. The answer depends on the **prior**, which states which effect sizes are expected if there is an effect; default
+  priors make Bayes factors easy to compute from a t statistic. In neuroimaging, Bayesian ideas also appear as **hierarchical models** in
+  which each level informs the others, and as posterior probability maps <Cite id="friston2002" />.
+</TLDR>
+
+## Intuition
+
+### Evidence for absence
+
+A p value above 0.05 lumps together two very different situations: a precise estimate close to zero, and
+an estimate so noisy that almost anything is possible. A Bayes factor separates them. With precise data
+near zero, the null hypothesis predicts the data better than an alternative that spreads its predictions
+over a range of effect sizes, so $BF_{10}$ falls below 1. With noisy data, both hypotheses predict the data
+about equally well and the Bayes factor stays near 1: **inconclusive**. Rouder and colleagues presented the
+default Bayes factor for t tests precisely so that researchers could state evidence for the null as well as
+against it <Cite id="rouder2009" />.
+
+<Demo
+  title="Bayes factors and p values on real maps"
+  caption="A one-sample test, at each cortical vertex, of a within-person contrast of real seed maps (posterior cingulate connectivity minus the participant's average over the cortex) in a random sample of ds000228 participants, with the default JZS prior (scale 0.707). With 20 participants, 62 % of vertices are significant at p < 0.05; the Bayes factor shows evidence for an effect at 54 %, evidence for no effect at 17 % and is inconclusive at 28 %, and 45 % of the non-significant vertices show evidence for no effect. With 10 participants, 63 % of vertices are inconclusive and only 20 % of the non-significant vertices show evidence for no effect; with all 155, 82 % do. A wider prior favours the null more readily: at 20 participants, evidence for no effect rises from 8.9 % of vertices with a prior scale of 0.5 to 27 % with 1.414. Vertex-wise Bayes factors carry no correction for the number of vertices."
+>
+  <VaBayesDemo client:visible />
+</Demo>
+
+### What the prior does
+
+The JZS prior puts a Cauchy distribution on the standardized effect size $\delta$ under $H_1$, with scale
+$r$: half of the expected effects lie within $\pm r$. A wider prior predicts large effects; when the
+observed effect is small, the wide alternative predicts the data poorly and the null wins more easily. The
+prior scale is therefore a statement of what the hypothesis claims, and results should be reported with
+the scale and checked for robustness across reasonable scales <Cite id="rouder2009" />. As the sample grows,
+the Bayes factor for a true null keeps decreasing, but only slowly (roughly with $\sqrt n$), so evidence
+for absence needs much larger samples than a significant result for a moderate effect.
+
+### Posterior probabilities and estimation
+
+Multiplying the Bayes factor by the prior odds gives posterior odds. With even prior odds, $BF_{10} = 3$
+corresponds to a posterior probability of 0.75 for an effect. Estimating the effect size with its credible
+interval answers a different question from testing, and is often the more useful summary.
+
+### Hierarchical and empirical Bayes models
+
+Group fMRI data are naturally hierarchical: scans within runs, runs within participants, participants
+within groups. Friston and colleagues reformulated conventional neuroimaging analyses as hierarchical
+linear models and connected classical inference to parametric empirical Bayes, in which the variance
+components that act as priors are estimated from the data; once a hierarchical model is fitted, lower
+levels can be revisited with Bayesian inferences <Cite id="friston2002" />. The same logic underlies
+mixed-effects group models that weight participants by their precision (see
+[mixed-effects vs OLS](../mixed-effects/)), spatial priors that let neighbouring voxels inform each other,
+and posterior probability maps that show where the effect exceeds a chosen size with high probability.
+
+### Multiplicity
+
+Bayesian inference does not remove the problem of many tests. A Bayes factor computed at each of
+thousands of vertices, with fixed prior odds, still yields some large values by chance. Bayesian answers
+to multiplicity come from the prior: lower prior odds for each vertex, or a hierarchical model in which the
+proportion of vertices with an effect is estimated and shrinks noisy estimates towards each other.
+
+<TheMath>
+**Bayes factor.** For hypotheses $H_0$ and $H_1$ and data $D$,
+
+$$
+BF_{10} = \frac{p(D \mid H_1)}{p(D \mid H_0)} = \frac{\int p(D \mid \delta)\,p(\delta \mid H_1)\,d\delta}{p(D \mid \delta = 0)}, \qquad
+\frac{P(H_1 \mid D)}{P(H_0 \mid D)} = BF_{10}\,\frac{P(H_1)}{P(H_0)}.
+$$
+
+**JZS Bayes factor for a t test** <Cite id="rouder2009" />. With $\delta \mid g \sim \mathcal N(0, g)$ and
+$g \sim \text{inverse-gamma}(1/2, r^2/2)$, so that $\delta \sim \text{Cauchy}(0, r)$, and $t$ the one-sample
+statistic with $\nu = n - 1$ degrees of freedom and effective sample size $N = n$,
+
+$$
+BF_{10} = \frac{\displaystyle\int_0^\infty (1 + Ng)^{-1/2}\left(1 + \frac{t^2}{(1 + Ng)\,\nu}\right)^{-(\nu+1)/2}
+\frac{r}{\sqrt{2\pi}}\,g^{-3/2} e^{-r^2/(2g)}\,dg}{\left(1 + t^2/\nu\right)^{-(\nu+1)/2}}.
+$$
+
+For two independent groups, $N = n_1 n_2/(n_1 + n_2)$ and $\nu = n_1 + n_2 - 2$. The demo evaluates the
+integral numerically on a logarithmic grid of $g$; it depends on the data only through $t$ and $n$.
+
+**Behaviour.** For fixed $t$, $BF_{10}$ decreases as $n$ grows (Lindley's paradox: a just-significant
+result in a very large sample favours the null). Under the null, $BF_{01}$ grows roughly like $\sqrt N$.
+
+**Empirical Bayes** <Cite id="friston2002" />. In a two-level model
+$\mathbf y = X_1\boldsymbol\theta_1 + \boldsymbol\varepsilon_1$, $\boldsymbol\theta_1 = X_2\boldsymbol\theta_2 + \boldsymbol\varepsilon_2$,
+the covariance of $\boldsymbol\varepsilon_2$ acts as a prior on $\boldsymbol\theta_1$; estimating it from the
+data (for example by restricted maximum likelihood, ReML) and then computing the posterior of
+$\boldsymbol\theta_1$ gives shrinkage estimates and posterior probability maps.
+
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="rouder2009" title="Bayesian t tests for accepting and rejecting the null hypothesis">
+
+#### The study
+
+Rouder and colleagues started from the observation that progress in science often comes from discovering
+invariances, which correspond to null hypotheses, and that conventional significance testing cannot state
+evidence for the null. They presented a Bayes factor alternative to the t test.
+
+#### What they found
+
+The Bayes factor lets researchers express a preference for either the null hypothesis or the alternative.
+They argued that it has a natural and straightforward interpretation, rests on reasonable assumptions, and
+has better properties than other methods of inference advocated in psychology, and they provided a
+web-based program to compute it.
+
+#### Why it matters for this method
+
+This default (JZS) Bayes factor became the standard Bayesian t test in psychology and neuroscience, and it
+applies directly to group maps: the one-sample or two-sample t at each voxel or region converts to a
+Bayes factor. It gives fMRI studies a way to report that an effect is absent, not merely undetected.
+
+</ClassicResult>
+
+<Choosing>
+  - **You want to claim that a region does not respond, or that groups do not differ**: a Bayes factor for the null (in an independent
+  region, or across the map), with the prior stated. - **You want effect sizes with uncertainty**: Bayesian or frequentist estimation with
+  intervals, rather than tests alone. - **Whole-brain mapping with error control**: classical corrected inference remains the standard (see
+  [comparing corrections](../compare-corrections/)); Bayesian maps are a complement, not a correction. - **Multilevel data, few observations
+  per participant**: hierarchical models that pool information across participants and levels <Cite id="friston2002" />.
+</Choosing>
+
+<Decisions>
+  | Decision | Recommended default | Trade-off | |---|---|---| | **Prior on effect size** | JZS Cauchy with scale 0.707, plus a robustness
+  check | Wider priors favour the null for small effects; narrower favour weak effects. | | **Evidence thresholds** | Describe: above 3
+  moderate, above 10 strong, symmetric for the null | Thresholds are conventions; report the values. | | **Test or estimate** | Report
+  effect sizes with credible or confidence intervals alongside | Tests alone hide magnitude. | | **Many regions or vertices** | Lower prior
+  odds or hierarchical shrinkage | Vertex-wise Bayes factors are not corrected. | | **Software** | JASP or BayesFactor for t tests;
+  hierarchical models in SPM, FSL FLAME, brms or Stan | Complex models need checking of convergence and priors. |
+</Decisions>
+
+<Pitfalls>
+- **Reading $BF_{10} < 1$ as evidence for the null when it is close to 1**: values between 1/3 and 3 are
+  inconclusive.
+- **Not stating the prior**, or choosing it after seeing the data.
+- **Treating vertex-wise Bayes factors as corrected for multiple comparisons.**
+- **Confusing the Bayes factor with the posterior probability**: they agree only with even prior odds.
+- **Computing a Bayes factor in a region selected for its effect**: selection biases Bayesian estimates too
+  (see [circular analysis](../circularity/)).
+- **Assuming a Bayesian label fixes low power**: small samples give inconclusive Bayes factors rather than
+  false certainty, which is honest but not informative.
+</Pitfalls>
+
+<Reporting>
+  Report the hypotheses compared, the test statistic and its degrees of freedom, the prior (family and scale) and a robustness check across
+  scales, the Bayes factor values (not only categories), the software, and how regions were defined. For hierarchical models, report the
+  model, priors, estimation method and diagnostics.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from scipy import integrate, stats
+
+
+def jzs_bf10(t, n, r=np.sqrt(2) / 2, n2=None):
+    """Default (JZS) Bayes factor for a one-sample t (n) or two-sample t (n, n2) (Rouder et al., 2009)."""
+    N, nu = (n, n - 1) if n2 is None else (n * n2 / (n + n2), n + n2 - 2)
+    def integrand(g):
+        a = 1 + N * g
+        return a**-0.5 * (1 + t**2 / (a * nu)) ** (-(nu + 1) / 2) * r / np.sqrt(2 * np.pi) * g**-1.5 * np.exp(-(r**2) / (2 * g))
+    num = integrate.quad(integrand, 0, np.inf, limit=200)[0]
+    return num / (1 + t**2 / nu) ** (-(nu + 1) / 2)
+
+
+rng = np.random.default_rng(3)
+for true_d in (0.0, 0.5):
+    for n in (20, 100):
+        x = rng.normal(true_d, 1, n)
+        t = stats.ttest_1samp(x, 0).statistic
+        bf = jzs_bf10(t, n)
+        verdict = "effect" if bf > 3 else "no effect" if bf < 1 / 3 else "inconclusive"
+        print(f"true d {true_d}, n {n:3d}: t = {t:+.2f}, BF10 = {bf:7.3f} -> {verdict}")
+
+# Robustness to the prior scale for one result.
+print({r: round(jzs_bf10(1.0, 50, r), 3) for r in (0.5, 0.707, 1.0, 1.414)})
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['rouder2009', 'friston2002', 'richardson2018']}
+  notes={{
+    rouder2009: 'The classic result above: the default (JZS) Bayes factor for t tests, which can support the null.',
+    friston2002: 'Classical and Bayesian inference in neuroimaging: hierarchical models and empirical Bayes.',
+    richardson2018: 'The ds000228 dataset used in the demo.',
+  }}
+/>

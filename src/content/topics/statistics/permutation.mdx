@@ -1,0 +1,206 @@
+---
+description: Permutation tests for group fMRI - sign flipping and relabelling, the maximum statistic for family-wise error control, exchangeability, the number of permutations and p value resolution, nuisance covariates and the randomise algorithm, on real cortical maps.
+status: draft
+updated: 2026-12-10
+---
+import McPermDemo from '../../../components/demos/group/McPermDemo.tsx';
+
+<TLDR>
+A **permutation test** builds the null distribution of a statistic from the data themselves. If the null
+hypothesis is true, some rearrangements of the data are equally likely: group labels can be shuffled between
+participants, or the signs of each participant's map flipped. Recomputing the statistic for many such
+rearrangements gives its distribution under the null, with only weak assumptions <Cite id="holmes1996,nichols2002" />.
+Recording the **maximum** statistic over the brain in each rearrangement controls the family-wise error rate
+exactly, whatever the smoothness or the dependence between voxels, and the same idea works for cluster size or
+TFCE. Permutation gives nominal error rates where parametric methods can fail <Cite id="eklund2016" />. It needs
+**exchangeability** under the null, enough permutations for the p values you want to report, and care with
+nuisance covariates <Cite id="winkler2014" />.
+</TLDR>
+
+## Intuition
+
+### Rearrangements that the null hypothesis cannot tell apart
+
+Suppose adults and children do not differ. Then the labels "adult" and "child" are arbitrary: any assignment of
+33 labels "adult" among the 155 participants would have produced data just as likely as the real one. Shuffle
+the labels, recompute the t map, repeat a thousand times: the shuffled t values show what differences look like
+when there is nothing to find. The observed t is significant if it is extreme compared with them
+<Cite id="holmes1996" />.
+
+For a one-sample test (is the mean map different from zero?) there are no labels to shuffle. If the null is
+true and each participant's map is symmetric about zero, its sign is arbitrary: flipping the signs of a random
+subset of participants gives another equally likely data set. A paired comparison, such as the first versus the
+second half of a scan, becomes a one-sample test on the differences.
+
+### The maximum statistic
+
+To control the family-wise error, record in each rearrangement not the whole map but its largest |t|. The 95th
+percentile of those maxima is a threshold that the null maximum exceeds in only 5 % of rearrangements, so a
+voxel above it is significant with FWE correction <Cite id="nichols2002" />. The threshold adapts automatically
+to the smoothness of the data and to how the statistics depend on one another. Record the size of the largest
+cluster instead and the same procedure gives cluster-level inference (see [cluster-extent
+inference](../cluster-inference/)); record the maximum TFCE score and it gives [TFCE](../tfce/).
+
+<Demo title="Permutation tests on real maps" caption="Real maps from ds000228 (the participants watched a film). Paired test: each participant's posterior cingulate connectivity map in the second half of the film minus the first half, with random sign flips. With all 155 participants, the 95th percentile of the maximum |t| over 1000 flips is 4.03, below the Bonferroni threshold of 4.55, so 343 vertices survive instead of 173; most of them (301) show weaker connectivity in the second half, and the strongest change is a decrease in right inferior parietal cortex (frontoparietal network, t = −6.78). Its FWE-corrected p is 0.0010, the smallest value 1000 permutations can give (0.0099 with 100, 0.0004 with 2500). At the peak vertex, the permuted t values follow the Student t density. With 20 participants drawn at random, the peak, at nearly the same place, reaches only |t| = 4.89 (uncorrected p = 0.0001, FWE-corrected p ≈ 0.09) and nothing survives. The two halves differ in content, so changes can reflect the film as well as time. Relabelling adults and children (intersubject correlation): 378 vertices survive with 33 adults and 122 children (threshold 4.05, Bonferroni 192 at 4.55); with 20 against 20, 3 vertices (threshold 4.44 with 1000 permutations, 4.24 with 100: thresholds from few permutations are noisy).">
+  <McPermDemo client:visible />
+</Demo>
+
+### Exchangeability
+
+The rearrangements must be equally likely under the null. Shuffling group labels assumes that, if the groups do
+not differ in mean, their maps are otherwise exchangeable; a group with much larger variance, or with a
+different distribution of a confound such as motion, breaks this. Sign flipping assumes symmetric errors.
+Repeated measures (several maps per participant) can only be permuted within or as whole blocks. When the
+design includes nuisance covariates (age, motion, site), the data cannot simply be shuffled; methods such as
+Freedman–Lane permute the residuals of the nuisance-only model and add them back to its fit. Winkler and
+colleagues compared such approximate methods in simulations of typical imaging scenarios and found that, even in
+the presence of nuisance effects, permutation inference can be powerful with excellent control of false
+positives <Cite id="winkler2014" />.
+
+### How many permutations?
+
+A permutation p value is the share of rearrangements at least as extreme as the observed one, counting the
+observed arrangement itself, so with N permutations the smallest possible p value is 1/(N + 1). One thousand
+permutations are enough to tell whether a peak survives at 5 %; reporting p < .001 needs several thousand, and
+the threshold itself is estimated with Monte Carlo error. When the number of possible rearrangements is small
+(few participants), all of them can be enumerated, and the test is exact.
+
+<TheMath>
+**Permutation p value.** With observed statistic $T_0$ and statistics $T_1, \dots, T_N$ from N random
+rearrangements,
+
+$$
+p = \frac{1 + \#\{k : T_k \ge T_0\}}{1 + N}.
+$$
+
+Counting $T_0$ among the rearrangements keeps the test valid (exact when N is large or all rearrangements are
+enumerated).
+
+**Sign flipping (one-sample).** For participant maps $y_i$, draw signs $s_i \in \{-1, +1\}$ and compute
+$t^{(k)}_v = \bar y^{(k)}_v / (\hat\sigma^{(k)}_v / \sqrt n)$ with $y^{(k)}_i = s_i y_i$. Note that
+$\sum_i (s_i y_{iv})^2 = \sum_i y_{iv}^2$: only the sum changes, which makes each flip cheap.
+
+**Relabelling (two-sample).** Permute the assignment of the $n_A + n_B$ participants to groups of the original
+sizes and recompute the two-sample t.
+
+**Maximum statistic.** With $M_k = \max_v |t^{(k)}_v|$, the FWE threshold at α is the $(1-\alpha)$ quantile of
+$\{M_k\}$, and the FWE-corrected p value at voxel v is $(1 + \#\{k : M_k \ge |t_v|\}) / (1 + N)$.
+
+**Monte Carlo error.** A permutation p value estimated from N permutations has standard error about
+$\sqrt{p(1-p)/N}$ (0.007 for p = 0.05 and N = 1000).
+
+**Nuisance covariates (Freedman–Lane).** For $Y = X\beta + Z\gamma + \varepsilon$ with nuisance Z, fit
+$Y = Z\gamma + \varepsilon_Z$, permute the residuals $\hat\varepsilon_Z$, form
+$Y^{*} = Z\hat\gamma + P\hat\varepsilon_Z$, and recompute the statistic for X on $Y^{*}$
+<Cite id="winkler2014" />.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="holmes1996" title="Nonparametric analysis of statistic images">
+
+#### The study
+
+Activation studies were analysed with parametric methods that assumed a particular form of distribution for the
+statistic at each voxel, and treated statistic images as continuous random fields. Holmes, Blair, Watson and
+Ford noted the shortcomings: the many assumptions and approximations may not hold, and the low numbers of
+subjects and scans in typical experiments give noisy statistic images with few degrees of freedom, poorly
+approximated by continuous fields, especially in single-subject studies.
+
+#### What they found
+
+They proposed a nonparametric approach. In a rest-activation study with no real effect, the labelling of scans
+as "active" or "rest" is artificial, so a statistic image formed with another labelling is as likely as the
+observed one; considering all possible relabellings gives a p value for any statistic describing the image.
+Considering the maximal statistic leads to a simple single-threshold test that relies only on minimal
+assumptions about the design, with Type I error (almost) exactly as specified. Because no distribution is
+assumed, other statistics, such as "pseudo" t images with smoothed variance, can be used.
+
+#### Why it matters for this method
+
+This introduced permutation inference to functional imaging. A primer with worked examples and software
+followed <Cite id="nichols2002" />, then a general framework for the GLM with nuisance variables, the
+"randomise" algorithm <Cite id="winkler2014" />. In real null data, permutation gave nominal family-wise error
+rates for voxel-wise and cluster-wise inference where parametric cluster inference failed
+<Cite id="eklund2016" />.
+
+</ClassicResult>
+
+<Choosing>
+- **One-sample or paired group test**: sign flipping (assumes symmetric errors).
+- **Two groups or a continuous regressor**: relabelling; with nuisance covariates, Freedman–Lane
+  <Cite id="winkler2014" />.
+- **Family-wise error over the brain**: the maximum statistic over voxels, clusters or TFCE.
+- **Small samples or little smoothness**: permutation rather than random field theory
+  <Cite id="nichols2003" />.
+- **Repeated measures, families, sites**: restrict permutations to exchangeable blocks.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Rearrangement** | Sign flips (one-sample) or relabelling (groups, regressors) | Must respect exchangeability. |
+| **Statistic** | t, with the maximum over the brain for FWE | Cluster mass or TFCE are more sensitive to extended effects. |
+| **Number of permutations** | 5000 or more for final results; 1000 to explore | p values cannot go below 1/(N + 1). |
+| **Nuisance covariates** | Freedman–Lane | Shuffling raw data with covariates in the model is not exact. |
+| **Unequal group variances** | Check; consider variance groups or a Welch-type statistic | Relabelling assumes exchangeable errors. |
+</Decisions>
+
+<Pitfalls>
+- **Shuffling when exchangeability fails**: groups that differ in variance, in motion or in site are not
+  exchangeable, and the test is no longer exact.
+- **Sign flipping maps that are not centred on zero under the null**, for example correlation maps that are
+  positive everywhere: test differences or contrasts, not raw positive quantities.
+- **Too few permutations**: with 100 permutations the smallest possible p is 0.0099, and the 95th percentile of
+  the maximum is noisy.
+- **Permuting with a different statistic than the one reported**: the null must be built for exactly the
+  statistic tested, maximum included.
+- **Forgetting the dependence across rearrangements of the same data**: reruns with different random seeds give
+  slightly different thresholds; report the number of permutations.
+</Pitfalls>
+
+<Reporting>
+State the rearrangement scheme (sign flips, relabelling, Freedman–Lane, any blocks), the statistic and how
+multiple comparisons were handled (maximum over voxels, clusters or TFCE), the number of permutations, the
+software (for example FSL randomise or nilearn), and the FWE-corrected p values.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from nilearn.mass_univariate import permuted_ols
+
+rng = np.random.default_rng(3)
+n_a, n_b, n_vertices = 20, 20, 2000
+y = rng.standard_normal((n_a + n_b, n_vertices))
+y[:n_a, :100] += 1.0  # group A higher in the first 100 vertices
+
+group = np.r_[np.ones(n_a), np.zeros(n_b)][:, None]  # tested regressor
+intercept = np.ones((n_a + n_b, 1))  # confound: the mean
+out = permuted_ols(group, y, confounding_vars=intercept, model_intercept=False,
+                   n_perm=1000, two_sided_test=True, random_state=0, n_jobs=1, output_type="dict")
+t = out["t"][0]
+p_fwe = 10 ** -out["logp_max_t"][0]  # FWE-corrected p from the maximum-t null
+print(f"vertices with FWE p < .05: {np.sum(p_fwe < 0.05)} (true effects in 100)")
+print(f"false positives among them: {np.sum(p_fwe[100:] < 0.05)}")
+print(f"smallest attainable p with 1000 permutations: {1 / 1001:.4f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['holmes1996', 'nichols2002', 'winkler2014', 'nichols2003', 'eklund2016', 'richardson2018']}
+  notes={{
+    holmes1996: 'The classic result above: permutation and the maximum statistic for statistic images.',
+    nichols2002: 'An accessible primer with worked examples.',
+    winkler2014: 'Permutation inference for the GLM with nuisance variables; the randomise algorithm.',
+    nichols2003: 'Permutation compared with Bonferroni and random field theory.',
+    eklund2016: 'Permutation gave nominal false-positive rates on real null data.',
+    richardson2018: 'The ds000228 dataset used in the demo.',
+  }}
+/>

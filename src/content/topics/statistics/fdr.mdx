@@ -1,0 +1,190 @@
+---
+description: The false discovery rate in neuroimaging - the Benjamini-Hochberg procedure, what FDR control promises compared with family-wise error control, its behaviour on real cortical maps and on null data, and the difference between voxel-wise and topological FDR.
+status: draft
+updated: 2026-12-10
+---
+import McFdrDemo from '../../../components/demos/group/McFdrDemo.tsx';
+import McFdrSimDemo from '../../../components/demos/group/McFdrSimDemo.tsx';
+
+<TLDR>
+The **false discovery rate (FDR)** is the expected share of false positives among the locations declared
+active. The **Benjamini–Hochberg (BH)** procedure controls it by comparing the sorted p values with a line that
+rises with rank: the more small p values there are, the more lenient the threshold becomes
+<Cite id="benjamini1995" />. It was introduced to neuroimaging as a more sensitive alternative to family-wise
+error control <Cite id="genovese2002" />. When there is no effect anywhere, FDR control is the same as FWE
+control; when there are many true effects, it detects many more of them, at the price of accepting that about q
+of the detections are false. The threshold adapts to the data, so the same q gives different thresholds in
+different studies. FDR over voxels is not FDR over activations: a map at q = .05 can contain whole false blobs
+<Cite id="chumbley2009" />.
+</TLDR>
+
+## Intuition
+
+### A budget for mistakes among the discoveries
+
+Family-wise error control asks for maps with no false positives at all, most of the time. When an effect is
+widespread, that is a demanding standard: every true location must clear a threshold set by the worst case of
+pure noise. The false discovery rate relaxes it in a specific way. Among the voxels you declare active, you
+accept that a small share, q on average, are false. If you declare 1000 voxels active at q = 0.05, about 50 are
+expected to be false positives; if you declare 10, about one half of one.
+
+### The Benjamini–Hochberg line
+
+Sort the m p values from smallest to largest and draw the line q·k/m against the rank k. Find the largest rank
+at which a p value is still below the line, and declare that p value and all smaller ones significant
+<Cite id="benjamini1995" />. The first p value is compared with q/m, the Bonferroni threshold; later ones with
+more lenient values. With strong, widespread effects many p values are small, the crossing happens late and
+the threshold is high; with no effect the crossing rarely happens at all.
+
+<Demo title="False discovery rate on real maps" caption="Adults against children at each of 4663 cortical vertices (ds000228; the participants watched a film). With 20 adults and 20 children and the intersubject correlation maps, Bonferroni keeps 51 vertices, uncorrected p < .001 keeps 464, and Benjamini–Hochberg at q = 0.05 keeps 1017: the sorted p values stay under the BH line up to rank 1017, so the threshold becomes p ≤ 0.011 (|t| > 2.68). At q = 0.01 BH keeps 464 and at q = 0.20, 2081. With all 33 adults and 122 children: 192 (Bonferroni), 672 and 1210 (BH, p ≤ 0.013). On null data the threshold does not open up: on 100 random 20-versus-20 splits of the participants, BH at q = 0.05 reported something in 1 % of the splits, and at q = 0.20 in 7 %, but each time with hundreds of vertices at once (51 per split on average). Caveat: intersubject correlation is computed against all other participants, most of them children.">
+  <McFdrDemo client:visible />
+</Demo>
+
+### What the promise means
+
+FDR is an average over repeated experiments: in any one map the share of false detections can be higher or
+lower than q. It also counts voxels: a map at q = 0.05 can contain a whole false cluster as long as it is small
+compared with the true ones. Chumbley and Friston pointed out that because the underlying signal in images is
+spatially continuous, controlling the FDR of voxels is not equivalent to controlling the FDR of activations, and
+proposed controlling the FDR of connected suprathreshold sets characterised by their volume
+<Cite id="chumbley2009" />. Under the complete null, BH declares something with probability at most q, as FWE
+control would; the simulation shows how the error rates separate when some effects are real.
+
+<Demo title="What each correction controls, with known truth" caption="1000 independent tests, 300 replications, real effects of z = 3. With no real effects, uncorrected p < .05 makes about 50 false detections per replication; Bonferroni and BH both report something in about 5 % of replications, so FDR and FWE control coincide. With 10 % real effects, BH detects 49 % of them against 14 % for Bonferroni, with a false discovery rate of 4.3 % but at least one false positive in 89 % of replications; uncorrected testing detects 86 % with 34.5 % of its detections false. With 30 % real effects, BH detects 67 % at a false discovery rate of 3.4 %, below q because it is bounded by q times the share of true nulls.">
+  <McFdrSimDemo client:visible />
+</Demo>
+
+### Dependence
+
+BH is proven for independent tests and for positively dependent ones, which covers smooth images with
+positively correlated noise; a more conservative variant (Benjamini–Yekutieli) is valid for any dependence. In
+neuroimaging the positive dependence condition is usually assumed <Cite id="genovese2002" />.
+
+<TheMath>
+**Definition.** With R detections of which V are false, $\text{FDR} = E\!\left[V/R \mid R > 0\right] P(R > 0)$,
+that is $E[V/R]$ with $V/R = 0$ when $R = 0$.
+
+**Benjamini–Hochberg.** Sort the p values $p_{(1)} \le \dots \le p_{(m)}$. Let
+
+$$
+k^* = \max\{k : p_{(k)} \le \tfrac{k}{m} q\}.
+$$
+
+Reject the hypotheses with $p \le p_{(k^*)}$ (none if no k qualifies). For independent tests,
+$\text{FDR} \le \frac{m_0}{m} q \le q$, where $m_0$ is the number of true null hypotheses
+<Cite id="benjamini1995" />; the same bound was later shown to hold under positive dependence.
+
+**Adjusted p values (q values).** $\tilde p_{(k)} = \min_{j \ge k} \min(1, \tfrac{m}{j} p_{(j)})$; a location is
+significant at level q when $\tilde p \le q$.
+
+**Complete null.** If $m_0 = m$, every detection is false, $V/R = 1$ whenever $R > 0$, so
+$\text{FDR} = P(R > 0) = \text{FWER} \le q$.
+
+**Compared with Bonferroni.** Bonferroni rejects $p \le \alpha/m$, the first step of BH; BH always detects at
+least as much.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="genovese2002" title="Thresholding statistical maps with the false discovery rate">
+
+#### The study
+
+Finding objective and effective thresholds for voxel-wise statistics had been a long-standing problem: with at
+least one test per voxel, thresholds must be corrected, but standard procedures such as Bonferroni tend not to
+be sensitive enough to be useful. Genovese, Lazar and Nichols introduced to the neuroscience literature
+procedures that control the false discovery rate.
+
+#### What they found
+
+FDR procedures operate simultaneously on all the voxel-wise statistics to decide which tests are significant,
+and they control the expected proportion of rejected hypotheses that are falsely rejected. The authors
+demonstrated the approach with simulations and with fMRI data from two simple experiments, and noted that recent
+theoretical work suggested the procedures would be effective for neuroimaging.
+
+#### Why it matters for this method
+
+FDR became a standard option in neuroimaging packages, used when a widespread effect is expected and some false
+positives are acceptable.
+
+</ClassicResult>
+
+<Choosing>
+- **Widespread expected effects and an exploratory aim**: FDR at q = 0.05.
+- **Claims about specific locations, few expected effects**: family-wise error control
+  ([permutation](../permutation/), [random field theory](../voxelwise-fwe/)).
+- **Claims about blobs or regions**: cluster-level inference, or topological FDR on clusters
+  <Cite id="chumbley2009" />.
+- **A handful of ROIs or connections**: BH across them is simple and sensitive.
+- **Many edges of a connectivity matrix**: BH is common; consider network-level methods for structured
+  effects.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Level** | q = 0.05 | Higher q detects more and accepts more false discoveries. |
+| **Procedure** | Benjamini–Hochberg | Benjamini–Yekutieli is valid under any dependence but more conservative. |
+| **Unit** | Voxels or vertices | Voxel-wise FDR does not control false clusters <Cite id="chumbley2009" />. |
+| **Sidedness** | Two-sided p values | One-sided maps tested separately need q/2 each. |
+| **Search space** | The whole brain or a predefined mask | The BH threshold depends on all the p values included, including those far from the effect. |
+</Decisions>
+
+<Pitfalls>
+- **Reading q = 0.05 as "each detection has a 5 % chance of being false"**: it is an average share over
+  experiments, not a property of each voxel.
+- **Comparing thresholds across studies**: the BH threshold depends on how much signal there is; a strong
+  effect elsewhere lowers the bar for weak effects.
+- **Calling voxel-wise FDR blobs "discoveries" one by one**: small false clusters can survive alongside large
+  true ones <Cite id="chumbley2009" />.
+- **Switching from FWE to FDR after the FWE map came out empty**: choose the error rate before looking.
+- **Adding irrelevant voxels to the search** changes the threshold; keep the mask fixed in advance.
+</Pitfalls>
+
+<Reporting>
+State the procedure (Benjamini–Hochberg or another), the level q, the number of tests and the mask, whether
+p values were one- or two-sided, and the resulting p and statistic thresholds. Report effect sizes and share the
+unthresholded maps.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from scipy import stats
+from statsmodels.stats.multitest import multipletests
+
+rng = np.random.default_rng(2)
+n_per_group, m, n_true = 20, 5000, 500
+
+# Two groups; the first n_true vertices have a real group difference (d = 1.2).
+a = rng.standard_normal((n_per_group, m))
+b = rng.standard_normal((n_per_group, m))
+a[:, :n_true] += 1.2
+t, p = stats.ttest_ind(a, b, axis=0)
+
+reject_bh, q_values, _, _ = multipletests(p, alpha=0.05, method="fdr_bh")
+reject_bonf = p < 0.05 / m
+for name, rej in [("uncorrected p < .05", p < 0.05), ("Bonferroni", reject_bonf), ("BH q = .05", reject_bh)]:
+    false = rej[n_true:].sum()
+    print(f"{name:20s} detections {rej.sum():5d} | false {false:4d} | false share {false / max(rej.sum(), 1):.3f}"
+          f" | power {rej[:n_true].mean():.2f}")
+print(f"BH p threshold: {p[reject_bh].max():.2e}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['genovese2002', 'benjamini1995', 'chumbley2009', 'nichols2003', 'richardson2018']}
+  notes={{
+    genovese2002: 'The classic result above: the false discovery rate introduced to neuroimaging.',
+    benjamini1995: 'The Benjamini–Hochberg procedure and the definition of the FDR.',
+    chumbley2009: 'Voxel-wise FDR is not FDR of activations; FDR on clusters instead.',
+    nichols2003: 'Family-wise error control, for comparison.',
+    richardson2018: 'The ds000228 dataset used in the first demo.',
+  }}
+/>

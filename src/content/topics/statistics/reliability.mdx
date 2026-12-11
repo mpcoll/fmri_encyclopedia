@@ -1,0 +1,211 @@
+---
+description: Test-retest reliability of fMRI measures - intraclass correlations, why robust group effects can be unreliable individual differences, what reliability implies for correlations with behaviour, identification (fingerprinting), and how to measure and improve reliability.
+status: draft
+updated: 2026-12-11
+---
+
+import VaReliabilityDemo from '../../../components/demos/group/VaReliabilityDemo.tsx';
+
+<TLDR>
+  **Reliability** is how consistently a measure ranks people when it is measured again. It is usually quantified with an **intraclass
+  correlation (ICC)**: the share of the variance between participants that is stable rather than measurement noise <Cite id="shrout1979" />.
+  Reliability matters whenever fMRI measures are used for individual differences: an unreliable measure cannot correlate strongly with
+  anything, so brain–behaviour correlations are attenuated, need larger samples and replicate poorly. A meta-analysis of task fMRI found a
+  mean ICC of about 0.4 <Cite id="elliott2020" />, and edges of resting-state connectivity averaged about 0.3 <Cite id="noble2019" />. A
+  strong, replicable group effect does not imply reliable individual differences: effects become robust partly because participants differ
+  little
+  <Cite id="hedge2018" />. Reliability improves with more data per participant, and whole patterns can identify individuals even when single
+  values are unreliable <Cite id="finn2015" />.
+</TLDR>
+
+## Intuition
+
+### Group reliability and individual reliability
+
+Two different questions are often mixed up. **Is the group map reproducible?** Averaged over many
+participants, noise cancels, so the group map from one session closely matches the next.
+**Does each person keep their rank?** That depends on how large true differences between people are
+compared with each person's measurement noise. Hedge and colleagues called the consequence the
+_reliability paradox_: tasks become established because their effects are robust across people, which
+requires low variability between people, and low variability between people means low reliability for
+individual differences <Cite id="hedge2018" />.
+
+<Demo
+  title="Test–retest reliability of real seed maps"
+  caption="Each participant's posterior cingulate connectivity map from the first and the second half of the film (79 volumes each, about 2.6 minutes; 155 participants of ds000228). The median ICC(3,1) over the cortex is 0.54. After subtracting each map's mean, which removes overall connectivity levels that vary with motion and arousal, the median is 0.51, from 0.45 in the visual network to 0.57 in the default network. At the default vertex (−45, −62, 31, in the default network) the ICC is 0.61, so a correlation with a perfectly measured variable could not exceed about 0.78. Maps still identify people: the second-half map most similar to a participant's first-half map is their own for 78 % of participants (chance 0.65 %), and 79 % after subtracting the group mean map, which drops the similarity between different participants from 0.51 to 0.00 and within participants from 0.77 to 0.52. Both halves come from one session, so these are optimistic, within-session estimates."
+>
+  <VaReliabilityDemo client:visible />
+</Demo>
+
+### Reliability limits correlations
+
+If a brain measure has reliability $\rho_{xx}$ and a behavioural measure $\rho_{yy}$, their observed
+correlation is at most $\sqrt{\rho_{xx}\rho_{yy}}$ times the true correlation. With an ICC of 0.4 and a
+questionnaire reliability of 0.8, a true correlation of 0.3 is observed as about 0.17, which needs about
+three times as many participants to detect (see [effect sizes, power and sample size](../power-sample-size/)).
+Reliability is therefore as much a part of study design as sample size <Cite id="elliott2020" />.
+
+### Identification versus reliability
+
+Patterns across many vertices or connections can be distinctive even when each single value is noisy:
+the combination of many weakly reliable values can still pick out a person among many. Finn and colleagues
+showed that connectivity profiles act as a fingerprint that identifies people across sessions and even
+between task and rest <Cite id="finn2015" />. In the demo, subtracting the group mean map lowers the
+similarity of each participant's two halves (from 0.77 to 0.52) but improves identification, especially
+from the second half to the first (69 % to 78 %), because it removes the shared pattern that makes
+everyone's maps alike.
+
+### What raises reliability
+
+More data per participant (longer or more scans) reduces measurement noise; reliability of connectivity
+improves with more within-participant data, stronger within-network cortical edges, eyes-open and active
+recordings, and shorter test–retest intervals <Cite id="noble2019" />. Noble and colleagues also found
+higher reliability without artifact correction, likely in part because artifacts are themselves reliable,
+which is why reliability must not be pursued at the expense of validity <Cite id="noble2019" />. Measures
+built to differ between people (individual-specific regions, multivariate scores) and modelling choices
+that reduce noise (for example averaging over regions) also help.
+
+<TheMath>
+**Classical test theory.** An observed score is $X = T + E$, true score plus error, with reliability
+$\rho_{xx} = \sigma_T^2 / (\sigma_T^2 + \sigma_E^2)$. For two measures with independent errors,
+
+$$
+r_{xy} = r_{T_x T_y}\sqrt{\rho_{xx}\rho_{yy}},
+$$
+
+the attenuation of correlations by unreliability. Dividing by $\sqrt{\rho_{xx}\rho_{yy}}$ gives the
+disattenuated correlation, which is only as good as the reliability estimates.
+
+**Intraclass correlations** for $n$ participants measured $k$ times, from a two-way ANOVA with
+mean squares for participants ($MS_R$), sessions ($MS_C$) and error ($MS_E$) <Cite id="shrout1979" />:
+
+$$
+\mathrm{ICC}(3,1) = \frac{MS_R - MS_E}{MS_R + (k-1)MS_E}, \qquad
+\mathrm{ICC}(2,1) = \frac{MS_R - MS_E}{MS_R + (k-1)MS_E + k(MS_C - MS_E)/n}.
+$$
+
+ICC(3,1) measures consistency (session-wide shifts do not count as error); ICC(2,1) measures absolute
+agreement (they do). Both can be negative when the between-participant variance is smaller than the error.
+
+**Spearman–Brown.** Averaging $m$ parallel measurements raises reliability to
+$m\rho / (1 + (m-1)\rho)$: two halves with an ICC of 0.54 predict about 0.70 for the whole run, provided the
+halves are parallel.
+
+**Identification accuracy.** With maps $\mathbf a_i$ (session 1) and $\mathbf b_j$ (session 2), participant
+$i$ is identified when $\operatorname{corr}(\mathbf a_i, \mathbf b_i) > \operatorname{corr}(\mathbf a_i, \mathbf b_j)$
+for all $j \ne i$; chance is $1/n$ <Cite id="finn2015" />.
+
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="elliott2020" title="The test–retest reliability of task fMRI">
+
+#### The study
+
+Elliott and colleagues asked whether common task-fMRI measures are reliable enough for biomarker
+discovery and individual-differences research. They meta-analysed 90 experiments (1,008 participants) and
+estimated test–retest reliability of activity in a priori regions of interest across 11 common tasks in
+the Human Connectome Project (45 participants) and the Dunedin Study (20 participants).
+
+#### What they found
+
+Overall reliability in the meta-analysis was poor, with a mean ICC of 0.397. In the two new datasets, the
+reliabilities of task activity in a priori regions were also poor, with ICCs from 0.067 to 0.485. They
+concluded that common task-fMRI measures were not then suitable for brain biomarker discovery or for
+individual-differences research, and reviewed avenues for improving reliability.
+
+#### Why it matters for this method
+
+The paper made reliability a central concern for anyone correlating fMRI measures with traits, symptoms
+or behaviour. A companion literature on connectivity reached a similar conclusion at the level of single
+edges (mean ICC 0.29) while identifying factors that raise reliability <Cite id="noble2019" />.
+
+</ClassicResult>
+
+<Choosing>
+  - **Group-level questions (where in the brain, on average)**: individual reliability matters less; group maps can be reproducible with
+  modest individual ICCs. - **Individual differences, prediction or biomarkers**: estimate reliability in your data (test–retest sessions,
+  or split halves corrected with Spearman–Brown) and plan the sample from the attenuated effect. - **Choosing between measures**: prefer the
+  more reliable one only if it is equally valid; artifacts such as motion are highly reliable too <Cite id="noble2019" />. - **Low
+  single-value reliability**: aggregate (regions, networks, multivariate scores) or collect more data per participant.
+</Choosing>
+
+<Decisions>
+  | Decision | Recommended default | Trade-off | |---|---|---| | **ICC form** | ICC(3,1) for consistency across sessions; ICC(2,1) when
+  session shifts matter | Report which one; values differ when sessions differ in mean. | | **Retest design** | Separate sessions, days to
+  weeks apart | Split halves of one session overestimate reliability. | | **Amount of data** | As much per participant as feasible | Longer
+  scans cost time and may tire participants. | | **Measure** | Aggregated or multivariate measures for individual differences | Less
+  spatially specific. | | **Uncertainty** | Confidence intervals for ICCs | Small retest samples give very wide intervals. |
+</Decisions>
+
+<Pitfalls>
+  - **Inferring individual reliability from a reproducible group map**: they answer different questions
+  <Cite id="hedge2018" />. - **Within-session split-half estimates reported as test–retest reliability**: shared session effects (head
+  position, arousal, motion) inflate them, as in the demo. - **Reliability driven by artifacts**: motion and physiological noise are stable
+  traits too, and can make an invalid measure look reliable <Cite id="noble2019" />. - **Correlating unreliable measures in small samples**
+  and interpreting non-replication as a failed theory. - **Thresholded overlap (Dice) as reliability**: it depends on the threshold and on
+  power, not only on the stability of the underlying values.
+</Pitfalls>
+
+<Reporting>
+  Report the reliability measure (ICC form, or the similarity metric for maps), the retest interval and whether sessions were separate, the
+  amount of data per session, the regions or vertices summarized, and confidence intervals. For brain–behaviour studies, report or cite the
+  reliability of both measures.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+
+
+def icc_maps(a, b):
+    """ICC(3,1) and ICC(2,1) per column, for two sessions a, b (participants x measures)."""
+    n = a.shape[0]
+    x = np.stack([a, b], axis=1)  # participants x 2 sessions x measures
+    grand = x.mean(axis=(0, 1))
+    subj = x.mean(axis=1)
+    sess = x.mean(axis=0)
+    ms_r = 2 * ((subj - grand) ** 2).sum(0) / (n - 1)
+    ms_c = n * ((sess - grand) ** 2).sum(0)
+    ms_e = ((x - subj[:, None] - sess[None] + grand) ** 2).sum(axis=(0, 1)) / (n - 1)
+    icc31 = (ms_r - ms_e) / (ms_r + ms_e)
+    icc21 = (ms_r - ms_e) / (ms_r + ms_e + 2 * (ms_c - ms_e) / n)
+    return icc31, icc21
+
+
+rng = np.random.default_rng(0)
+n, n_vert = 60, 2000
+true = rng.normal(0, 1, (n, n_vert))  # stable individual maps
+s1 = true + rng.normal(0, 1, (n, n_vert))  # session 1 = true + noise (reliability 0.5)
+s2 = true + rng.normal(0, 1, (n, n_vert)) + 0.3  # session 2, with a global shift
+icc31, icc21 = icc_maps(s1, s2)
+print(f"median ICC(3,1) {np.median(icc31):.2f}, ICC(2,1) {np.median(icc21):.2f}")
+
+# Identification: is each participant's session-2 map their best match?
+z = lambda m: (m - m.mean(1, keepdims=True)) / m.std(1, keepdims=True)
+sim = z(s1) @ z(s2).T / n_vert
+print(f"identification accuracy {np.mean(sim.argmax(1) == np.arange(n)):.0%} (chance {1 / n:.1%})")
+
+# Attenuation: a true correlation of 0.3 observed through a measure with reliability 0.5.
+print(f"expected observed r = {0.3 * np.sqrt(0.5 * 1.0):.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['elliott2020', 'noble2019', 'hedge2018', 'finn2015', 'shrout1979', 'richardson2018']}
+  notes={{
+    elliott2020: 'The classic result above: poor test–retest reliability of common task-fMRI measures.',
+    noble2019: 'Meta-analysis of edge-level connectivity reliability and the factors that influence it.',
+    hedge2018: 'The reliability paradox: robust tasks do not give reliable individual differences.',
+    finn2015: 'Connectivity profiles identify individuals across sessions and conditions.',
+    shrout1979: 'The forms of the intraclass correlation and when to use each.',
+    richardson2018: 'The ds000228 dataset used in the demo.',
+  }}
+/>

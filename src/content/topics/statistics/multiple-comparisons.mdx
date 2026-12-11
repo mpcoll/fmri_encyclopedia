@@ -1,0 +1,200 @@
+---
+description: The multiple comparisons problem in fMRI - why thousands of tests at p < .05 guarantee false positives, the family-wise error rate and the false discovery rate, and how often random groups of real participants differ somewhere in the brain.
+status: draft
+updated: 2026-12-10
+---
+import McNullSplitsDemo from '../../../components/demos/group/McNullSplitsDemo.tsx';
+
+<TLDR>
+A group map is a test at every voxel or vertex, tens of thousands of tests at once. At an uncorrected
+threshold of p < .05, about 5 % of the locations where nothing is going on are declared active, and with that
+many tests some false positives are practically certain. A **correction for multiple comparisons** controls an
+error rate over the whole map instead of at each location. The **family-wise error rate (FWE)** is the
+probability of at least one false positive anywhere; the **false discovery rate (FDR)** is the expected share
+of false positives among the locations declared active <Cite id="nichols2003,genovese2002" />. Thresholds such
+as "p < .001 uncorrected" or "p < .005 with 10 voxels" control neither <Cite id="bennett2009" />. Which error
+rate to control, and with which method (Bonferroni, random field theory, permutation, cluster-level
+inference), is the subject of the next pages.
+</TLDR>
+
+## Intuition
+
+### Many tests, many chances
+
+One test at α = 0.05 is wrong 5 % of the time when its null hypothesis is true. A whole-brain analysis runs a
+test at every voxel, often more than 50 000 of them in a volume, or at every vertex of a cortical surface. If
+there is no effect anywhere and the tests were independent, the expected number of false positives at p < .05
+would be 5 % of all locations, and the probability of at least one would be indistinguishable from 1. Every
+uncorrected map of noise shows "activations", and they look convincing because they come in blobs: the data
+are smooth, so neighbouring tests make the same mistake together.
+
+### Real participants, random groups
+
+The cleanest null data come from real scans with a fake design: split real participants into two groups at
+random and compare them. Any difference is noise, but it is realistic noise, with the real smoothness, real
+outliers and the real distribution of the maps. The demo does this with the cortical maps of 155 participants
+of the ds000228 dataset <Cite id="richardson2018" />.
+
+<Demo title="Random groups of real participants differ somewhere" caption="Two random groups of 20 participants are compared with a t test at each of 4663 cortical vertices; every coloured vertex is a false positive. Press Run 100 more splits three times (300 random splits, intersubject correlation maps): at p < .05, 5.3 % of the vertices pass on average and every split has false positives; at p < .01, 1.1 % of the vertices and 89 % of the splits; at p < .001, 0.12 % of the vertices and 32 % of the splits; at the Bonferroni threshold, 2 % of the splits. The per-vertex rates match the nominal α. The family-wise rates are far below what independent tests would give (99 % at p < .001), because neighbouring vertices are correlated, but far above 5 %. The seed maps and groups of 10 or 77 give similar figures (30 to 39 % of splits at p < .001, 0 to 2 % with Bonferroni).">
+  <McNullSplitsDemo client:visible />
+</Demo>
+
+### Two ways to count errors
+
+The **per-test error rate** is what an uncorrected threshold controls: the share of null locations declared
+active. The **family-wise error rate** counts a whole map as wrong if it contains any false positive; a
+threshold that controls it at 5 % produces a map with no false positives in 95 % of null experiments. The
+**false discovery rate** tolerates some false positives as long as they are a small share of the
+detections <Cite id="benjamini1995,genovese2002" />; it is more sensitive when there are many true effects,
+and equivalent to FWE control when there are none.
+
+### Why not just lower the threshold?
+
+Fixed rules of thumb, such as p < .001 uncorrected, are stricter than p < .05 but control no error rate over
+the map: their family-wise error depends on the number of tests and the smoothness of the data, which differ
+between studies <Cite id="bennett2009" />. The opposite concern is real too: stringent corrections miss true
+effects, especially small ones in small samples, and Lieberman and Cunningham argued that the balance had
+tipped too far towards avoiding false positives <Cite id="lieberman2009" />. The principled answer to both is
+to choose an error rate deliberately, control it with a valid method, and report effect sizes and
+unthresholded maps so that others can judge and combine the results.
+
+<TheMath>
+**Per-test error.** With m tests at level α, each null test is declared active with probability α.
+
+**Family-wise error rate.** $\text{FWER} = P(V \ge 1)$, where V is the number of false positives. For m
+independent null tests, $\text{FWER} = 1 - (1-\alpha)^m$: for α = 0.05 and m = 4663 cortical vertices this is
+1 to many decimal places. For dependent tests it is lower, but there is no formula; it depends on the
+correlation between tests.
+
+**Bonferroni.** Testing each location at α/m guarantees $\text{FWER} \le \alpha$ for any dependence, because
+$P(\bigcup_v \{\text{false positive at } v\}) \le \sum_v \alpha/m = \alpha$. It is conservative when tests are
+positively correlated, as smooth maps are (see [voxel-wise FWE](../voxelwise-fwe/)).
+
+**False discovery rate.** With R detections of which V are false,
+$\text{FDR} = E[V/R]$, taking V/R = 0 when R = 0. If all null hypotheses are true, V = R and FDR = FWER
+(see [false discovery rate](../fdr/)).
+
+**Maximum statistic.** A threshold u controls FWER at α exactly when
+$P(\max_v T_v > u) = \alpha$ under the null: controlling the family-wise error is the same as knowing the
+distribution of the largest statistic in the map. Random field theory approximates that distribution from
+the smoothness; permutation estimates it from the data (see [permutation tests](../permutation/)).
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="bennett2009" title="The principled control of false positives">
+
+#### The study
+
+Bennett, Wolford and Miller wrote a commentary on how neuroimaging studies dealt with the multiple testing
+problem. Methods that limit the family-wise error rate or the false discovery rate were well established and
+known to limit false positives across the whole brain, but a minority of papers published every month still
+used thresholds that limit only the probability of a false positive at each voxel.
+
+#### What they found
+
+Such voxel-wise thresholds give no information on the global rate of false positives in a map. The authors
+argued for a principled approach: one that places appropriate limits on the rate of false positives across the
+whole brain, so that readers have the information they need to evaluate the results.
+
+#### Why it matters for this method
+
+It framed the choice not as strict versus lenient thresholds, but as controlled versus uncontrolled error
+rates. A companion paper in the same issue argued the other side, that stringent thresholds increase missed
+effects and that replication and meta-analysis should weigh more than single studies
+<Cite id="lieberman2009" />. Both views agree that the error rate of a map must be known to interpret it.
+
+</ClassicResult>
+
+<Choosing>
+- **You need to say whether any given location is active, with few false alarms**: control the family-wise
+  error rate, with [permutation](../permutation/) or [random field theory](../voxelwise-fwe/).
+- **You expect many true effects and accept a small share of false ones**: control the
+  [false discovery rate](../fdr/).
+- **You care about extended regions rather than single locations**: [cluster-extent
+  inference](../cluster-inference/) or [TFCE](../tfce/), both FWE-controlled at the level of clusters or
+  locations.
+- **You have a prior region**: test it alone, or correct within it ([small-volume
+  correction](../small-volume/)), declared before looking.
+- **Exploratory analysis**: report it as such, with unthresholded maps; do not present uncorrected peaks as
+  findings.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Error rate** | FWE at 5 % for confirmatory claims about locations | FDR is more sensitive with many true effects but tolerates some false positives. |
+| **Search space** | The whole brain, or a region declared in advance | Smaller search spaces need smaller corrections, but only if chosen independently of the data. |
+| **Method** | Permutation (maximum statistic) or random field theory with sufficient smoothness | See [compare corrections](../compare-corrections/). |
+| **Inference level** | Voxel or vertex level for localization; cluster level for sensitivity to extended effects | A significant cluster says only that the cluster contains some signal. |
+| **Two-sided tests** | Test both directions, or halve α when testing both one-sided maps | Reporting two one-sided maps at α each doubles the error rate. |
+</Decisions>
+
+<Pitfalls>
+- **Reporting "p < .001 uncorrected" peaks as results**: the family-wise error of such a map is unknown and
+  often high <Cite id="bennett2009" />.
+- **Correcting over a small region chosen after seeing the whole-brain map**: the correction is then circular
+  (see [circular analysis](../circularity/)).
+- **Running many contrasts, maps or models and correcting only within each**: the multiplicity across
+  analyses remains (see [multiverse analysis](../multiverse/)).
+- **Treating a non-significant corrected map as evidence of no effect**: a correction trades sensitivity for
+  error control; absence of evidence is not evidence of absence (see [Bayesian
+  approaches](../bayesian/)).
+- **Showing only thresholded maps**: unthresholded statistical maps, shared openly, let others judge effects
+  that fall just short of the threshold.
+</Pitfalls>
+
+<Reporting>
+State the number of tests (voxels or vertices in the search space), the error rate controlled (FWE or FDR) and
+its level, the method (Bonferroni, random field theory, permutation with the number of permutations, cluster or
+TFCE with its parameters), whether tests were one- or two-sided, and any region of interest and how it was
+defined. Share the unthresholded statistical maps.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from scipy import stats
+
+rng = np.random.default_rng(0)
+n_per_group, n_vertices, n_splits = 20, 4000, 200
+alphas = {"p < .05": 0.05, "p < .001": 0.001, "Bonferroni": 0.05 / n_vertices}
+
+# Smooth null "maps": white noise averaged over neighbours along a 1-D chain of vertices.
+def smooth_maps(n):
+    x = rng.standard_normal((n, n_vertices + 20))
+    kernel = np.ones(21) / 21
+    return np.array([np.convolve(row, kernel, mode="valid") for row in x])
+
+any_fp = {k: 0 for k in alphas}
+frac_fp = {k: 0.0 for k in alphas}
+for _ in range(n_splits):
+    a, b = smooth_maps(n_per_group), smooth_maps(n_per_group)  # two random groups: no true difference
+    t, p = stats.ttest_ind(a, b, axis=0)
+    for k, alpha in alphas.items():
+        any_fp[k] += (p < alpha).any()
+        frac_fp[k] += (p < alpha).mean() / n_splits
+
+for k, alpha in alphas.items():
+    print(f"{k:11s} per-vertex error {frac_fp[k]:.4f} | family-wise error {any_fp[k] / n_splits:.2f}"
+          f" | independent tests would give {1 - (1 - alpha) ** n_vertices:.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['bennett2009', 'lieberman2009', 'nichols2003', 'genovese2002', 'benjamini1995', 'richardson2018']}
+  notes={{
+    bennett2009: 'The classic result above: control a map-wide error rate, not a per-voxel one.',
+    lieberman2009: 'The counterpoint: the cost of stringent thresholds in missed effects.',
+    nichols2003: 'Review of family-wise error control: Bonferroni, random field theory and permutation.',
+    genovese2002: 'The false discovery rate introduced to neuroimaging.',
+    benjamini1995: 'The original false discovery rate procedure.',
+    richardson2018: 'The ds000228 dataset used in the demo.',
+  }}
+/>

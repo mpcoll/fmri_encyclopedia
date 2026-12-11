@@ -1,0 +1,230 @@
+---
+description: Effect sizes, statistical power and sample size in fMRI - what power depends on, why small samples give inflated effects and poor replication (the winner's curse), how effect sizes differ for within-person maps and brain–behaviour associations, and how to plan a study.
+status: draft
+updated: 2026-12-11
+---
+
+import VaPowerDemo from '../../../components/demos/group/VaPowerDemo.tsx';
+
+<TLDR>
+  **Power** is the probability of detecting an effect that exists. It depends on the effect size, the sample size and the threshold, and
+  fMRI thresholds are strict because thousands of tests are corrected for. Low power does more than miss effects: the effects that do pass
+  the threshold are **inflated** (the winner's curse), a smaller share of significant results are true, and results replicate poorly
+  <Cite id="button2013,ioannidis2008" />. Within-person effects, such as a task contrast or a strong network map, can be large and
+  detectable with tens of participants; **associations between individual differences in brain measures and behaviour** are usually small
+  and need hundreds to thousands
+  <Cite id="marek2022,cremers2017" />. Plan the sample from a realistic effect size (from independent large studies, not from the peak of a
+  small pilot), for the specific test and correction you will use.
+</TLDR>
+
+## Intuition
+
+### What sets power
+
+For a one-sample test, the t statistic grows with $d\sqrt n$, where $d$ is the standardized effect (the
+mean effect divided by its between-participant standard deviation). Power is the probability that $t$
+exceeds the threshold. Halving the effect size needs four times the participants for the same power; a
+stricter threshold (Bonferroni over thousands of vertices, or a voxel-wise family-wise correction) needs
+more participants again (see [the multiple comparisons problem](../multiple-comparisons/)). In fMRI the
+between-participant standard deviation contains both true individual differences and measurement noise,
+so longer scans and better preprocessing raise $d$ by reducing the noise part
+
+<Cite id="mumford2008,desmond2002" />.
+
+### Inflation and replication
+
+Among many tests at low power, the estimates that pass a strict threshold are those whose noise happened
+to push them up. Their reported effect sizes are therefore too large, and an independent sample of the
+same size often fails to find them again <Cite id="ioannidis2008,button2013" />. Turner and colleagues,
+subsampling large task datasets, found that the replicability of typical sample sizes was modest and that
+even samples of about 100 fell well short of perfect replicability <Cite id="turner2018" />.
+
+<Demo
+  title="Power, replication and inflation by subsampling 155 real participants"
+  caption="The full ds000228 sample is treated as the population: each step draws 100 pairs of disjoint samples (discovery and replication), tests every vertex, and compares with the effect in the full sample. For the within-person map contrast (each vertex's posterior cingulate connectivity minus the participant's average over the cortex) at p < 0.001 per vertex, power for vertices with |d| between 0.75 and 0.9 is 10 % with 10 participants, 51 % with 20 and 94 % with 40, and 73 % of the significant vertices with 20 participants are significant again, with the same sign, in an independent sample. Effects at the significant vertices are inflated by a factor of 1.26 with 10 participants and 1.02 with 75. For the correlation between intersubject correlation and age in children (p < 0.001), even the strongest associations (|r| 0.35 to 0.5) are detected in 9 % of samples of 30 children, and 4.6 % of the significant vertices replicate; with 60 children, 44 % and 22 %. The full-sample reference contains the subsamples, so it is itself an estimate."
+>
+  <VaPowerDemo client:visible />
+</Demo>
+
+### Within-person maps and brain–behaviour associations
+
+The two effects in the demo behave very differently. A within-person map contrast is large where the
+network is strong: most participants show it, and $d$ can exceed 1. An association across participants
+between a brain measure and age, a test score or a symptom is a correlation, and correlations of 0.1 to 0.3
+are typical in large samples. Using three of the largest neuroimaging datasets, about 50,000 people in
+total, Marek and colleagues found that such brain-wide associations were smaller than previously
+thought, so typical studies were underpowered, with inflated effect sizes and replication failures; as
+samples grew into the thousands, replication improved and inflation decreased <Cite id="marek2022" />.
+Cremers and colleagues showed by simulation that common sample sizes (20 to 30) poorly represent weak,
+diffuse effects of this kind, and that data from the Human Connectome Project resembled the weak diffuse
+scenario <Cite id="cremers2017" />.
+
+### Planning a study
+
+1. **Name the test** that answers the question (one-sample map, group comparison, correlation, region of
+   interest) and its threshold (corrected whole-brain, or an independent region).
+2. **Take the effect size from independent, large studies** or a meta-analysis, and plan for a smaller
+   value than the literature's peak estimates, which are inflated by selection.
+3. **Compute the sample** for that test, threshold and power (often 80 % or 90 %); for regions of interest,
+   use the effect's expected size in the region, not at a voxel.
+4. **Raise the effect where possible**: more data per participant, better designs (see
+   [design efficiency](../../design-acquisition/design-efficiency/)), regions of interest defined independently, or
+   multivariate models that pool weak effects <Cite id="cremers2017" />.
+
+<TheMath>
+**One-sample test.** With $n$ participants and standardized effect $d = \mu/\sigma$, the t statistic has a
+noncentral t distribution with $n-1$ degrees of freedom and noncentrality $\delta = d\sqrt n$. Power at
+two-sided level $\alpha$ is
+
+$$
+1 - \beta = P\big(|T_{n-1}(\delta)| > t_{1-\alpha/2,\,n-1}\big) \approx \Phi\big(d\sqrt n - z_{1-\alpha/2}\big).
+$$
+
+For 80 % power, $n \approx \big((z_{1-\alpha/2} + z_{0.8})/d\big)^2$: about 8 participants for $d = 1$ at
+$\alpha = 0.05$, 35 at $\alpha = 0.001$ for $d = 0.7$, and far more at a Bonferroni level over thousands of
+vertices.
+
+**Correlation.** For a correlation $\rho$, $\operatorname{atanh}(r) \approx \mathcal N(\operatorname{atanh}\rho, 1/(n-3))$, so
+$n \approx \big((z_{1-\alpha/2} + z_{1-\beta})/\operatorname{atanh}\rho\big)^2 + 3$: about 85 participants for
+$\rho = 0.3$ and 780 for $\rho = 0.1$ at $\alpha = 0.05$ and 80 % power; about 180 and 1,700 at
+$\alpha = 0.001$.
+
+**Winner's curse.** If $\hat d \sim \mathcal N(d, 1/n)$ and only results with $\hat d\sqrt n > z$ are kept,
+
+$$
+\mathbb E[\hat d \mid \text{significant}] = d + \frac{1}{\sqrt n}\,\frac{\phi(z - d\sqrt n)}{1 - \Phi(z - d\sqrt n)} > d,
+$$
+
+and the inflation is largest when power is low <Cite id="ioannidis2008" />.
+
+**Within- and between-participant variance.** For a first-level contrast with within-participant variance
+$\sigma_w^2$ (falling with scan length) and true between-participant variance $\sigma_b^2$, the group-level
+effect size is $d = \mu/\sqrt{\sigma_b^2 + \sigma_w^2}$, so more data per participant raises $d$ until
+$\sigma_b^2$ dominates <Cite id="mumford2008" />.
+
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="button2013" title="Power failure">
+
+#### The study
+
+Button and colleagues examined statistical power across neuroscience, including meta-analyses of
+neuroimaging studies, and set out why low power matters beyond missed effects.
+
+#### What they found
+
+The average statistical power of studies in the neurosciences was very low. A study with low power has a
+reduced chance of detecting a true effect, and also a reduced likelihood that a statistically significant
+result reflects a true effect. The consequences include overestimates of effect size and low
+reproducibility of results. They also discussed the ethical dimension: unreliable research is inefficient
+and wasteful.
+
+#### Why it matters for this method
+
+fMRI combines small samples, many tests and strict corrections, which is the setting where low power is
+most damaging. The paper shifted the discussion from false positives alone to the reliability of
+significant results, and later work quantified the problem for fMRI replicability and for brain–behaviour
+associations <Cite id="turner2018,marek2022" />.
+
+</ClassicResult>
+
+<Choosing>
+  - **Within-person effects (task contrasts, strong network maps)**: tens of participants can give good power for large effects; check with
+  an effect size from independent data and the planned correction. - **Group differences and brain–behaviour correlations**: expect small
+  effects; plan for hundreds of participants or more, or use consortia and open data <Cite id="marek2022" />. - **A pilot study**: use it to
+  test feasibility, not to estimate the effect size, which will be noisy and, if taken from the peak, inflated. - **Fixed sample size**:
+  prefer independent regions of interest, multivariate prediction, or Bayesian estimation of effect sizes over many whole-brain tests (see
+  [Bayesian approaches](../bayesian/)).
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Effect size for planning** | From large independent studies or meta-analyses, shrunk towards zero | Pilot and peak estimates are inflated. |
+| **Target power** | 80 % or 90 % for the primary test | Higher power needs more participants. |
+| **Threshold in the calculation** | The one you will use: corrected whole-brain, or the ROI test | Power at p < 0.05 overstates whole-brain power. |
+| **Unit of the effect** | Between-participant standardized effect (d or r) | Within-participant t maps overstate group-level effects. |
+| **Tools** | Simulation from your design, or dedicated fMRI power tools <Cite id="mumford2008" /> | Simple formulas ignore spatial structure and correction. |
+</Decisions>
+
+<Pitfalls>
+- **Planning from the effect size at the peak of a small study**: the winner's curse makes it too large.
+- **Using p < 0.05 power for a whole-brain corrected test.**
+- **Interpreting a non-significant result in an underpowered study as evidence of no effect** (see
+  [Bayesian approaches](../bayesian/) for evidence for the null).
+- **Treating a significant result in a small study as reliable because it survived correction**: correction
+  controls false positives, not inflation or replicability <Cite id="button2013" />.
+- **Comparing the number of significant voxels between groups or studies of different sizes**: it mostly
+  tracks sample size.
+</Pitfalls>
+
+<Reporting>
+  Report how the sample size was chosen: the target effect size and its source, the test and threshold, and the power; or state that no
+  power analysis was done. Report effect sizes with confidence intervals and unthresholded maps, so that later studies can plan from them{' '}
+  <Cite id="poldrack2017" />.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+from scipy import stats
+
+
+def power_one_sample(d, n, alpha):
+    """Power of a two-sided one-sample t test (noncentral t)."""
+    df, nc = n - 1, d * np.sqrt(n)
+    tc = stats.t.ppf(1 - alpha / 2, df)
+    lower = stats.nct.cdf(-tc, df, nc)  # effects in the wrong direction (negligible here)
+    return float(stats.nct.sf(tc, df, nc) + np.nan_to_num(lower))
+
+
+def n_for_correlation(rho, alpha=0.05, power=0.8):
+    z = stats.norm.ppf(1 - alpha / 2) + stats.norm.ppf(power)
+    return int(np.ceil((z / np.arctanh(rho)) ** 2 + 3))
+
+
+for alpha, label in [(0.05, "p < 0.05"), (0.001, "p < 0.001"), (0.05 / 5000, "Bonferroni, 5000 tests")]:
+    print(label, {n: round(power_one_sample(0.8, n, alpha), 2) for n in (10, 20, 40)})
+print("n for r = 0.3:", n_for_correlation(0.3), "| r = 0.1:", n_for_correlation(0.1))
+
+# Winner's curse by simulation: true d = 0.5, n = 20, keep only significant estimates.
+rng = np.random.default_rng(1)
+x = rng.normal(0.5, 1, size=(20000, 20))
+d_hat = x.mean(1) / x.std(1, ddof=1)
+sig = stats.ttest_1samp(x, 0, axis=1).pvalue < 0.001
+print(f"power {sig.mean():.2f}; mean d among significant {d_hat[sig].mean():.2f} (true 0.5)")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={[
+    'button2013',
+    'marek2022',
+    'turner2018',
+    'cremers2017',
+    'ioannidis2008',
+    'mumford2008',
+    'desmond2002',
+    'poldrack2017',
+    'richardson2018',
+  ]}
+  notes={{
+    button2013: 'The classic result above: low power in neuroscience, inflated effects and poor reproducibility.',
+    marek2022: 'Brain-wide association studies need thousands of individuals for reproducible effects.',
+    turner2018: 'Replicability of task fMRI as a function of sample size, by subsampling large datasets.',
+    cremers2017: 'Weak diffuse versus strong localized effects: power and inference in fMRI.',
+    ioannidis2008: 'Why newly discovered associations are inflated.',
+    mumford2008: 'Power calculation for group fMRI studies accounting for design and autocorrelation.',
+    desmond2002: 'Early estimates of sample size for fMRI.',
+    poldrack2017: 'Recommendations for power analysis and transparent reporting.',
+    richardson2018: 'The ds000228 dataset used in the demo.',
+  }}
+/>

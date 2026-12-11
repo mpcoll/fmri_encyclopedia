@@ -1,0 +1,197 @@
+---
+description: Circular analysis (double dipping) - why selecting voxels, regions or features with the same data you then test inflates effects, how it appears in correlations with behaviour, regions of interest and decoding, and how independent selection, cross-validation and held-out data avoid it.
+status: draft
+updated: 2026-12-11
+---
+
+import VaCircularityDemo from '../../../components/demos/group/VaCircularityDemo.tsx';
+
+<TLDR>
+  An analysis is **circular** when the data used to *select* something (voxels, a region of interest, a time window, features for a
+  classifier) are used again to *measure* the effect in what was selected, and the measurement is not independent of the selection under the
+  null hypothesis. Selection picks the places where the noise happened to favour the effect, so the reported effect is inflated, sometimes
+  from nothing at all <Cite id="kriegeskorte2009" />. The classic example is a brain–behaviour correlation reported at the voxels that were
+  chosen because they correlated most strongly with behaviour <Cite id="vul2009" />. The cure is independence: select with one dataset (a
+  localizer, other runs, other participants, an anatomical atlas or the literature) and measure with another, or nest the selection inside
+  cross-validation.
+</TLDR>
+
+## Intuition
+
+### Selection rides on noise
+
+Every voxel's estimate is its true effect plus noise. Pick the voxels with the largest estimates and you
+pick, on average, those whose noise was most favourable. Measuring again in the _same_ data returns
+estimates that include that favourable noise; measuring in _new_ data does not, and the estimate
+regresses towards the true value. This is the same mechanism as the winner's curse at small sample sizes
+(see [effect sizes, power and sample size](../power-sample-size/)): conditioning on significance biases
+the effect size upwards.
+
+<Demo
+  title="Selecting and measuring in the same children, or in different ones"
+  caption="Real maps from the children of ds000228 (they watched a film). The sample is split in two halves; vertices are selected in the first half because their map value correlates with a score (p < 0.001, or the top 10 if none pass), and the correlation is then read off in the same half (circular) and in the other half (independent). With 40 children and shuffled scores, so there is no true effect, the selected vertices show a mean correlation of 0.60 in the selection half and −0.01 in the other half, averaged over 50 random splits; some vertex passed p < 0.001 in 11 of the 50 splits. With the real theory-of-mind booklet scores and intersubject correlation, the same-data estimate is 0.68 and the independent estimate 0.24. With all 122 children the gap narrows (0.45 against 0.32): selection still inflates, but less when the estimates are less noisy. The booklet score correlates 0.77 with age in these children, so its brain correlations are largely age effects."
+>
+  <VaCircularityDemo client:visible />
+</Demo>
+
+### Where circularity hides
+
+- **Brain–behaviour correlations** computed at voxels selected for correlating with the same behaviour.
+  The selection guarantees a large correlation; with whole-brain searches in small samples, it can be large
+  even when no voxel truly correlates <Cite id="vul2009" />.
+- **Regions of interest defined from the contrast that is then tested**, for example a cluster that
+  survived "A > B", whose mean A − B is then reported or tested again. Defining the region from
+  "A > baseline" and testing "A > B" can also be circular if the two contrasts share noise; a region defined
+  from "A + B > baseline" is independent of "A − B" only when the design is balanced
+  <Cite id="kriegeskorte2009" />.
+- **Plots of the time course or the bar graph at the peak** of the effect being illustrated: they
+  illustrate the selection, not an independent estimate.
+- **Feature selection before cross-validation in decoding or prediction**: choosing voxels or connections
+  with all the data and then cross-validating the classifier leaks the test labels into training (see
+  [cross-validation](../../analysis/cross-validation/) and [predictive modelling](../../connectivity/predictive-modelling/)).
+- **Seeds or connections chosen at the peak of a group difference**, then tested for that difference
+  (see [seed-based correlation](../../connectivity/seed-based/)).
+
+### Independent selection
+
+The selection is independent when, under the null hypothesis, the measurement's distribution does not
+depend on which elements were selected. In practice: a separate **functional localizer** run; **split
+data** (odd versus even runs, or the two halves of a run); **separate participants**, as in the demo;
+**anatomical** or **atlas** regions; **coordinates from earlier studies**; or **orthogonal contrasts** in a
+balanced design. Selection and estimation can also be **cross-validated**: select in all folds but one,
+measure in the left-out fold, rotate, and average, which uses all data for both purposes without overlap.
+
+<TheMath>
+**Why selection inflates.** Let the estimate at voxel $v$ be $\hat\beta_v = \beta_v + \varepsilon_v$, with
+independent noise $\varepsilon_v \sim \mathcal N(0, \sigma^2)$. Select the voxels with
+$\hat\beta_v > c$. Then
+
+$$
+\mathbb E[\hat\beta_v \mid \hat\beta_v > c] = \beta_v + \sigma\,\frac{\phi(a)}{1 - \Phi(a)}, \qquad a = \frac{c - \beta_v}{\sigma},
+$$
+
+which is larger than $\beta_v$ for any threshold: the term on the right is the mean of the noise among
+the selected voxels (the inverse Mills ratio). With an independent measurement
+$\hat\beta'_v = \beta_v + \varepsilon'_v$, $\mathbb E[\hat\beta'_v \mid \hat\beta_v > c] = \beta_v$: no bias.
+
+**The correlation version.** For $n$ participants and a score with no true relation to any voxel, sample
+correlations have standard deviation about $1/\sqrt{n}$. The largest of $V$ such correlations grows like
+$\sqrt{2 \ln V / n}$, about 0.65 for $V = 4663$ vertices and $n = 40$, ignoring the smoothness that makes
+neighbouring vertices dependent. Selecting at $p < 0.001$ with $n = 20$ requires $|r| > 0.68$; every
+selected correlation is at least that large by construction <Cite id="vul2009" />.
+
+**Independence condition.** Selection by a statistic $S$ and measurement by $M$ are safe when $S$ and $M$
+are independent under $H_0$, for example when they come from different noise realizations, or from
+orthogonal contrasts with uncorrelated estimates (in a GLM, $\mathbf c_S^\top (X^\top X)^{-1}\mathbf c_M = 0$
+under white noise) <Cite id="kriegeskorte2009" />.
+
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="kriegeskorte2009" title="Circular analysis in systems neuroscience">
+
+#### The study
+
+Kriegeskorte and colleagues argued that selecting among many noisy measurements can make an otherwise
+appropriate analysis circular. They defined **double dipping** as using the same dataset for selection and
+for the selective analysis. To demonstrate the problem, they applied widely used analyses to noise data
+known not to contain the experimental effects in question.
+
+#### What they found
+
+Double dipping gives distorted descriptive statistics and invalid statistical inference whenever the
+result statistics are not inherently independent of the selection criteria under the null hypothesis.
+Spurious effects appeared both in univariate activation analyses and in multivariate pattern-information
+analyses of the noise data.
+
+#### Why it matters for this method
+
+It made a widespread practice visible and gave a criterion that applies to any selection: is the result
+independent of the selection under the null? The paper proposed a policy for avoiding circularity. In the
+same year, Vul and colleagues showed that brain–behaviour correlations in social neuroscience were often
+puzzlingly high and traced many of them to non-independent voxel selection <Cite id="vul2009" />.
+
+</ClassicResult>
+
+<Choosing>
+  - **You need a region of interest**: define it from an independent localizer, an atlas, coordinates from the literature, or a split of
+  your own data, before looking at the effect of interest (see [small-volume correction and ROI tests](../small-volume/)). - **You want to
+  report the effect size at a whole-brain peak**: report it as biased, or estimate it in held-out data (other runs, other participants). -
+  **You correlate brain measures with behaviour across participants**: test the whole map with correction for multiple comparisons, or
+  select and estimate in separate participants, or use a cross-validated prediction model (see [predictive
+  modelling](../../connectivity/predictive-modelling/)). - **You decode or predict**: put every data-dependent step (feature selection,
+  scaling, hyperparameter choice) inside the cross-validation loop.
+</Choosing>
+
+<Decisions>
+  | Decision | Recommended default | Trade-off | |---|---|---| | **Region definition** | Independent: localizer, atlas or prior coordinates
+  | Atlas regions may not match individual functional anatomy. | | **Split of own data** | By runs, or by participants for
+  between-participant effects | Halves the data for each step; cross-validate selection to use all of it. | | **Effect size at whole-brain
+  peaks** | Do not report as an estimate, or estimate in held-out data | Held-out data cost sample size. | | **Feature selection for
+  decoding** | Inside each training fold | More computation; the selected features differ between folds. | | **Orthogonal contrasts** | Only
+  when the design is balanced and estimates are uncorrelated | Imbalance or shared noise reintroduces dependence. |
+</Decisions>
+
+<Pitfalls>
+  - **Reporting the correlation at the voxels selected for that correlation** as an estimate of its size. - **Plotting the time course at
+  the peak of the tested effect** and presenting it as additional evidence. - **Testing a region defined by the same contrast**, or a
+  cluster's mean for the effect that defined it. - **Selecting features on all data before cross-validation**: accuracy is inflated, even
+  with random labels (see [predictive modelling](../../connectivity/predictive-modelling/)). - **Assuming that a non-circular test makes the
+  effect size unbiased**: the whole-brain test can be valid while the reported peak effect is still inflated by selection{' '}
+  <Cite id="kriegeskorte2009" />. - **Hidden selection**: choosing among preprocessing pipelines, regions or time windows after seeing the
+  results is selection too (see [analytic flexibility](../multiverse/)).
+</Pitfalls>
+
+<Reporting>
+  State how every region of interest, seed, time window or feature set was defined and with which data; if it was defined from the data
+  analysed, explain why the measurement is independent of the selection (for example separate runs or participants, or cross-validation).
+  Label effect sizes at whole-brain peaks as selected, or report them from independent data.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Show Python code">
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(0)
+n, n_vert = 40, 5000
+maps = rng.standard_normal((n, n_vert))  # participants x vertices: pure noise
+score = rng.standard_normal(n)  # a behavioural score unrelated to the maps
+
+
+def vertex_corr(Y, x):
+    Yc, xc = Y - Y.mean(0), x - x.mean()
+    return (Yc * xc[:, None]).sum(0) / np.sqrt((Yc**2).sum(0) * (xc**2).sum())
+
+
+# Circular: select the 10 most correlated vertices and report their correlation in the same data.
+r_all = vertex_corr(maps, score)
+top = np.argsort(-np.abs(r_all))[:10]
+print(f"circular estimate:    mean |r| = {np.abs(r_all[top]).mean():.2f}")
+
+# Independent: select in one half of the participants, measure in the other half.
+half_a, half_b = np.arange(0, n, 2), np.arange(1, n, 2)
+r_a = vertex_corr(maps[half_a], score[half_a])
+r_b = vertex_corr(maps[half_b], score[half_b])
+sel = np.argsort(-np.abs(r_a))[:10]
+print(f"selection half:       mean |r| = {np.abs(r_a[sel]).mean():.2f}")
+print(f"independent half:     mean signed r = {(np.sign(r_a[sel]) * r_b[sel]).mean():+.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['kriegeskorte2009', 'vul2009', 'ioannidis2008', 'poldrack2017', 'richardson2018']}
+  notes={{
+    kriegeskorte2009: 'The classic result above: double dipping, demonstrated on noise data, and a policy to avoid it.',
+    vul2009: 'Puzzlingly high brain–behaviour correlations traced to non-independent voxel selection.',
+    ioannidis2008: 'Why effects discovered by crossing a significance threshold are inflated.',
+    poldrack2017: 'Review of practices that undermine neuroimaging results, including circularity and flexibility.',
+    richardson2018: 'The ds000228 dataset used in the demo, with the theory-of-mind booklet scores.',
+  }}
+/>

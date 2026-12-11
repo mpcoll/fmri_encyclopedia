@@ -55,7 +55,7 @@ def labels(fname, first=None):
 
 
 yeo, yeo_names = labels("den-10k_atlas-Yeo2011_seg-7n_dseg.label.gii", N4)
-dk, dk_names = labels("den-3k_atlas-Desikan2006_seg-aparc_dseg.label.gii")
+dk, dk_names = labels("den-10k_atlas-Desikan2006_seg-aparc_dseg.label.gii", N4)  # the den-3k file is not in nilearn vertex order
 medial = np.array([yeo_names.get(int(v), "") == "FreeSurfer_Defined_Medial_Wall" or int(v) == 0 for v in yeo])
 
 subs = [f"sub-pixar{i:03d}" for i in range(1, 156)]
