@@ -336,3 +336,18 @@ def trial_patterns(name, labels, centre="ffa_r", radius_mm=12.0, strength=0.8, s
     vols = [rng.standard_normal(shape) * brain + strength * pats[lab] for lab in labels]
     image4d(name, np.stack(vols, axis=3))
     return name
+
+
+def harvard_oxford(atlas: str = "cort-maxprob-thr25-2mm", tries: int = 5):
+    """Nilearn's Harvard-Oxford atlas, with retries: its host (NITRC) often times out. Cached after the first download."""
+    import time
+
+    from nilearn import datasets
+
+    for k in range(tries):
+        try:
+            return datasets.fetch_atlas_harvard_oxford(atlas, verbose=0)
+        except Exception:
+            if k == tries - 1:
+                raise
+            time.sleep(10 * 2**k)

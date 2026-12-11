@@ -91,6 +91,8 @@ def main() -> int:
         import fixturelib
 
         fixturelib.real_run()
+        if any(sid.startswith("reporting__") for sid, _ in todo):
+            fixturelib.harvard_oxford()
 
     results = []
     with ThreadPoolExecutor(args.jobs) as pool:

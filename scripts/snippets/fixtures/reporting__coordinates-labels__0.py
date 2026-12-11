@@ -13,6 +13,6 @@ F.stat_map("rv_zmap.nii.gz", blobs=blobs, smooth_mm=14, seed=1, affine=brain.aff
 z = nib.load("rv_zmap.nii.gz").get_fdata() * brain.get_fdata()
 F.image4d("rv_zmap.nii.gz", z, brain.affine)
 
-ho = datasets.fetch_atlas_harvard_oxford("cort-maxprob-thr25-2mm", verbose=0)  # 29 MB download, then cached
+ho = F.harvard_oxford()  # 29 MB download, then cached
 ho.maps.to_filename("rv_atlas.nii.gz")
 F.table("rv_atlas_labels.tsv", pd.DataFrame({"index": np.arange(len(ho.labels)), "name": ho.labels}))
