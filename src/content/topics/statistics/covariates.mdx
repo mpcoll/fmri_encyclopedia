@@ -1,0 +1,208 @@
+---
+description: Covariates and centering in group fMRI models - nuisance and interest covariates, head motion in group comparisons, collinearity and variance inflation, what centring changes (the intercept) and does not (the slope), within-group centring, and the limits of "controlling for" a variable that differs between groups.
+status: draft
+updated: 2026-12-10
+---
+
+import GmCovariatesDemo from '../../../components/demos/group/GmCovariatesDemo.tsx';
+import GmTomDemo from '../../../components/demos/group/GmTomDemo.tsx';
+
+<TLDR>
+  A **covariate** is a participant-level variable added to the group design matrix: age, sex, head motion, a behavioural score. It can be
+  the question itself (does the effect grow with age?) or a **nuisance** to adjust for (is the group difference still there at equal
+  motion?). Adding a covariate changes what every other coefficient means: the group difference becomes a difference **at equal values** of
+  the covariate. When the covariate differs between groups or is correlated with the variable of interest, its adjustment can shrink, remove
+  or reverse an effect, and it cannot make non-equivalent groups equivalent
+  <Cite id="miller2001" />. **Centring** a covariate (subtracting its mean) changes only the intercept and its interpretation; centring
+  **within** each group, however, silently removes the adjustment for the group difference in that covariate. In developmental and clinical
+  connectivity studies, head motion is the covariate that matters most <Cite id="satterthwaite2012" />.
+</TLDR>
+
+## Intuition
+
+### What a covariate does to the group difference
+
+Without covariates, the group coefficient is the difference between the group means. With a covariate, the
+model fits a line for each group (with a common slope by default), and the group coefficient is the vertical
+distance between the two lines, the difference that remains **at the same value** of the covariate. If the
+groups differ on the covariate and the covariate relates to the outcome, part of the raw difference is
+attributed to the covariate.
+
+### Motion in comparisons of children and adults
+
+Children move more in the scanner than adults, and motion changes connectivity measures in a structured way
+
+<Cite id="satterthwaite2012,power2012" />. In ds000228, the children's median mean framewise displacement is 0.28 mm against 0.17 mm for the
+adults. Intersubject correlation, which measures how closely a participant's signal follows everyone else's during the film, is lower in
+participants who move more. A group difference can therefore reflect motion as much as development.
+
+<Demo
+  title="Adjusting a real group comparison for motion"
+  caption="Real data, all 155 participants. Adults moved less than children (correlation of group with mean framewise displacement −0.29), and intersubject correlation falls with motion (vertex-average r = −0.30). Without covariates, adults have higher intersubject correlation at 503 vertices (p < 0.001 uncorrected) and children at 169. Adjusting for motion with the covariate centred on everyone gives 179 and 663: at equal motion, children have the higher intersubject correlation at most vertices that differ. Centring motion within each group gives back the unadjusted difference, with less residual variance (578 and 201). Adding age (correlation with group 0.92, variance inflation 6.4) removes every adult > child vertex: the model is asked to compare adults and children of the same age, who do not exist. For posterior cingulate connectivity, children are higher at 655 vertices without covariates and at 244 after adjusting for motion."
+>
+  <GmCovariatesDemo client:visible />
+</Demo>
+
+### Collinearity: when the covariate and the group overlap
+
+If a covariate is strongly correlated with the variable of interest, the model cannot tell their effects
+apart: estimates become unstable and their standard errors grow. The **variance inflation factor** (VIF)
+measures how much the variance of a coefficient is inflated by the other regressors (1 means none). In
+ds000228, age separates the groups completely (the children are 3 to 12 years old, the adults 18 to 39), so
+"adults versus children at equal age" asks the model to extrapolate where there are no data. A covariate
+that defines the groups, or is a consequence of group membership, should not be "controlled for"
+
+<Cite id="miller2001" />.
+
+### Centring
+
+Centring a covariate (subtracting its mean) moves the zero of that axis to the middle of the data. The
+slopes and their tests are unchanged; only the intercept moves, from "the predicted value at covariate zero"
+(often meaningless: age 0, no motion at all) to "the predicted value for an average participant". Centring
+matters when the intercept, or a group mean, is itself tested, and for interpreting **interactions**: in a
+model with group × covariate, each group's coefficient is the group difference at covariate zero.
+
+**Within-group centring** subtracts each group's own mean. The slopes are still unchanged, but now the
+group coefficient compares the groups each at its own mean covariate value, which is exactly the unadjusted
+group difference. It is a legitimate choice when the question is the raw group difference and the covariate
+is there to soak up within-group variance, and a mistake when the goal was to adjust for the group difference
+in the covariate.
+
+<Demo
+  title="A covariate of interest and a confound: theory of mind and age"
+  caption="Real data, the 122 children. Intersubject correlation in the supramarginal gyrus rises with the theory-of-mind booklet score (t = 5.44), but the score itself rises with age (r = 0.77, right). With age in the model, the ToM slope falls to t = 1.59 (variance inflation 2.5), and with motion as well to t = 1.07. The same happens in the precuneus (4.92 to 1.77), the inferior parietal cortex (4.83 to 1.27) and the lateral occipital cortex (3.28 to 0.28), a visual region without a particular link to theory of mind. Centring changes only the intercept: 0.073 uncentred (a child with a score of 0) and 0.290 centred (an average child), with the slope and its t unchanged."
+>
+  <GmTomDemo client:visible />
+</Demo>
+
+<TheMath>
+**Group comparison with a covariate.** For participant $i$ with group indicator $g_i$ (1 for adults) and
+covariate $x_i$,
+
+$$
+y_i = \beta_0 + \beta_1 g_i + \beta_2 (x_i - \bar x) + \varepsilon_i .
+$$
+
+$\beta_1$ is the adult–child difference at equal $x$; without the covariate, $\hat\beta_1 = \bar y_A - \bar y_C$.
+With it, $\hat\beta_1 = (\bar y_A - \bar y_C) - \hat\beta_2(\bar x_A - \bar x_C)$: the raw difference minus the
+part predicted by the groups' difference in the covariate.
+
+**Within-group centring.** With $x_i - \bar x_{g(i)}$ in place of $x_i - \bar x$, the covariate has mean zero
+within each group, so it is orthogonal to the group regressor and $\hat\beta_1 = \bar y_A - \bar y_C$ exactly.
+
+**Centring and the intercept.** Replacing $x$ by $x - c$ changes $\beta_0$ to $\beta_0 + \beta_2 c$ and leaves
+$\beta_2$, its standard error and every other contrast that does not involve the intercept unchanged.
+
+**Variance inflation.** For regressor $j$, $\operatorname{VIF}_j = 1/(1 - R_j^2)$, where $R_j^2$ is from
+regressing column $j$ on the other columns; $\operatorname{Var}(\hat\beta_j)$ is multiplied by
+$\operatorname{VIF}_j$ compared with an orthogonal design.
+
+**Orthogonalization.** Regressing one covariate out of another before entering both changes only the
+coefficient of the one left untouched, and its meaning <Cite id="mumford2015" />.
+
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="satterthwaite2012" title="Head motion and neurodevelopment">
+
+#### The study
+
+Following reports that in-scanner head motion affects resting-state functional connectivity, Satterthwaite
+and colleagues examined how motion affects several kinds of connectivity analysis in 456 children and
+adolescents: seed-based correlation, network modularity, dual regression of independent components, and the
+amplitude and fractional amplitude of low-frequency fluctuations.
+
+#### What they found
+
+In the entire sample, age was highly related to motion. In a subsample where age and motion were unrelated,
+motion had marked effects on connectivity in every analysis examined. Age was associated with increased
+within-network connectivity even when motion was accounted for, but controlling for motion substantially
+attenuated the strength of that relationship.
+
+#### Why it matters for this method
+
+It showed that in developmental studies, where the variable of interest and the main confound are
+correlated, the covariate model decides how much of an "age effect" survives, and that motion must be
+accounted for at the group level, not only in preprocessing.
+
+</ClassicResult>
+
+<Choosing>
+  - **The covariate is the question** (age, symptoms, performance): enter it, centred, and test its slope. - **A nuisance variable that
+  differs between groups and affects the measure** (motion in connectivity, scanner site): include it, centred on the whole sample, and
+  report results with and without it. - **A nuisance variable that does not differ between groups**: including it only removes noise;
+  centring choice does not affect the group difference. - **The covariate is part of what defines the groups** (age in a
+  children-versus-adults study, severity in patients versus controls): do not adjust for it; match the groups or change the question
+  <Cite id="miller2001" />. - **The slope may differ between groups**: add a group × covariate interaction, and centre so that the group
+  difference is evaluated at a meaningful value.
+</Choosing>
+
+<Decisions>
+  | Decision | Recommended default | Trade-off | |---|---|---| | **Which covariates** | A short list chosen before analysis (age, sex;
+  motion for connectivity) | Many covariates cost degrees of freedom and invite flexibility. | | **Centring** | On the whole sample's mean |
+  Within-group centring gives back the unadjusted group difference. | | **Interactions** | Only with a reason; centre the covariate first |
+  Group differences then depend on where the covariate is centred. | | **Collinearity check** | Report VIFs; worry above about 5–10 | High
+  VIF: the data cannot separate the two effects. | | **Motion** | Mean framewise displacement as a group-level covariate, plus exclusion
+  criteria | Motion can also carry true group differences, so adjusting may remove real effects. |
+</Decisions>
+
+<Pitfalls>
+  - **"Controlling for" a variable that differs between groups** and concluding that the groups are now comparable: the adjustment
+  extrapolates and cannot remove differences tied to group membership
+  <Cite id="miller2001" />. - **Within-group centring by default**, which undoes the adjustment the covariate was meant to provide. -
+  **Testing the intercept of a model with an uncentred covariate**, which tests the effect at covariate zero. - **A behavioural correlation
+  that is really age**: in children, most abilities rise with age, so a brain–behaviour relation needs age in the model. - **Orthogonalizing
+  covariates without saying so**, which changes what the coefficients mean
+  <Cite id="mumford2015" />. - **Choosing covariates after seeing which give the best result** (see [multiverse analysis](../multiverse/)).
+</Pitfalls>
+
+<Reporting>
+  List every covariate, how it was coded and centred (whole sample or within group), whether interactions were modelled, the correlations
+  between covariates and the variables of interest (or VIFs), and the results with and without nuisance covariates when they change the
+  conclusion. For motion, state the measure (for example mean framewise displacement), exclusion thresholds and whether groups differed on
+  it.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import numpy as np
+import pandas as pd
+import statsmodels.formula.api as smf
+
+rng = np.random.default_rng(2)
+n_child, n_adult = 120, 33
+df = pd.DataFrame({
+    "adult": np.r_[np.zeros(n_child), np.ones(n_adult)],
+    "fd": np.r_[rng.gamma(2, 0.15, n_child), rng.gamma(2, 0.09, n_adult)],  # children move more
+})
+df["isc"] = 0.20 - 0.25 * df.fd + 0.0 * df.adult + rng.normal(0, 0.05, len(df))  # motion lowers ISC
+
+df["fd_c"] = df.fd - df.fd.mean()                              # centred on everyone
+df["fd_gc"] = df.fd - df.groupby("adult").fd.transform("mean")  # centred within group
+
+for formula in ["isc ~ adult", "isc ~ adult + fd_c", "isc ~ adult + fd_gc"]:
+    fit = smf.ols(formula, df).fit()
+    print(f"{formula:22s} adult - child = {fit.params['adult']:+.3f}, t = {fit.tvalues['adult']:+.2f}")
+# Only the model centred on everyone adjusts the group difference for motion;
+# within-group centring returns the unadjusted difference.
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['satterthwaite2012', 'miller2001', 'mumford2015', 'power2012', 'vandijk2012', 'richardson2018']}
+  notes={{
+    satterthwaite2012: 'The classic result above: motion and age are confounded in developmental connectivity studies.',
+    miller2001: 'Why analysis of covariance cannot "control for" real group differences on a covariate.',
+    mumford2015: 'What orthogonalizing regressors does and does not change.',
+    power2012: 'Motion produces spurious but systematic correlations.',
+    vandijk2012: 'Head motion biases intrinsic connectivity in large samples.',
+    richardson2018: 'The ds000228 dataset, including the theory-of-mind booklet scores used in the second demo.',
+  }}
+/>

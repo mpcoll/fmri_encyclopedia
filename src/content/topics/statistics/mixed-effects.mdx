@@ -1,0 +1,206 @@
+---
+description: Mixed-effects versus ordinary least squares group models - within- and between-participant variance, fixed effects and why it does not generalize, weighted mixed-effects estimators (FLAME, 3dMEMA, SPM's ReML), and why simple OLS summary statistics remain valid.
+status: draft
+updated: 2026-12-10
+---
+
+import GmMixedDemo from '../../../components/demos/group/GmMixedDemo.tsx';
+
+<TLDR>
+  Each participant's effect estimate is uncertain for two reasons: participants truly differ (**between-participant** variance), and each
+  estimate is noisy (**within-participant** or first-level variance, larger for short or motion-ridden scans). A **mixed-effects** model
+  uses both: it weights each participant by the inverse of their total variance, so precise estimates count more
+  <Cite id="beckmann2003,woolrich2004,chen2012" />. **Fixed effects** keeps only the within-participant part and generalizes only to the
+  people scanned; used as population inference, it gives far too many false positives. The simple **OLS summary-statistics** approach
+  ignores the first-level variances altogether and uses the plain spread of the estimates. It is valid, slightly conservative, and loses
+  little power unless data quality varies a lot between participants <Cite id="mumford2009" />.
+</TLDR>
+
+## Intuition
+
+### Two sources of variance
+
+Suppose each participant $i$ has a true effect $b_i$, and the population mean of those effects is what we
+want to know. The first-level analysis does not give $b_i$ but an estimate $\hat b_i$ with its own standard
+error, which depends on the scan length, the design, the noise and the motion of that participant. The
+spread of the estimates across participants therefore contains both the true differences between people and
+the estimation noise.
+
+### Three ways to combine the estimates
+
+- **OLS summary statistics** average the $\hat b_i$ and use their observed spread as the error. That spread
+  already contains both variance components, so the test is valid, but every participant gets the same
+  weight, even those with very noisy estimates <Cite id="mumford2009" />.
+- **Fixed effects** weights each estimate by the inverse of its first-level variance and uses only that
+  variance as the error. It ignores how much true effects differ between people, so it answers "is there an
+  effect in these participants?" and its standard error is too small for the population question.
+- **Mixed effects** weights each estimate by the inverse of its first-level variance **plus** the
+  between-participant variance, which it estimates from the data (by restricted maximum likelihood in SPM
+  and in 3dMEMA, by Bayesian inference in FSL's FLAME) <Cite id="friston2005,woolrich2004,chen2012" />. When
+  the between-participant variance dominates, the weights become nearly equal and mixed effects approaches
+  OLS; when first-level noise varies a lot, noisy participants are down-weighted.
+
+<Demo
+  title="OLS, fixed effects and mixed effects on simulated studies"
+  caption="Simulated. With 20 participants, a between-participant SD of 1 and first-level standard errors varying fourfold, fixed effects finds an effect in 25.9 % of studies where there is none, while OLS (4.5 %) and mixed effects (4.9 %) stay near 5 %; with a true effect of 0.5, mixed effects detects it in 33.4 % of studies and OLS in 28.4 %. With the between-participant SD at 0, fixed effects is valid (4.5 %). Weighting pays off when first-level noise varies a lot and true differences are small: with an SD of 0.3 and a 20-fold range of standard errors, mixed effects detects 79.3 % of true effects against 27.3 % for OLS, with 5.7 % false positives. With an SD of 1 and the same range, fixed effects reaches 52.9 % false positives."
+>
+  <GmMixedDemo client:visible />
+</Demo>
+
+### Why simulate here
+
+The question is which method keeps the false positive rate at its nominal level and which detects true
+effects more often. Answering it needs data where the truth is known, which is why this page simulates the
+participant effects instead of using the real maps of the other group pages. The real ds000228 maps are
+correlations, whose first-level variance is roughly the same for everyone (all runs have the same length), a
+situation in which the three estimators of the population mean barely differ except for fixed effects.
+
+### When the choice matters
+
+Weighting helps when participants differ a lot in data quality and the between-participant variance is
+small relative to the first-level noise, for example with very short runs, very different numbers of trials,
+or heavy censoring. It can also hurt if the first-level variances are themselves badly estimated, and a
+participant whose variance is underestimated gets too much weight. Simulations based on typical first-level
+covariances from real fMRI data found substantial gains in group Z scores from modelling heterogeneity
+
+<Cite id="beckmann2003" />, while Mumford and Nichols found the power differences with OLS very modest
+<Cite id="mumford2009" />. Outliers are a separate problem: neither OLS nor standard mixed effects is robust to them, and some mixed-effects
+implementations include outlier modelling <Cite id="chen2012" />.
+
+<TheMath>
+**Two-level model.** For participant $i$,
+
+$$
+\hat b_i = b_i + e_i, \quad e_i \sim \mathcal N(0, \sigma_i^2), \qquad b_i = \mu + u_i, \quad u_i \sim \mathcal N(0, \tau^2),
+$$
+
+so $\hat b_i \sim \mathcal N(\mu, \sigma_i^2 + \tau^2)$, with $\sigma_i^2$ known from the first level and
+$\tau^2$ the between-participant variance.
+
+**Weighted estimate.** With weights $w_i$,
+$\hat\mu = \sum_i w_i \hat b_i / \sum_i w_i$, $\operatorname{SE}(\hat\mu) = 1/\sqrt{\sum_i w_i}$ when
+$w_i = 1/\operatorname{Var}(\hat b_i)$.
+
+- **Mixed effects**: $w_i = 1/(\sigma_i^2 + \hat\tau^2)$, test on $n - 1$ degrees of freedom (approximately).
+- **Fixed effects**: $w_i = 1/\sigma_i^2$, which assumes $\tau^2 = 0$.
+- **OLS**: $w_i = 1$, $\hat\mu = \bar b$, $\operatorname{SE} = s/\sqrt n$ with $s$ the sample standard
+  deviation of the $\hat b_i$, whose expectation is the average of $\sigma_i^2 + \tau^2$.
+
+**Restricted maximum likelihood for $\tau^2$** (fixed-point iteration used in the demo):
+
+$$
+\tau^2 \leftarrow \max\!\left(0,\ \frac{\sum_i w_i^2\big[(\hat b_i - \hat\mu)^2 - \sigma_i^2\big]}{\sum_i w_i^2} + \frac{1}{\sum_i w_i}\right), \qquad w_i = \frac{1}{\sigma_i^2 + \tau^2}.
+$$
+
+**Equivalence.** With the second-level covariance set to the sum of the first-level covariances and the
+between-participant variance, the two-level analysis gives the same estimates as a single model fitted to all
+the time series <Cite id="beckmann2003" />.
+
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="mumford2009" title="Simple group fMRI modeling and inference">
+
+#### The study
+
+Although many mixed-effects models had been proposed, a survey of 90 papers found that 92 % of group fMRI
+analyses used ordinary least squares, typically justified by citing a conference abstract by Holmes and
+Friston (1998). Mumford and Nichols derived the simple method in a general setting, identified the
+homogeneity assumptions it rests on, and examined its type I error rate and power under heterogeneity in the
+one-sample case.
+
+#### What they found
+
+The OLS method was valid, with only slight conservativeness. A Satterthwaite approximation for effective
+degrees of freedom only made it more conservative. Revisiting earlier reports that OLS has inferior power
+relative to optimal mixed-effects methods under heterogeneity, they found the power differences very modest.
+They concluded that group mean inferences with OLS are valid under the null hypothesis and nearly optimal
+under the alternative.
+
+#### Why it matters for this method
+
+It is the justification for the default second-level analysis in most fMRI software, and the reason the
+choice between OLS and mixed effects is usually a matter of modest power, not validity.
+
+</ClassicResult>
+
+<Choosing>
+  - **Typical study, similar data quality across participants**: OLS summary statistics. - **Data quality varies a lot** (different run
+  lengths, trial counts or censoring): a weighted mixed-effects model such as FSL FLAME, AFNI 3dMEMA or SPM's ReML, with first-level
+  variances passed up. - **Inference only about the participants scanned** (a case study, a single-participant replication): fixed effects,
+  stated as such. - **Multiple sessions per participant**: a three-level model (sessions within participants), or fixed effects across
+  sessions within each participant, then OLS or mixed effects across participants. - **Outliers or non-normal effects**: a robust method or
+  a [permutation test](../permutation/).
+</Choosing>
+
+<Decisions>
+  | Decision | Recommended default | Trade-off | |---|---|---| | **Estimator** | OLS; mixed effects when first-level precision varies widely
+  | Mixed effects needs well-estimated first-level variances <Cite id="mumford2009,chen2012" />. | | **What to pass up** | Contrast
+  estimates (and their variances for mixed effects) | Passing t statistics conflates effect and precision. | | **Fixed effects** | Within
+  participant across runs or sessions only | Across participants it does not generalize to the population. | | **Degrees of freedom** | $n -
+  p$ | Corrections such as Satterthwaite made OLS more conservative in Mumford and Nichols' evaluation <Cite id="mumford2009" />. |
+</Decisions>
+
+<Pitfalls>
+  - **Fixed-effects group results reported as population findings**: the standard error leaves out the between-participant variance, so
+  false positives are frequent whenever people differ. - **Mixed-effects weights from unreliable first-level variances**, for example with
+  strongly autocorrelated noise that was not modelled, which gives some participants too much weight. - **Expecting mixed effects to fix
+  outliers**: an outlier with a small first-level variance gets a large weight. - **Combining runs by fixed effects, then treating the
+  result as one more participant** in a group with single-run participants: their precision differs, which OLS ignores and mixed effects can
+  model.
+</Pitfalls>
+
+<Reporting>
+  Name the group-level estimator (OLS, FLAME 1 or 1+2, 3dMEMA, ReML) and the software, what was passed up from the first level (estimates
+  only, or estimates and variances), how runs and sessions were combined within participants, and the degrees of freedom. If participants
+  differed markedly in data quality, say how that was handled.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import numpy as np
+from scipy import stats
+
+rng = np.random.default_rng(1)
+n, mu, tau = 20, 0.0, 1.0           # participants, population effect, between-participant SD
+se = np.exp(rng.uniform(-0.7, 0.7, n))  # first-level standard errors, varying 4-fold
+est = mu + tau * rng.normal(size=n) + se * rng.normal(size=n)
+
+# OLS summary statistics
+t_ols = est.mean() / (est.std(ddof=1) / np.sqrt(n))
+# Fixed effects: inverse-variance weights, within-participant variance only
+w = 1 / se**2
+z_ffx = (w @ est / w.sum()) * np.sqrt(w.sum())
+# Mixed effects: REML estimate of tau^2, then weights 1 / (se^2 + tau^2)
+tau2 = max(0.0, est.var(ddof=1) - np.mean(se**2))
+for _ in range(100):
+    w = 1 / (se**2 + tau2)
+    m = w @ est / w.sum()
+    tau2 = max(0.0, (w**2 @ ((est - m) ** 2 - se**2)) / (w**2).sum() + 1 / w.sum())
+w = 1 / (se**2 + tau2)
+t_mfx = (w @ est / w.sum()) * np.sqrt(w.sum())
+
+print(f"OLS t = {t_ols:.2f}, p = {2 * stats.t.sf(abs(t_ols), n - 1):.3f}")
+print(f"Fixed effects z = {z_ffx:.2f}, p = {2 * stats.norm.sf(abs(z_ffx)):.3f}")
+print(f"Mixed effects t = {t_mfx:.2f}, p = {2 * stats.t.sf(abs(t_mfx), n - 1):.3f}, tau = {np.sqrt(tau2):.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['mumford2009', 'friston2005', 'beckmann2003', 'woolrich2004', 'chen2012', 'friston1999h']}
+  notes={{
+    mumford2009: 'The classic result above: OLS summary statistics are valid and nearly optimal.',
+    friston2005: 'Full mixed-effects analysis with ReML in SPM, compared with the two-stage procedure.',
+    beckmann2003: 'Two-level mixed-effects models equivalent to one complete model; gains from modelling heterogeneity.',
+    woolrich2004: 'FLAME: Bayesian multilevel modelling with reference priors, as in FSL.',
+    chen2012: '3dMEMA: mixed effects with first-level variances and outlier handling, as in AFNI.',
+    friston1999h: 'Fixed versus random effects and the inferences each supports.',
+  }}
+/>
