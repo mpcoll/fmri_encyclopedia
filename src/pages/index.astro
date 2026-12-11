@@ -35,7 +35,11 @@ const done = allTopics.filter((t) => t.section.id !== 'about' && (written.has(t.
       <h2 class="home-h2">The pipeline</h2>
       <PipelineMap />
       <p class="progress">
-        Work in progress: {done} of {total} pages written so far. Planned pages are shown in grey.
+        {
+          done < total
+            ? `Work in progress: ${done} of ${total} pages written so far. Planned pages are shown in grey.`
+            : `All ${total} pages are written. Pages marked Draft have not been reviewed yet.`
+        }
       </p>
     </section>
 

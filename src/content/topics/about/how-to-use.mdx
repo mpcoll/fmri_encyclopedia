@@ -88,4 +88,16 @@ Public Domain Dedication and License (PDDL). The quality control page shows one 
 fsaverage5 surface vertices within 8 mm of 40 regions of the Seitzman et al. atlas <Cite id="seitzman2020" />
 (8 in each of five networks), the same series after non-aggressive ICA-AROMA, and fMRIPrep's confounds
 (`scripts/extract_group_rois.py`, then `scripts/make_real_group.py`). Connectivity, censoring and the
-benchmarks are computed in your browser.
+benchmarks are computed in your browser. Many of the connectivity pages use the same region series.
+
+The group analysis and reporting pages use whole-brain maps of the same 155 participants on the cortical
+surface. Each participant's fsaverage5 run was cleaned (non-aggressive ICA-AROMA, white-matter, CSF and drift
+regressors), averaged onto the coarser fsaverage4 mesh (4,663 cortical vertices after removing the medial
+wall), and summarized as Fisher-z maps: connectivity with a posterior cingulate seed (for the whole film and
+for each half) and leave-one-out intersubject correlation (`scripts/extract_group_surface.py`, then
+`scripts/make_real_surface.py`). Atlas labels come from TemplateFlow. Group models, permutation tests,
+cluster inference and the other statistics run in your browser on these maps. The participants watched a
+short animated film rather than resting, and the dataset has no published event timings, so these pages use
+seed connectivity and intersubject correlation where a task contrast would usually go. Wherever a page needs
+a known ground truth (random field theory, mixed-effects variance, meta-analysis with a planted effect), it
+simulates one and says so.
