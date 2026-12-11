@@ -175,9 +175,10 @@ display = plotting.plot_anat(t1w_mni, display_mode="ortho", title="normalized T1
 display.add_edges(template)
 display.savefig("sub-01_norm_check.png")
 
-# Overlap of the participant's brain mask with the template's
-mask_subj = image.math_img("img > 0", img=image.resample_to_img(t1w_mni, template, interpolation="nearest"))
-mask_tpl = image.math_img("img > 0", img=template)
+# Overlap of the participant's brain mask (written by fMRIPrep) with the template's
+mask_subj = image.resample_to_img("sub-01_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz", template,
+                                  interpolation="nearest")
+mask_tpl = datasets.load_mni152_brain_mask(resolution=2)
 a, b = image.get_data(mask_subj).astype(bool), image.get_data(mask_tpl).astype(bool)
 print(f"Dice of brain masks: {2 * (a & b).sum() / (a.sum() + b.sum()):.3f}")
 
