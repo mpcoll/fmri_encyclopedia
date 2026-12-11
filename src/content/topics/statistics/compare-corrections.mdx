@@ -35,7 +35,11 @@ claim you want to make.
 
 ## The arena
 
-<Demo title="Seven thresholds on real cortical maps" caption="Precomputed from real data: 100 null and 100 signal repetitions, each with its own 250-permutation test. With 25 participants per group on the intersubject-correlation map, uncorrected p < .001 makes at least one false positive in 33 of 100 random relabellings (95 % interval 25–43 %). The corrected methods stay near 5 %: Bonferroni 0, FDR 1, max-t 3, cluster CDT .01 4, cluster CDT .001 3 and TFCE 8 of 100; with 100 repetitions, 8 is within Monte Carlo error of 5 % (interval 4–15 %). Sensitivity, the share of the 192 reference vertices found, differs ninefold among them: Bonferroni 8 %, max-t 17 %, cluster CDT .001 47 %, TFCE 56 %, FDR 66 % and cluster CDT .01 74 %. It varies a lot between subsamples (standard deviations up to 40 points), and TFCE finds nothing in 15 of the 100. With 15 per group every method finds less (Bonferroni 2 %, max-t 5 %, TFCE 31 %, cluster CDT .01 41 %). The posterior cingulate map gives the same picture: FDR 68 %, cluster CDT .01 65 % and TFCE 64 % against 22 % for max-t at 25 per group.">
+<Demo
+  title="Seven thresholds on real cortical maps"
+  todo="Read down the Family-wise error and Reference vertices found columns, switch Participants per group from 25 to 15, then pick methods under Detection frequency map to see where each finds the effect."
+  insight="All corrected methods keep false positives near 5 %, yet they differ several-fold in what they find and a single subsample can miss the effect entirely; choosing a correction is choosing a sensitivity and a kind of claim."
+  caption="Precomputed from real data: 100 null and 100 signal repetitions, each with its own 250-permutation test. With 25 participants per group on the intersubject-correlation map, uncorrected p < .001 makes at least one false positive in 33 of 100 random relabellings (95 % interval 25–43 %). The corrected methods stay near 5 %: Bonferroni 0, FDR 1, max-t 3, cluster CDT .01 4, cluster CDT .001 3 and TFCE 8 of 100; with 100 repetitions, 8 is within Monte Carlo error of 5 % (interval 4–15 %). Sensitivity, the share of the 192 reference vertices found, differs ninefold among them: Bonferroni 8 %, max-t 17 %, cluster CDT .001 47 %, TFCE 56 %, FDR 66 % and cluster CDT .01 74 %. It varies a lot between subsamples (standard deviations up to 40 points), and TFCE finds nothing in 15 of the 100. With 15 per group every method finds less (Bonferroni 2 %, max-t 5 %, TFCE 31 %, cluster CDT .01 41 %). The posterior cingulate map gives the same picture: FDR 68 %, cluster CDT .01 65 % and TFCE 64 % against 22 % for max-t at 25 per group.">
   <ClArenaDemo client:visible />
 </Demo>
 
@@ -119,7 +123,11 @@ The arena follows the same design on a smaller dataset and shows the same orderi
 
 ## Decision guide
 
-<Demo title="Which correction?" caption="A starting point; decide before looking at the results, and report the choice.">
+<Demo
+  title="Which correction?"
+  todo="Answer the questions for a study of your own, then press change next to an earlier answer and see how the recommendation, its caveats and the alternatives shift."
+  insight="The right correction follows from the claim you want to make and from what you specified before seeing the data, not from which method gives the most significant result."
+  caption="A starting point; decide before looking at the results, and report the choice.">
   <DecisionGuide
     client:visible
     start="q1"

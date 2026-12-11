@@ -42,6 +42,8 @@ the estimation noise.
 
 <Demo
   title="OLS, fixed effects and mixed effects on simulated studies"
+  todo="Set True population effect to 0 and compare the false positive row across the three methods, then vary the two SD sliders; press Simulate another study to see single studies in the forest plot."
+  insight="Fixed effects ignores how much true effects vary between people and gives far too many false positives; mixed effects stays valid and gains power over OLS mainly when first-level noise varies a lot between participants."
   caption="Simulated. With 20 participants, a between-participant SD of 1 and first-level standard errors varying fourfold, fixed effects finds an effect in 25.9 % of studies where there is none, while OLS (4.5 %) and mixed effects (4.9 %) stay near 5 %; with a true effect of 0.5, mixed effects detects it in 33.4 % of studies and OLS in 28.4 %. With the between-participant SD at 0, fixed effects is valid (4.5 %). Weighting pays off when first-level noise varies a lot and true differences are small: with an SD of 0.3 and a 20-fold range of standard errors, mixed effects detects 79.3 % of true effects against 27.3 % for OLS, with 5.7 % false positives. With an SD of 1 and the same range, fixed effects reaches 52.9 % false positives."
 >
   <GmMixedDemo client:visible />

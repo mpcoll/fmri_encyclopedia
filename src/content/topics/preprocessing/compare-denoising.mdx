@@ -35,7 +35,12 @@ exclusion criteria in advance, and report benchmarks such as QC-FC for your own 
 
 ## The arena
 
-<Demo title="Six strategies, one cohort" caption="With the higher-motion sample, 24 motion parameters leave nearly every connection correlated with mean FD; adding white-matter and CSF signals or aCompCor still leaves most of them. The idealized ICA-based strategy and GSR roughly halve the affected connections, but both make the distance dependence stronger, because they remove the global part of the artifact and leave the spatially patterned part. Censoring brings QC-FC close to the 5 % expected by chance and removes the distance dependence, at about twice the degrees of freedom of the regression strategies and with a few participants left with too little data. Switch to the low-motion sample: every strategy beyond 24P does much better, and the ICA-based strategy, GSR and censoring end up close together. Back in the higher-motion sample, exclude participants with mean FD above 0.25 mm: QC-FC falls for every strategy, and GSR alone now matches censoring, at the cost of 20 of 48 participants (a smaller sample also has less power to detect residual artifact). Lower the censoring threshold to 0.2 mm in the higher-motion sample and about half the participants are lost.">
+<Demo
+  title="Six strategies, one cohort"
+  todo="Compare the six cards in the Higher motion sample and switch to Low motion; then, back in Higher motion, tick the box to exclude participants with mean FD above 0.25 mm and lower the Censoring threshold (FD)."
+  insight="When participants move a lot, no regression strategy fully removes motion artifact, and the ranking of strategies depends on the sample; judge each by QC-FC, its distance dependence and the data it costs, together."
+  caption="With the higher-motion sample, 24 motion parameters leave nearly every connection correlated with mean FD; adding white-matter and CSF signals or aCompCor still leaves most of them. The idealized ICA-based strategy and GSR roughly halve the affected connections, but both make the distance dependence stronger, because they remove the global part of the artifact and leave the spatially patterned part. Censoring brings QC-FC close to the 5 % expected by chance and removes the distance dependence, at about twice the degrees of freedom of the regression strategies and with a few participants left with too little data. Switch to the low-motion sample: every strategy beyond 24P does much better, and the ICA-based strategy, GSR and censoring end up close together. Back in the higher-motion sample, exclude participants with mean FD above 0.25 mm: QC-FC falls for every strategy, and GSR alone now matches censoring, at the cost of 20 of 48 participants (a smaller sample also has less power to detect residual artifact). Lower the censoring threshold to 0.2 mm in the higher-motion sample and about half the participants are lost."
+>
   <DenoisingArenaDemo client:visible />
 </Demo>
 
@@ -59,7 +64,12 @@ strategies run on 155 fMRIPrep-preprocessed runs from OpenNeuro <Cite id="richar
 its distance dependence, network separation and data lost (the benchmarks of the cards above, without the
 match to true networks).
 
-<Demo title="Six strategies, 155 real runs" caption="The six strategies applied to 155 real runs. With everyone included, the five regression strategies leave 32 to 35 % of connections related to motion; only censoring brings QC-FC down, to 1 %, by analysing 89 of 155 participants. Switch to the adults: aCompCor (8 %), GSR (9 %), censoring (8 %) and ICA-AROMA (6 %, with almost no distance dependence) all work. Switch to the children: only censoring helps (2 %), and it keeps 58 of 122. With everyone included again, exclude participants with mean FD above 0.25 mm (77 of 155): every strategy improves (3 to 11 %). Part of that is the narrower range of motion, which also leaves less power to detect residual artifact.">
+<Demo
+  title="Six strategies, 155 real runs"
+  todo="Switch Participants between All, Adults and Children and read QC-FC and the number of participants kept on each card; then, with All selected, tick the box to exclude participants with high mean FD."
+  insight="A strategy that works well in low-motion adults can fail in children, so a published ranking of denoising strategies may not hold for your sample; check QC-FC in your own data."
+  caption="The six strategies applied to 155 real runs. With everyone included, the five regression strategies leave 32 to 35 % of connections related to motion; only censoring brings QC-FC down, to 1 %, by analysing 89 of 155 participants. Switch to the adults: aCompCor (8 %), GSR (9 %), censoring (8 %) and ICA-AROMA (6 %, with almost no distance dependence) all work. Switch to the children: only censoring helps (2 %), and it keeps 58 of 122. With everyone included again, exclude participants with mean FD above 0.25 mm (77 of 155): every strategy improves (3 to 11 %). Part of that is the narrower range of motion, which also leaves less power to detect residual artifact."
+>
   <RealArenaDemo client:visible />
 </Demo>
 
@@ -105,7 +115,12 @@ some strategies behaved differently across datasets or fMRIPrep versions <Cite i
 
 ## Decision guide
 
-<Demo title="Which denoising strategy?" caption="A starting point for functional connectivity analyses of fMRIPrep outputs; Nilearn's load_confounds_strategy presets are named in brackets.">
+<Demo
+  title="Which denoising strategy?"
+  todo="Answer the questions for your own study and read the recommendation and its caveats, then click change on an earlier answer, or Start over, to see how the advice shifts."
+  insight="The right denoising pipeline depends on the analysis and on how much participants move; there is no single best choice, and every option has a cost that should be reported."
+  caption="A starting point for functional connectivity analyses of fMRIPrep outputs; Nilearn's load_confounds_strategy presets are named in brackets."
+>
   <DecisionGuide
     client:visible
     start="q1"

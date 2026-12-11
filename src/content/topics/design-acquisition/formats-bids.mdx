@@ -50,7 +50,7 @@ BIDS is a set of conventions for a whole dataset <Cite id="gorgolewski2016" />:
 - **Dataset files**: `dataset_description.json`, `participants.tsv`, a README, and optionally
   `derivatives/` for processed data.
 
-<Demo title="Build a BIDS filename" caption="Choose a data type and suffix and fill in the labels: the demo builds the path, the companion files and an example sidecar, and flags common mistakes. Try an underscore or a hyphen in a label, a functional file without a task, or a field map without a direction. Switch the field map to 'epi' to see how a reverse phase-encoding pair is linked to the runs it corrects.">
+<Demo title="Build a BIDS filename" todo="Pick a Data type (folder) and Suffix and edit the labels; type an underscore into task, or clear it, and read the warnings. Then choose fmap with epi (blip pair) and look at the sidecar." insight="In BIDS the filename carries the metadata: a fixed entity order and labels of letters and digits let software find each file and its sidecar automatically, so small naming mistakes break pipelines later." caption="Choose a data type and suffix and fill in the labels: the demo builds the path, the companion files and an example sidecar, and flags common mistakes. Try an underscore or a hyphen in a label, a functional file without a task, or a field map without a direction. Switch the field map to 'epi' to see how a reverse phase-encoding pair is linked to the runs it corrects.">
   <BidsBuilderDemo client:visible />
 </Demo>
 

@@ -30,7 +30,7 @@ Different parts of k-space carry different information. The **centre** (low spat
 holds the overall brightness and contrast of large structures; the **periphery** (high spatial
 frequencies) holds edges and fine detail.
 
-<Demo title="An image and its k-space" caption="A simulated axial slice and the magnitude of its k-space (log scale, centre = zero spatial frequency). Keep only the centre and the image keeps its contrast but becomes blurry; keep only the periphery and only the edges remain. Skipping every other line halves the field of view, so the image wraps onto itself.">
+<Demo title="An image and its k-space" todo="Choose Centre and drag Radius of the centre from small to large, then switch to Periphery and Every other line. Compare the reconstructed image with the fraction of k-space kept." insight="Each point of k-space describes one spatial frequency of the whole image, not one pixel: the centre carries contrast, the periphery carries detail, and acquiring fewer lines saves time at the cost of blur or wrap-around." caption="A simulated axial slice and the magnitude of its k-space (log scale, centre = zero spatial frequency). Keep only the centre and the image keeps its contrast but becomes blurry; keep only the periphery and only the edges remain. Skipping every other line halves the field of view, so the image wraps onto itself.">
   <KSpaceDemo client:visible />
 </Demo>
 
@@ -76,7 +76,7 @@ temporal lobes). There, EPI shows two artifacts:
   their signals cancel. The signal is lost, and no post-processing can recover it. Thinner slices,
   a shorter TE or tilted slices reduce dropout <Cite id="deichmann2003" />.
 
-<Demo title="EPI distortion and dropout" caption="A simulated field offset (left) from the frontal sinuses and the ear canals, and the resulting gradient-echo EPI (right). Blue dots show where the edge of the brain really is. Lengthen the echo spacing or move to 7 T and the frontal lobe moves further; flip the phase-encoding polarity and it moves the other way; acceleration shortens the effective echo spacing and reduces the displacement. Dropout depends on slice thickness and TE, not on the echo spacing.">
+<Demo title="EPI distortion and dropout" todo="Raise Echo spacing or switch Field strength to 7 T and watch the frontal lobe move away from the blue dots; then choose Blip down (reversed). Finally increase Slice thickness and Echo time (TE) to see dropout grow." insight="Distortion and dropout have different causes and remedies: distortion moves signal along the phase-encoding axis and can be corrected with a field map, while dropout is signal that is lost and no post-processing can bring back." caption="A simulated field offset (left) from the frontal sinuses and the ear canals, and the resulting gradient-echo EPI (right). Blue dots show where the edge of the brain really is. Lengthen the echo spacing or move to 7 T and the frontal lobe moves further; flip the phase-encoding polarity and it moves the other way; acceleration shortens the effective echo spacing and reduces the displacement. Dropout depends on slice thickness and TE, not on the echo spacing.">
   <DistortionDemo client:visible />
 </Demo>
 

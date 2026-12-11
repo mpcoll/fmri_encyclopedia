@@ -78,7 +78,12 @@ their out-of-band component, high-frequency motion and physiological noise, back
 <Cite id="hallquist2013" />. Because nuisance signals are shared across the brain, the reintroduced
 noise is correlated between regions and inflates connectivity.
 
-<Demo title="Filter, regress, or both at once" caption="Thirty voxels with independent signals share broadband nuisance fluctuations, which correlate them at about 0.47 after band-pass filtering. Regressing the nuisance signals out and then filtering, or filtering data and regressors together (one model), brings the correlation back to the true value near zero and leaves no power outside the pass band. Filtering the data first and then regressing out unfiltered regressors leaves a correlation of about 0.33 and puts 17 % of the power back outside the pass band: the spectrum shows the reintroduced high frequencies. Add regressors: the damage grows (0.21 with 3 regressors, 0.46 with 24). Set the nuisance strength to zero: the three correlations agree, although filtering first still adds a little out-of-band power, from regressors fitted to noise.">
+<Demo
+  title="Filter, regress, or both at once"
+  todo="Compare the three cards and the spectrum, then raise Nuisance regressors, and finally set Nuisance strength to zero."
+  insight="If the data are filtered, the nuisance regressors must be filtered the same way, or both done in one model; regressing unfiltered regressors from filtered data puts removed frequencies back and leaves spurious correlation."
+  caption="Thirty voxels with independent signals share broadband nuisance fluctuations, which correlate them at about 0.47 after band-pass filtering. Regressing the nuisance signals out and then filtering, or filtering data and regressors together (one model), brings the correlation back to the true value near zero and leaves no power outside the pass band. Filtering the data first and then regressing out unfiltered regressors leaves a correlation of about 0.33 and puts 17 % of the power back outside the pass band: the spectrum shows the reintroduced high frequencies. Add regressors: the damage grows (0.21 with 3 regressors, 0.46 with 24). Set the nuisance strength to zero: the three correlations agree, although filtering first still adds a little out-of-band power, from regressors fitted to noise."
+>
   <PipelineOrderDemo client:visible />
 </Demo>
 

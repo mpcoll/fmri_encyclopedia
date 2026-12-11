@@ -35,7 +35,12 @@ the analysis before seeing the results, and report it.
 
 ## The arena
 
-<Demo title="Five kernels, five criteria" caption="Each card shows one kernel. The small effect is detected best with a 4-mm kernel, the large effect with 10 mm. The group z for misaligned participants rises with smoothing; increase the misalignment and larger kernels gain more. At the largest kernel, the peak of the small effect starts to drift towards its larger neighbour. Decoding of a voxel-scale pattern drops quickly with smoothing, while decoding of a coarse pattern barely changes. Set the smooth noise to zero: the fine pattern starts higher, but smoothing still erases it, because the information is at the scale of single voxels.">
+<Demo
+  title="Five kernels, five criteria"
+  todo="Compare the cards from No smoothing to 10 mm, then raise Misalignment between participants (SD) and set Spatially smooth noise (relative to white) to zero."
+  insight="No kernel is best for every goal: the best kernel for detection depends on the size of the effect and on misalignment across participants, and smoothing that helps voxelwise maps can erase the fine-scale information decoding uses."
+  caption="Each card shows one kernel. The small effect is detected best with a 4-mm kernel, the large effect with 10 mm. The group z for misaligned participants rises with smoothing; increase the misalignment and larger kernels gain more. At the largest kernel, the peak of the small effect starts to drift towards its larger neighbour. Decoding of a voxel-scale pattern drops quickly with smoothing, while decoding of a coarse pattern barely changes. Set the smooth noise to zero: the fine pattern starts higher, but smoothing still erases it, because the information is at the scale of single voxels."
+>
   <SmoothingArenaDemo client:visible />
 </Demo>
 
@@ -77,7 +82,12 @@ The kernel is one of many analytic choices that change results between analysis 
 
 ## Decision guide
 
-<Demo title="Which kernel?" caption="A starting point for 2–3 mm data; scale with voxel size for other resolutions.">
+<Demo
+  title="Which kernel?"
+  todo="Choose your analysis and the size of the expected effects, read the recommended kernel and its caveats, then click change or Start over to compare the other branches."
+  insight="The kernel should follow from the analysis and the expected spatial scale of the effect, and be decided in advance rather than picked after seeing which map looks best."
+  caption="A starting point for 2–3 mm data; scale with voxel size for other resolutions."
+>
   <DecisionGuide
     client:visible
     start="q1"

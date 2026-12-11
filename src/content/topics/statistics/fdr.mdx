@@ -36,7 +36,11 @@ at which a p value is still below the line, and declare that p value and all sma
 more lenient values. With strong, widespread effects many p values are small, the crossing happens late and
 the threshold is high; with no effect the crossing rarely happens at all.
 
-<Demo title="False discovery rate on real maps" caption="Adults against children at each of 4663 cortical vertices (ds000228; the participants watched a film). With 20 adults and 20 children and the intersubject correlation maps, Bonferroni keeps 51 vertices, uncorrected p < .001 keeps 464, and Benjamini–Hochberg at q = 0.05 keeps 1017: the sorted p values stay under the BH line up to rank 1017, so the threshold becomes p ≤ 0.011 (|t| > 2.68). At q = 0.01 BH keeps 464 and at q = 0.20, 2081. With all 33 adults and 122 children: 192 (Bonferroni), 672 and 1210 (BH, p ≤ 0.013). On null data the threshold does not open up: on 100 random 20-versus-20 splits of the participants, BH at q = 0.05 reported something in 1 % of the splits, and at q = 0.20 in 7 %, but each time with hundreds of vertices at once (51 per split on average). Caveat: intersubject correlation is computed against all other participants, most of them children.">
+<Demo
+  title="False discovery rate on real maps"
+  todo="Move the FDR level q slider and watch where the sorted p values cross the BH line; switch Groups to 33 adults vs 122 children, then press Null check: BH on 100 random 20-vs-20 splits."
+  insight="Benjamini-Hochberg adapts to the data: with many real effects its threshold opens far beyond Bonferroni, while on null data it rarely reports anything, though when it does it can report many vertices at once."
+  caption="Adults against children at each of 4663 cortical vertices (ds000228; the participants watched a film). With 20 adults and 20 children and the intersubject correlation maps, Bonferroni keeps 51 vertices, uncorrected p < .001 keeps 464, and Benjamini–Hochberg at q = 0.05 keeps 1017: the sorted p values stay under the BH line up to rank 1017, so the threshold becomes p ≤ 0.011 (|t| > 2.68). At q = 0.01 BH keeps 464 and at q = 0.20, 2081. With all 33 adults and 122 children: 192 (Bonferroni), 672 and 1210 (BH, p ≤ 0.013). On null data the threshold does not open up: on 100 random 20-versus-20 splits of the participants, BH at q = 0.05 reported something in 1 % of the splits, and at q = 0.20 in 7 %, but each time with hundreds of vertices at once (51 per split on average). Caveat: intersubject correlation is computed against all other participants, most of them children.">
   <McFdrDemo client:visible />
 </Demo>
 
@@ -50,7 +54,11 @@ proposed controlling the FDR of connected suprathreshold sets characterised by t
 <Cite id="chumbley2009" />. Under the complete null, BH declares something with probability at most q, as FWE
 control would; the simulation shows how the error rates separate when some effects are real.
 
-<Demo title="What each correction controls, with known truth" caption="1000 independent tests, 300 replications, real effects of z = 3. With no real effects, uncorrected p < .05 makes about 50 false detections per replication; Bonferroni and BH both report something in about 5 % of replications, so FDR and FWE control coincide. With 10 % real effects, BH detects 49 % of them against 14 % for Bonferroni, with a false discovery rate of 4.3 % but at least one false positive in 89 % of replications; uncorrected testing detects 86 % with 34.5 % of its detections false. With 30 % real effects, BH detects 67 % at a false discovery rate of 3.4 %, below q because it is bounded by q times the share of true nulls.">
+<Demo
+  title="What each correction controls, with known truth"
+  todo="Set Share of tests with a real effect to none, then 10 % and 30 %, comparing the False discovery rate and Family-wise error rate columns; lower the Effect size slider to see power fall."
+  insight="FDR and FWE control coincide when nothing is real, but once real effects exist FDR control accepts some false positives in exchange for much more power, while FWE control stays strict about any single error."
+  caption="1000 independent tests, 300 replications, real effects of z = 3. With no real effects, uncorrected p < .05 makes about 50 false detections per replication; Bonferroni and BH both report something in about 5 % of replications, so FDR and FWE control coincide. With 10 % real effects, BH detects 49 % of them against 14 % for Bonferroni, with a false discovery rate of 4.3 % but at least one false positive in 89 % of replications; uncorrected testing detects 86 % with 34.5 % of its detections false. With 30 % real effects, BH detects 67 % at a false discovery rate of 3.4 %, below q because it is bounded by q times the share of true nulls.">
   <McFdrSimDemo client:visible />
 </Demo>
 

@@ -18,7 +18,7 @@ import {
 import type { MapName, SurfData } from '../../../lib/fmri/realsurface';
 
 const ROIS: Record<string, string> = {
-  medialorbitofrontal: 'medial prefrontal',
+  medialorbitofrontal: 'medial orbitofrontal',
   posteriorcingulate: 'posterior cingulate',
   superiortemporal: 'superior temporal',
   inferiorparietal: 'inferior parietal',

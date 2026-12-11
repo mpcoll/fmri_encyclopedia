@@ -52,7 +52,7 @@ contains two kinds of regressors: a **sustained** one for each block, and a **tr
 trial. This separates processes that persist across a task (such as maintaining a task set) from
 those tied to individual trials <Cite id="visscher2003,petersen2012" />.
 
-<Demo title="Four design families" caption="Each design over the first two minutes: trials (shaded) and the predicted BOLD response for one condition compared with rest. The readout compares the detection power and response-shape estimation of the four designs over an 8-minute run with the same trial duration. Blocks detect best and estimate the shape worst; randomized rapid designs do the opposite; slow designs do neither well.">
+<Demo title="Four design families" todo="Click through Block, Slow event-related, Rapid event-related and Mixed, and compare the shape of the predicted response with the detection power and response-shape estimation readouts." insight="Detection and shape estimation trade off: designs that let the response build up detect best, designs with varied trial timing estimate the shape best, so the choice depends on which question matters more." caption="Each design over the first two minutes: trials (shaded) and the predicted BOLD response for one condition compared with rest. The readout compares the detection power and response-shape estimation of the four designs over an 8-minute run with the same trial duration. Blocks detect best and estimate the shape worst; randomized rapid designs do the opposite; slow designs do neither well.">
   <DesignGalleryDemo client:visible />
 </Demo>
 
@@ -64,7 +64,7 @@ regressor becomes almost a copy of the sustained one and the two effects can no 
 distinguished. Jittering the intervals between trials, and leaving enough rest between blocks, reduces
 the overlap <Cite id="visscher2003" />.
 
-<Demo title="Can sustained and transient responses be separated?" caption="A simulated voxel with both a sustained (block) and a transient (trial) response, analysed with both regressors. With trials every 2 s, the regressors are almost identical (correlation near 1) and the estimates vary wildly between simulated runs, even though they remain correct on average. Jittered timing lowers the correlation and makes both effects estimable. Set one true amplitude to zero to see whether the model wrongly attributes activity to it.">
+<Demo title="Can sustained and transient responses be separated?" todo="Set Trial timing within blocks to Every 2 s and note the correlation and the spread of both estimates, then switch to Jittered (2–10 s). Set True transient amplitude to 0 and check whether its estimate stays near 0." insight="When two regressors are nearly identical, the model cannot tell which one explains the data: the estimates stay correct on average but vary too much to trust, and jittering the trial timing is what makes them separable." caption="A simulated voxel with both a sustained (block) and a transient (trial) response, analysed with both regressors. With trials every 2 s, the regressors are almost identical (correlation near 1) and the estimates vary wildly between simulated runs, even though they remain correct on average. Jittered timing lowers the correlation and makes both effects estimable. Set one true amplitude to zero to see whether the model wrongly attributes activity to it.">
   <MixedDesignDemo client:visible />
 </Demo>
 

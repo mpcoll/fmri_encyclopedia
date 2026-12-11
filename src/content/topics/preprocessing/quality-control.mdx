@@ -50,11 +50,21 @@ that may persist for several seconds; a deep breath produces a dip in grey matte
 an RF spike produces a single bright, striped column; drift produces a slow change in brightness from
 left to right. Clean data look like uniform texture.
 
-<Demo title="Reading a carpet plot" caption="Turn on each artifact and see its signature: movements give dark bands across all tissues that last several seconds, aligned with FD peaks; deep breaths give delayed grey-matter dips without any FD peak; the RF spike is a single striped column with a DVARS peak but no FD; strong drift brightens or darkens rows slowly across the run. Switch to the denoised data: drift and much of the motion-related variance are removed and temporal SNR rises, but not everything goes. The signal drop after the largest movement outlasts the censored volume, the RF spike remains because FD does not flag it (DVARS does), and the breathing dips remain because nothing in the motion regressors describes them.">
+<Demo
+  title="Reading a carpet plot"
+  todo="Tick Head movements, Deep breaths, RF spike and Strong scanner drift one at a time and find each pattern in the carpet and the FD and DVARS traces, then set Show to After denoising."
+  insight="Each artifact leaves a recognizable signature in the carpet plot, and some, like breathing dips and RF spikes, have no FD peak; motion-based denoising leaves them behind, so inspect the data, not only motion summaries."
+  caption="Turn on each artifact and see its signature: movements give dark bands across all tissues that last several seconds, aligned with FD peaks; deep breaths give delayed grey-matter dips without any FD peak; the RF spike is a single striped column with a DVARS peak but no FD; strong drift brightens or darkens rows slowly across the run. Switch to the denoised data: drift and much of the motion-related variance are removed and temporal SNR rises, but not everything goes. The signal drop after the largest movement outlasts the censored volume, the RF spike remains because FD does not flag it (DVARS does), and the breathing dips remain because nothing in the motion regressors describes them."
+>
   <QualityControlDemo client:visible />
 </Demo>
 
-<Demo title="Real runs: an adult and two children" caption="Three real runs from one movie-watching study, preprocessed with fMRIPrep. The adult barely moves (mean FD 0.08 mm) and the carpet is close to uniform texture. The moderately moving child makes large movements in the first 20 s: FD reaches 7 mm, DVARS peaks, and bands run across every tissue; a slow drift follows. The third child moves throughout the run (65 of 168 volumes with FD above 0.5 mm). Regressing out 24 motion parameters, the white-matter and CSF signals and cosine drift terms raises median grey-matter tSNR from 134 to 161 in the adult, from 79 to 127 in the first child and from 63 to 95 in the second, which still falls short of the adult's data before any cleaning, and some bands remain. Add spike regressors to that run: 65 volumes go, including a stretch of more than 30 s, leaving 72 of 168 degrees of freedom. Censoring trades artifact for data.">
+<Demo
+  title="Real runs: an adult and two children"
+  todo="Switch Participant between the three runs and set Show to After confound regression, then change the confound model and tick Spike regressors for the Child, a lot run."
+  insight="Confound regression improves high-motion runs but does not make them as clean as low-motion data, and spike regressors remove artifact only by giving up data; heavy motion means lost data, not only noise."
+  caption="Three real runs from one movie-watching study, preprocessed with fMRIPrep. The adult barely moves (mean FD 0.08 mm) and the carpet is close to uniform texture. The moderately moving child makes large movements in the first 20 s: FD reaches 7 mm, DVARS peaks, and bands run across every tissue; a slow drift follows. The third child moves throughout the run (65 of 168 volumes with FD above 0.5 mm). Regressing out 24 motion parameters, the white-matter and CSF signals and cosine drift terms raises median grey-matter tSNR from 134 to 161 in the adult, from 79 to 127 in the first child and from 63 to 95 in the second, which still falls short of the adult's data before any cleaning, and some bands remain. Add spike regressors to that run: 65 volumes go, including a stretch of more than 30 s, leaving 72 of 168 degrees of freedom. Censoring trades artifact for data."
+>
   <RealRunDemo client:visible />
 </Demo>
 

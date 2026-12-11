@@ -37,7 +37,7 @@ choosing.
 
 ## The arena
 
-<Demo title="Six methods, one simulated cohort" caption="In the fast event-related design (145 trials), standard PPI detects the coupling increase in 82 % of 50 simulated participants and gPPI in 74 %, both with 6 % false alarms; PPI without deconvolution finds 24 %. Beta series with LSS detects 50 %, with LSA 16 %; residual correlation 22 %, with 10 % false alarms. Switch to blocks: gPPI is best (94 %); standard PPI finds 82 % but with 14 % false alarms, and residual correlation reaches 70 % with 12 % false alarms, while beta series over 19 blocks finds 20 to 28 %. In slow events (59 trials) every method is weak (20 to 40 %). Back in the fast design, delay the target's HRF by 2 s: the PPI family falls to 34 to 38 % and LSS beta series to 38 %, now level with the best. Add shared fluctuations instead: power falls for every method, most for beta series (LSS 22 %), and residual correlation's false alarms rise to 14 %.">
+<Demo title="Six methods, one simulated cohort" todo="Switch Design between Blocks, Slow events and Fast events and compare detected (power) and false alarms across the cards; then move Target HRF delay vs canonical and Fluctuations shared by both regions above 0." insight="No method is best everywhere: the PPI family has the most power when its assumed HRF is right, but a 2-s HRF mismatch in the target removes that advantage, and beta series needs many trials." caption="In the fast event-related design (145 trials), standard PPI detects the coupling increase in 82 % of 50 simulated participants and gPPI in 74 %, both with 6 % false alarms; PPI without deconvolution finds 24 %. Beta series with LSS detects 50 %, with LSA 16 %; residual correlation 22 %, with 10 % false alarms. Switch to blocks: gPPI is best (94 %); standard PPI finds 82 % but with 14 % false alarms, and residual correlation reaches 70 % with 12 % false alarms, while beta series over 19 blocks finds 20 to 28 %. In slow events (59 trials) every method is weak (20 to 40 %). Back in the fast design, delay the target's HRF by 2 s: the PPI family falls to 34 to 38 % and LSS beta series to 38 %, now level with the best. Add shared fluctuations instead: power falls for every method, most for beta series (LSS 22 %), and residual correlation's false alarms rise to 14 %.">
   <TaskConnArenaDemo client:visible />
 </Demo>
 
@@ -131,7 +131,7 @@ them, not the one that worked.
 
 ## Decision guide
 
-<Demo title="Which task connectivity method?" caption="A starting point; simulate your own design and trial counts when in doubt.">
+<Demo title="Which task connectivity method?" todo="Pick your design and, for events, the number of trials and the question, then read the recommendation; click change to see how block, event and naturalistic designs lead to different methods." insight="The design decides most of the choice: blocks favour gPPI, many trials make beta series possible, and none of these methods says which region influences which." caption="A starting point; simulate your own design and trial counts when in doubt.">
   <DecisionGuide
     client:visible
     start="q1"

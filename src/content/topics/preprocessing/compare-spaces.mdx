@@ -36,7 +36,12 @@ surface or native space is better.
 
 ## The arena
 
-<Demo title="One activation, three analysis spaces" caption="Twelve participants activate the same 6-mm patch on one sulcal bank, but their folds are offset from the template's. In native space a single participant's activation is sharp, but volume smoothing leaks into the opposite bank. In the volume template, misaligned folds and 3D smoothing lower and widen the group peak and spill signal across the sulcus. In surface space the group peak stays high and on its bank. Set the folding differences to zero: the volume group map now keeps nearly all of a single participant's peak, like the surface map, and what separates them is 3D smoothing, which dilutes the peak more and leaks across the sulcus. Switch to affine registration: the volume group peak lands on the wrong bank. At zero smoothing, the volume leak comes from misregistration alone.">
+<Demo
+  title="One activation, three analysis spaces"
+  todo="Compare the three cards, set Folding differences between participants to zero, then switch Volume registration to Affine, and finally set Smoothing (FWHM) to zero."
+  insight="For cortical effects, a volume-based group analysis loses signal in two ways, through misaligned folds and through 3D smoothing across the sulcus; a surface-based analysis avoids both."
+  caption="Twelve participants activate the same 6-mm patch on one sulcal bank, but their folds are offset from the template's. In native space a single participant's activation is sharp, but volume smoothing leaks into the opposite bank. In the volume template, misaligned folds and 3D smoothing lower and widen the group peak and spill signal across the sulcus. In surface space the group peak stays high and on its bank. Set the folding differences to zero: the volume group map now keeps nearly all of a single participant's peak, like the surface map, and what separates them is 3D smoothing, which dilutes the peak more and leaks across the sulcus. Switch to affine registration: the volume group peak lands on the wrong bank. At zero smoothing, the volume leak comes from misregistration alone."
+>
   <SpacesArenaDemo client:visible />
 </Demo>
 
@@ -78,7 +83,12 @@ built their grayordinate (CIFTI) framework around it <Cite id="glasser2013" />.
 
 ## Decision guide
 
-<Demo title="Which space?" caption="A starting point. fMRIPrep can write several output spaces from one run, so the choice can be made per analysis.">
+<Demo
+  title="Which space?"
+  todo="Answer the questions about where your regions of interest are and what data you have, read the recommended space and its caveats, then click change to explore the other branches."
+  insight="The analysis space can be chosen per analysis: cortical, subcortical and individual-level questions favour different spaces, and surface methods are only as good as the T1w images behind them."
+  caption="A starting point. fMRIPrep can write several output spaces from one run, so the choice can be made per analysis."
+>
   <DecisionGuide
     client:visible
     start="q1"

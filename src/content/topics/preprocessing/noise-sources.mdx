@@ -65,7 +65,12 @@ networks. For a task analysis, they are noise that the model does not explain; f
 analysis, they are the signal. Separating them from physiological and motion-related fluctuations is
 the central difficulty of denoising.
 
-<Demo title="Taking a voxel apart" caption="One grey-matter voxel in a block-design experiment, built from six components. Turn components off to see what each contributes to the time series and the spectrum. At TR 2 s, the cardiac pulse (about 1.1 Hz) folds back to around 0.1 Hz, smeared by heart-rate variability into the band where task and resting-state signals live, and slow changes in breathing depth sit right next to the task frequency (0.025 Hz). Shorten the TR to 0.5 s: the cardiac and breathing peaks move to their true frequencies, where filtering could separate them, but the slow breathing changes stay put. Use the map buttons to see where each source is typically strongest.">
+<Demo
+  title="Taking a voxel apart"
+  todo="Untick the components one at a time and watch the time series and the spectrum, then lower the TR from 2 to 0.5 s, and use the Map buttons to see where each source is strongest."
+  insight="At typical TRs, cardiac and respiratory noise fold into the same low frequencies as task and resting-state signals, so filtering cannot separate them; they need their own models."
+  caption="One grey-matter voxel in a block-design experiment, built from six components. Turn components off to see what each contributes to the time series and the spectrum. At TR 2 s, the cardiac pulse (about 1.1 Hz) folds back to around 0.1 Hz, smeared by heart-rate variability into the band where task and resting-state signals live, and slow changes in breathing depth sit right next to the task frequency (0.025 Hz). Shorten the TR to 0.5 s: the cardiac and breathing peaks move to their true frequencies, where filtering could separate them, but the slow breathing changes stay put. Use the map buttons to see where each source is typically strongest."
+>
   <NoiseSourcesDemo client:visible />
 </Demo>
 

@@ -45,7 +45,12 @@ the signal contains no frequencies above the Nyquist frequency $1/(2\,\mathrm{TR
 response is smooth, but at long TRs it is undersampled, and interpolation cannot recover what was
 never measured <Cite id="parker2017" />.
 
-<Demo title="Slices acquired at different times" caption="Left: when each of 36 slices is acquired within the TR, and the reference time. Right: how much of the response a model at the reference time explains, slice by slice. With ascending acquisition and an event-related design, slices far from the reference lose a substantial share; correction recovers most of it at TR 2 s, less at TR 3 s. Switch to blocks: the loss nearly disappears. Choose multiband with a short TR: slice offsets shrink and correction matters little. Add a motion spike and show the corrected samples: interpolation spreads the spike into neighbouring volumes.">
+<Demo
+  title="Slices acquired at different times"
+  todo="Move the Slice slider and watch the fit and the samples, switch Design to Blocks, then choose Multiband with a short TR; finally tick Add a motion spike at 60 s with Samples set to Corrected."
+  insight="Slice-timing correction matters most for event-related designs with long TRs; with blocks or short multiband TRs it changes little, and its interpolation spreads artifacts such as motion spikes into neighbouring volumes."
+  caption="Left: when each of 36 slices is acquired within the TR, and the reference time. Right: how much of the response a model at the reference time explains, slice by slice. With ascending acquisition and an event-related design, slices far from the reference lose a substantial share; correction recovers most of it at TR 2 s, less at TR 3 s. Switch to blocks: the loss nearly disappears. Choose multiband with a short TR: slice offsets shrink and correction matters little. Add a motion spike and show the corrected samples: interpolation spreads the spike into neighbouring volumes."
+>
   <SliceTimingDemo client:visible />
 </Demo>
 

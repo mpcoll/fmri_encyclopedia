@@ -47,7 +47,11 @@ stronger in adults. The definition of the region is decisive. Anatomical atlases
 coordinates from earlier studies and spheres around them are all independent of the test. A region drawn around
 the peak of the same contrast, or adjusted after looking, is not.
 
-<Demo title="Testing a region chosen in advance" caption="Adults against children, posterior cingulate connectivity. Default-network regions become more coupled over development, which makes the medial prefrontal cortex a natural region to test. The medial prefrontal peak (|t| = 3.93) misses the whole-cortex permutation threshold of 4.07, so no vertex survives whole-cortex correction. Within the 40-vertex region, the permutation threshold drops to 2.77 and 14 vertices survive; Bonferroni over the region (|t| > 3.29) keeps 6, because it ignores the strong correlation between neighbouring vertices; the region average gives t = 2.84, p = .005. A large region costs most of the advantage: over the whole default network (961 vertices) the small-volume threshold is 3.83, close to whole-cortex correction, and the region average is near zero (t = 0.29) because the network contains both increases and decreases.">
+<Demo
+  title="Testing a region chosen in advance"
+  todo="Compare the four rows of the table for Medial prefrontal, then switch Region of interest to Right TPJ, Precuneus and Whole default network."
+  insight="Restricting the test to a small region fixed in advance lowers the threshold enough to find effects that whole-cortex correction misses; the gain shrinks as the region grows, and an average can cancel opposite effects."
+  caption="Adults against children, posterior cingulate connectivity. Default-network regions become more coupled over development, which makes the medial prefrontal cortex a natural region to test. The medial prefrontal peak (|t| = 3.93) misses the whole-cortex permutation threshold of 4.07, so no vertex survives whole-cortex correction. Within the 40-vertex region, the permutation threshold drops to 2.77 and 14 vertices survive; Bonferroni over the region (|t| > 3.29) keeps 6, because it ignores the strong correlation between neighbouring vertices; the region average gives t = 2.84, p = .005. A large region costs most of the advantage: over the whole default network (961 vertices) the small-volume threshold is 3.83, close to whole-cortex correction, and the region average is near zero (t = 0.29) because the network contains both increases and decreases.">
   <ClSvcDemo client:visible />
 </Demo>
 
@@ -68,7 +72,11 @@ The demo below shows why the region must be fixed in advance. It uses random rel
 so there is no true group difference, and applies a small-volume correction in a 12-mm region either around the
 peak of the same map or around a medial prefrontal location fixed beforehand.
 
-<Demo title="Circular small-volume correction on null data" caption="Press Run (about 1 s). With no true effect, a Bonferroni correction within a 12-mm region centred on the peak of the same map declares a significant vertex in 42 % of relabellings for posterior cingulate connectivity (95 % CI 38–47 %) and 47 % for intersubject correlation (42–52 %), eight to nine times the nominal 5 %. The same correction in the medial prefrontal region fixed in advance gives 2.0 % and 2.3 %, at or below 5 % (Bonferroni is conservative for correlated vertices).">
+<Demo
+  title="Circular small-volume correction on null data"
+  todo="Press Run 400 random relabellings and compare the two rows of the table, then switch the Map."
+  insight="A region centred on the peak of the same map is chosen because the data are extreme there, so testing it gives false positives many times more often than nominal; the region must come from independent information."
+  caption="Press Run (about 1 s). With no true effect, a Bonferroni correction within a 12-mm region centred on the peak of the same map declares a significant vertex in 42 % of relabellings for posterior cingulate connectivity (95 % CI 38–47 %) and 47 % for intersubject correlation (42–52 %), eight to nine times the nominal 5 %. The same correction in the medial prefrontal region fixed in advance gives 2.0 % and 2.3 %, at or below 5 % (Bonferroni is conservative for correlated vertices).">
   <ClCircularSvcDemo client:visible />
 </Demo>
 

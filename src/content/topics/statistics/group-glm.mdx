@@ -47,6 +47,8 @@ age, sex or head motion are added as further columns (see [covariates and center
 
 <Demo
   title="A group GLM on 155 real maps"
+  todo="Click a vertex to see every participant's value, lower the Participants slider and press Draw another sample, switching Show to Effect size and back; then try the other Design options."
+  insight="t grows with the number of participants while the effect size does not, so a t map mixes how large an effect is with how many people were scanned; report effect sizes alongside t."
   caption="Real maps from the 155 ds000228 participants; click a vertex to see every participant's value and the fitted model. Posterior cingulate connectivity tested against zero in everyone: 99 % of vertices pass p < 0.001 uncorrected (t reaches 88 at the seed; at the medial prefrontal vertex selected at first, t = 20.3 and Cohen's d = 1.63), with a median d of 1.22. With the first random sample of 20 participants, 73 % of vertices still pass and the median d is unchanged (1.23): t grows with the sample size, d does not. Adults − children: intersubject correlation is higher in adults at 11 % of vertices and in children at 4 %; posterior cingulate connectivity is higher in children at 14 % (see covariates and centering for the part played by motion). Within children, intersubject correlation rises with age at 36 % of vertices (median partial r 0.24), seed connectivity at 1 %."
 >
   <GmGroupGlmDemo client:visible />

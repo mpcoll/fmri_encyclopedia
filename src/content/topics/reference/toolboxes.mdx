@@ -62,6 +62,8 @@ on [meta-analysis](/fmri_encyclopedia/reporting/meta-analysis/).
 
 <Demo
   title="Which tool does each step"
+  todo="Click a package such as Nilearn or fMRIPrep to see which steps it covers, then pick a stage such as Preprocessing, or type a step such as slice timing into the search box."
+  insight="No single package covers every step, so most pipelines combine tools; a methods section should name the package and module used for each step rather than one package for the whole analysis."
   caption="One row per analysis step the site covers, with the module of each main package that does it and a link to the page that explains the step. Filter by stage, by package, or by a word. With all stages shown, 30 steps are listed; Nilearn has a module for 17 of them, FSL 16, SPM and AFNI 15 each, FreeSurfer 6 and fMRIPrep 9. fMRIPrep cells are all preprocessing steps, apart from its BIDS input requirement under reporting; Nilearn has none for slice timing, motion, distortion or registration, which it leaves to fMRIPrep."
 >
   <RtToolMatrix client:visible />

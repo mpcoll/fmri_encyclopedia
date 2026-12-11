@@ -42,7 +42,12 @@ Jacobian). The sign of the displacement depends on the direction in which k-spac
   typical size <Cite id="montez2023" />. It needs no extra scan but is less accurate where EPI and T1w
   contrasts differ.
 
-<Demo title="Correcting the same distorted image four ways" caption="The red outline comes from the undistorted anatomy. Uncorrected, the frontal region near the sinuses is displaced and piled up. The field map and the reverse phase-encoding pair bring the EPI back onto the outline; the pair also does slightly better in compressed regions. The fieldmap-less estimate corrects part of the distortion. With the wrong polarity, the field map doubles the distortion instead of removing it. Lengthen the readout: displacements grow in proportion. None of the methods recovers the signal lost to dropout.">
+<Demo
+  title="Correcting the same distorted image four ways"
+  todo="Step through the Correction options and compare each corrected EPI with the red outline, then choose Wrong polarity, and finally lengthen the Total readout time."
+  insight="Distortion correction moves signal back to where it belongs but cannot restore signal lost to dropout, and a field map applied with the wrong sign makes things worse, so always check the corrected EPI against the anatomy."
+  caption="The red outline comes from the undistorted anatomy. Uncorrected, the frontal region near the sinuses is displaced and piled up. The field map and the reverse phase-encoding pair bring the EPI back onto the outline; the pair also does slightly better in compressed regions. The fieldmap-less estimate corrects part of the distortion. With the wrong polarity, the field map doubles the distortion instead of removing it. Lengthen the readout: displacements grow in proportion. None of the methods recovers the signal lost to dropout."
+>
   <DistortionCorrectionDemo client:visible />
 </Demo>
 

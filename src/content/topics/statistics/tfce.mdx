@@ -42,7 +42,11 @@ signal shapes and signal-to-noise ratios <Cite id="smith2009tfce" />. The PALM p
 and E = 0.5 by default for volumes and H = 2, E = 1 for surfaces (its `-tfce2D` option)
 <Cite id="winkler2014" />.
 
-<Demo title="E and H on a toy profile" caption="Toy profile (not data): a narrow peak at t = 4.5 and a broad plateau near t = 2.6. With the surface defaults (E = 1, H = 2) the plateau scores 1.9 times higher than the peak. Lower E to 0.5 and the peak wins (plateau/peak 0.62); raise E to 2 and the plateau dominates by a factor of 18. Raising H to 4 also favours the peak (0.66), while H = 1 favours the plateau (3.1).">
+<Demo
+  title="E and H on a toy profile"
+  todo="Move the E (extent exponent) slider between 0.5 and 2 and the H (height exponent) slider between 1 and 4, and watch whether the narrow peak or the broad plateau gets the larger TFCE score."
+  insight="TFCE does not remove arbitrary choices but moves them into E and H: a larger E favours extended effects and a larger H favours high peaks, so the values should be fixed in advance and reported."
+  caption="Toy profile (not data): a narrow peak at t = 4.5 and a broad plateau near t = 2.6. With the surface defaults (E = 1, H = 2) the plateau scores 1.9 times higher than the peak. Lower E to 0.5 and the peak wins (plateau/peak 0.62); raise E to 2 and the plateau dominates by a factor of 18. Raising H to 4 also favours the peak (0.66), while H = 1 favours the plateau (3.1).">
   <ClTfce1dDemo client:visible />
 </Demo>
 
@@ -54,7 +58,11 @@ significant with family-wise error control if its TFCE exceeds the 95th percenti
 same max-statistic logic as for vertex-wise [permutation tests](../permutation/), applied to the enhanced map
 <Cite id="smith2009tfce,nichols2002" />.
 
-<Demo title="TFCE, clusters and vertex-wise correction on real data" caption="Adults against children (ds000228), all three methods thresholded at FWE 5 % by permutation of their maxima (200 relabellings; about 2 s). For intersubject correlation with E = 1, H = 2, vertex-wise max-t keeps 376 vertices, clusters at a CDT of p < .001 keep 587 and TFCE 707: TFCE keeps 484 of the cluster vertices and adds 223 of its own. Raise E to 2 and TFCE shrinks to 393 vertices, all inside the clusters. For the posterior cingulate connectivity map the difference is large: max-t keeps 238 vertices, clusters 646, and TFCE 2,306, almost half the cortex, because children's maps are higher than adults' over broad dorsal regions and TFCE accumulates support from that broad, moderate effect.">
+<Demo
+  title="TFCE, clusters and vertex-wise correction on real data"
+  todo="Switch Show what survives (FWE 5 %) between TFCE, Cluster (CDT .001) and Vertex max-t, then raise E (extent exponent) to 2; repeat with Posterior cingulate connectivity."
+  insight="At the same error rate TFCE often finds more than clusters or max-t, but it can spread significance over a broad, moderate effect, so a significant vertex may owe its score to its neighbours."
+  caption="Adults against children (ds000228), all three methods thresholded at FWE 5 % by permutation of their maxima (200 relabellings; about 2 s). For intersubject correlation with E = 1, H = 2, vertex-wise max-t keeps 376 vertices, clusters at a CDT of p < .001 keep 587 and TFCE 707: TFCE keeps 484 of the cluster vertices and adds 223 of its own. Raise E to 2 and TFCE shrinks to 393 vertices, all inside the clusters. For the posterior cingulate connectivity map the difference is large: max-t keeps 238 vertices, clusters 646, and TFCE 2,306, almost half the cortex, because children's maps are higher than adults' over broad dorsal regions and TFCE accumulates support from that broad, moderate effect.">
   <ClTfceDemo client:visible />
 </Demo>
 

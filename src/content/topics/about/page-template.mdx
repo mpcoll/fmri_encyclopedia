@@ -29,16 +29,23 @@ the <Term id="bold">BOLD signal</Term> or the <Term id="hrf">hemodynamic respons
 ## 3. Interactive demo
 
 Demos are React components in `src/components/demos/`, imported in the MDX file and hydrated with
-`client:visible`, wrapped in a `<Demo>` frame.
+`client:visible`, wrapped in a `<Demo>` frame. Every frame gives two short lines under its title: `todo`, what to
+do with the controls, named as they appear on screen, and `insight`, the one lesson the reader should leave with.
+The caption below the demo holds the detailed numbers.
 
-<Demo title="A sine wave in noise" caption="Drag the sliders. Demos are built from shared primitives (sliders, plots) in src/components/demos/ui.tsx.">
+<Demo
+  title="A sine wave in noise"
+  todo="Raise the Noise slider until the wave is hard to see, then change the Frequency."
+  insight="The same signal is easy or hard to detect depending on how much noise surrounds it, which is the question behind every fMRI analysis."
+  caption="Demos are built from shared primitives (sliders, plots) in src/components/demos/ui.tsx."
+>
   <SineDemo client:visible />
 </Demo>
 
 ```mdx
 import SineDemo from '../../../components/demos/SineDemo.tsx';
 
-<Demo title="A sine wave in noise" caption="…">
+<Demo title="A sine wave in noise" todo="What to do, in one or two sentences." insight="The main lesson." caption="…">
   <SineDemo client:visible />
 </Demo>
 ```

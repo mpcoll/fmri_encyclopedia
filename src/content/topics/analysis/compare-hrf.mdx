@@ -35,7 +35,7 @@ and width independently and without bias <Cite id="lindquist2009" />.
 
 ## The arena
 
-<Demo title="Five ways to model the HRF" caption="Each card fits the same simulated participants with one model. With a canonical response, every model estimates the amplitude within about 6 % (the peak-based ones slightly high), and the canonical model detects the response in a single participant most often: 71 %, against 17 % for FIR. Shift the response by 2 s: the canonical estimate falls to about 70 %; the derivative model's canonical β recovers part of a late response but does worse for an early one, and the boosted amplitude overshoots late responses and undershoots early ones; the three-column model and FIR stay near the true amplitude. Increase the latency variability between participants: the canonical group t falls while the flexible models hold. Set the effect size to zero: the canonical and derivative βs average zero, but the peak of the fitted shape and the largest FIR bin are positive in every participant, and the group test is significant in every group without any response at all.">
+<Demo title="Five ways to model the HRF" todo="Compare the cards at the defaults, then move the Mean latency shift of the true response to 2 s and to -2 s. Finally set the Effect size to zero and look at each card's group t and groups significant." insight="A fixed canonical shape gives the most power when it is right and biased amplitudes when it is not; amplitudes read from the peak of a fitted shape or the largest FIR bin are biased upward, even in pure noise." caption="Each card fits the same simulated participants with one model. With a canonical response, every model estimates the amplitude within about 6 % (the peak-based ones slightly high), and the canonical model detects the response in a single participant most often: 71 %, against 17 % for FIR. Shift the response by 2 s: the canonical estimate falls to about 70 %; the derivative model's canonical β recovers part of a late response but does worse for an early one, and the boosted amplitude overshoots late responses and undershoots early ones; the three-column model and FIR stay near the true amplitude. Increase the latency variability between participants: the canonical group t falls while the flexible models hold. Set the effect size to zero: the canonical and derivative βs average zero, but the peak of the fitted shape and the largest FIR bin are positive in every participant, and the group test is significant in every group without any response at all.">
   <HrfArenaDemo client:visible />
 </Demo>
 
@@ -79,7 +79,7 @@ substantially between participants and less between scans of the same participan
 
 ## Decision guide
 
-<Demo title="Which HRF model?" caption="A starting point; the choice should be made before seeing the results.">
+<Demo title="Which HRF model?" todo="Answer the questions for your own study, read the recommendation and what to watch out for, then click change on an answer to see how the advice shifts." insight="The right HRF model follows from the question: detecting a response favours the canonical shape, describing its shape needs FIR, and comparing groups needs a model that keeps latency out of the amplitude." caption="A starting point; the choice should be made before seeing the results.">
   <DecisionGuide
     client:visible
     start="q1"

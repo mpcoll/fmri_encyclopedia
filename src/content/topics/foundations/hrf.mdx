@@ -34,7 +34,7 @@ most common versions:
   <Cite id="glover1999" />: peak at 5.0 s, a narrower response, and a deeper, earlier undershoot
   (about 26% of the peak, at 12.3 s).
 
-<Demo title="Shape an HRF" caption="A difference-of-gammas HRF, with SPM's canonical HRF as a dashed reference. The delay and dispersion parameters move and widen the peak; the undershoot parameters set when the dip happens and how deep it is. The shaded band marks the width at half the peak (FWHM); the readout gives the resulting time to peak, width and undershoot. The code panel shows how to use the same shape in Nilearn.">
+<Demo title="Shape an HRF" todo="Switch Start from between SPM canonical and Glover and compare with the dashed reference. Then drag Peak delay parameter and Undershoot ratio and watch the time to peak and undershoot readouts." insight="The canonical HRF is an assumed shape, not a measurement; real responses differ in timing and undershoot across regions and people, so a model that fixes the shape can misjudge the size of a response." caption="A difference-of-gammas HRF, with SPM's canonical HRF as a dashed reference. The delay and dispersion parameters move and widen the peak; the undershoot parameters set when the dip happens and how deep it is. The shaded band marks the width at half the peak (FWHM); the readout gives the resulting time to peak, width and undershoot. The code panel shows how to use the same shape in Nilearn.">
   <HRFExplorer client:visible />
 </Demo>
 
@@ -65,7 +65,7 @@ and then plateaus. This additivity holds well, but not perfectly (see
 [linearity and its limits](../linearity/)), and it is what makes rapid
 [event-related designs](../../design-acquisition/design-types/) possible <Cite id="dale1997" />.
 
-<Demo title="From events to a predicted BOLD signal" caption="Each event (shaded) contributes one HRF; the predicted signal is their sum. Bring two events closer together and their responses merge; try a block to see the plateau, or rapid events to see how a jittered sequence produces a fluctuating signal. Dots show what a scan with the chosen TR samples: the model is defined in continuous time, and the samples need not fall on the peak.">
+<Demo title="From events to a predicted BOLD signal" todo="With Two events selected, drag Interval between events from 20 s down to 2 s and watch the dashed responses merge. Then try Block and Rapid events, and change Repetition time (TR) to see where the dots land." insight="Because each response lasts many seconds, nearby events overlap and add up, so the measured signal reflects the recent sequence of events rather than any single one, and a slow TR samples that sum at points that may miss the peak." caption="Each event (shaded) contributes one HRF; the predicted signal is their sum. Bring two events closer together and their responses merge; try a block to see the plateau, or rapid events to see how a jittered sequence produces a fluctuating signal. Dots show what a scan with the chosen TR samples: the model is defined in continuous time, and the samples need not fall on the peak.">
   <EventResponseDemo client:visible />
 </Demo>
 

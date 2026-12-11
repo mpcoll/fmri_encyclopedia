@@ -35,7 +35,7 @@ spatial scale and the analysis, then pilot the protocol on the regions that matt
 
 ## The arena
 
-<Demo title="Four protocols, two regions" caption="The same model as the demos on the other acquisition pages, for four representative protocols. In typical cortex the single-band protocol leads on temporal SNR per voxel, while the multiband and 7 T protocols trade it for much smaller voxels. Switch to orbitofrontal cortex: short T2* and strong through-slice field gradients cut the signal of thick slices and long TEs; the multi-echo protocol, with its short first echo, thinner slices and accelerated readout, holds up best.">
+<Demo title="Four protocols, two regions" todo="Read temporal SNR, sensitivity per minute and displacement for each protocol in Typical cortex, then switch Region to Orbitofrontal cortex and see which protocols lose most of their signal." insight="No protocol is best everywhere: one that wins in typical cortex can fail in regions with short T2*, so choose and pilot a protocol for the regions your question depends on." caption="The same model as the demos on the other acquisition pages, for four representative protocols. In typical cortex the single-band protocol leads on temporal SNR per voxel, while the multiband and 7 T protocols trade it for much smaller voxels. Switch to orbitofrontal cortex: short T2* and strong through-slice field gradients cut the signal of thick slices and long TEs; the multi-echo protocol, with its short first echo, thinner slices and accelerated readout, holds up best.">
   <ProtocolArenaDemo client:visible />
 </Demo>
 
@@ -84,7 +84,7 @@ preprocessing <Cite id="glasser2013" />.
 
 ## Decision guide
 
-<Demo title="Which protocol?" caption="A starting point, not a rule. Pilot the protocol on the regions of interest before the study.">
+<Demo title="Which protocol?" todo="Answer the questions for your own study, starting with the spatial scale you need, then read the recommendation, caveats and alternatives. Click change next to an answer to try another path." insight="The protocol follows from the spatial scale and the regions that matter: smaller voxels and shorter TRs cost signal per voxel and add artifacts, so pay for them only when the question needs them." caption="A starting point, not a rule. Pilot the protocol on the regions of interest before the study.">
   <DecisionGuide
     client:visible
     start="field"

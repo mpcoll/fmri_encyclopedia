@@ -43,7 +43,7 @@ head, and the transmit field is uneven, so the same tissue has different intensi
 places. MP2RAGE acquires two images at different inversion times and combines them in a ratio in which
 the receive bias, proton density and T2* cancel <Cite id="marques2010" />.
 
-<Demo title="Inversion recovery and the choice of TI" caption="Left: longitudinal magnetization of white matter, grey matter and CSF after the inversion pulse, in an MPRAGE with an inversion every 2.3 s. Right: the resulting image. Move TI: near each tissue's zero crossing it turns dark, and grey–white contrast is best around 800–1000 ms at 3 T. At 7 T, T1s are longer. Add the receive-coil bias: white matter varies across the MPRAGE image, which hampers segmentation; switch to MP2RAGE, where the bias cancels.">
+<Demo title="Inversion recovery and the choice of TI" todo="Move Inversion time (TI) and watch each tissue turn dark near its zero crossing while the white − grey difference changes. Then tick Receive-coil bias (strong at 7 T) and switch Sequence to MP2RAGE." insight="In an MPRAGE, T1 contrast is set by when the image is read after the inversion, but a smooth intensity bias across the image can hurt segmentation as much as poor contrast; MP2RAGE cancels it by combining two images." caption="Left: longitudinal magnetization of white matter, grey matter and CSF after the inversion pulse, in an MPRAGE with an inversion every 2.3 s. Right: the resulting image. Move TI: near each tissue's zero crossing it turns dark, and grey–white contrast is best around 800–1000 ms at 3 T. At 7 T, T1s are longer. Add the receive-coil bias: white matter varies across the MPRAGE image, which hampers segmentation; switch to MP2RAGE, where the bias cancels.">
   <InversionDemo client:visible />
 </Demo>
 

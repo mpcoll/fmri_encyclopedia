@@ -35,7 +35,11 @@ random and compare them. Any difference is noise, but it is realistic noise, wit
 outliers and the real distribution of the maps. The demo does this with the cortical maps of 155 participants
 of the ds000228 dataset <Cite id="richardson2018" />.
 
-<Demo title="Random groups of real participants differ somewhere" caption="Two random groups of 20 participants are compared with a t test at each of 4663 cortical vertices; every coloured vertex is a false positive. Press Run 100 more splits three times (300 random splits, intersubject correlation maps): at p < .05, 5.3 % of the vertices pass on average and every split has false positives; at p < .01, 1.1 % of the vertices and 89 % of the splits; at p < .001, 0.12 % of the vertices and 32 % of the splits; at the Bonferroni threshold, 2 % of the splits. The per-vertex rates match the nominal α. The family-wise rates are far below what independent tests would give (99 % at p < .001), because neighbouring vertices are correlated, but far above 5 %. The seed maps and groups of 10 or 77 give similar figures (30 to 39 % of splits at p < .001, 0 to 2 % with Bonferroni).">
+<Demo
+  title="Random groups of real participants differ somewhere"
+  todo="Press New random split a few times at each Threshold for the map, then press Run 100 more splits and compare the Splits with ≥ 1 vertex column with If tests were independent."
+  insight="Each vertex keeps its nominal false positive rate, but across thousands of vertices many maps contain at least one false positive; correlation between neighbours lowers this family-wise rate, though it stays far above 5 %."
+  caption="Two random groups of 20 participants are compared with a t test at each of 4663 cortical vertices; every coloured vertex is a false positive. Press Run 100 more splits three times (300 random splits, intersubject correlation maps): at p < .05, 5.3 % of the vertices pass on average and every split has false positives; at p < .01, 1.1 % of the vertices and 89 % of the splits; at p < .001, 0.12 % of the vertices and 32 % of the splits; at the Bonferroni threshold, 2 % of the splits. The per-vertex rates match the nominal α. The family-wise rates are far below what independent tests would give (99 % at p < .001), because neighbouring vertices are correlated, but far above 5 %. The seed maps and groups of 10 or 77 give similar figures (30 to 39 % of splits at p < .001, 0 to 2 % with Bonferroni).">
   <McNullSplitsDemo client:visible />
 </Demo>
 

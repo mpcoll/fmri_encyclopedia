@@ -53,7 +53,7 @@ signal itself <Cite id="kruger2001" />. As voxels get larger, temporal SNR (tSNR
 time series divided by its standard deviation) therefore rises at first and then levels off: a
 **physiological-noise ceiling**.
 
-<Demo title="Image SNR vs temporal SNR" caption="Image SNR (thermal noise only) grows with voxel volume and field strength. Temporal SNR, which also includes physiological noise, levels off. At 3 T with 3 mm voxels the two noise sources are about equal; with 1.5–2 mm voxels thermal noise dominates and every gain in image SNR still pays off. At 7 T, 2 mm voxels have about as much image SNR as 3 mm voxels at 3 T, so physiological noise already matters at that resolution, and large voxels gain almost nothing: one reason high fields are used for high resolution.">
+<Demo title="Image SNR vs temporal SNR" todo="Drag Voxel size from 1 to 4 mm and watch image SNR keep rising while temporal SNR levels off. Then switch Field strength to 7 T and see at which voxel size physiological noise starts to dominate." insight="Larger voxels or higher field help only while thermal noise dominates; once physiological noise takes over, extra image SNR barely improves temporal SNR, which is what matters for detecting activation." caption="Image SNR (thermal noise only) grows with voxel volume and field strength. Temporal SNR, which also includes physiological noise, levels off. At 3 T with 3 mm voxels the two noise sources are about equal; with 1.5–2 mm voxels thermal noise dominates and every gain in image SNR still pays off. At 7 T, 2 mm voxels have about as much image SNR as 3 mm voxels at 3 T, so physiological noise already matters at that resolution, and large voxels gain almost nothing: one reason high fields are used for high resolution.">
   <TsnrVoxelDemo client:visible />
 </Demo>
 
@@ -69,7 +69,7 @@ it is accelerated), a longer minimum TE, a longer time per slice, and more slice
 TR grows on all counts. The readout duration also sets the bandwidth along the phase-encoding axis,
 and so the size of the geometric distortions.
 
-<Demo title="An EPI protocol calculator" caption="Each slice needs an excitation, the time to reach TE, the second half of the readout and some spoiling; slices are acquired one after another (or in simultaneous groups with multiband) until the brain is covered. Make the voxels smaller and watch TR and the distortion grow; then add in-plane acceleration (shorter readout, less distortion, shorter minimum TE) or multiband (shorter TR) to recover. Partial Fourier shortens the minimum TE.">
+<Demo title="An EPI protocol calculator" todo="Reduce Voxel size and watch shortest TR and the displacement readout grow. Then use In-plane acceleration and Multiband factor to bring them back down, and Partial Fourier to lower the shortest TE." insight="EPI parameters are linked: smaller voxels mean longer readouts, longer TRs and more distortion, and each acceleration method pays back one of these costs at a price in SNR or artifacts." caption="Each slice needs an excitation, the time to reach TE, the second half of the readout and some spoiling; slices are acquired one after another (or in simultaneous groups with multiband) until the brain is covered. Make the voxels smaller and watch TR and the distortion grow; then add in-plane acceleration (shorter readout, less distortion, shorter minimum TE) or multiband (shorter TR) to recover. Partial Fourier shortens the minimum TE.">
   <ProtocolCalculatorDemo client:visible />
 </Demo>
 

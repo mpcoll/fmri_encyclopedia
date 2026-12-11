@@ -46,7 +46,11 @@ correlation <Cite id="worsley1996,friston1994b" />; permutation needs only excha
 under the null hypothesis, and has been shown to perform well across smoothness levels and thresholds
 <Cite id="hayasaka2003,nichols2002" />.
 
-<Demo title="Clusters in real data: adults against children" caption="Two-sample t maps of 33 adults against 122 children (ds000228). Intersubject correlation at a CDT of p < .001: 672 vertices pass, forming 21 clusters, and 7 are larger than the permutation threshold of 178 mm²; the two largest (about 3,700 mm² each, adults higher, peaking in left and right lateral occipital cortex) each span 9 atlas regions. Loosen the CDT to p < .01 and the largest cluster grows to 5,105 mm² and 10 regions; at p < .05 more than a third of the cortex is suprathreshold and the largest cluster has a cluster-level p of only .016. Tighten it to p < .0001 and the extent threshold falls to 7 mm²: every cluster is significant, and the analysis has become almost vertex-wise. Switch to random relabelling: the groups now differ by chance only, and clusters are few and small (in the first draw, 6 vertices pass at p < .01 and nothing is significant).">
+<Demo
+  title="Clusters in real data: adults against children"
+  todo="Step the Cluster-forming threshold from .001 to .01 and .05, then to .0001, watching the clusters and the Regions spanned column; then set Groups to Random relabelling and press Draw another relabelling."
+  insight="A significant cluster says only that an effect lies somewhere inside it, and the cluster-forming threshold sets its size: lenient thresholds give large clusters spanning many regions, which say little about where the effect is."
+  caption="Two-sample t maps of 33 adults against 122 children (ds000228). Intersubject correlation at a CDT of p < .001: 672 vertices pass, forming 21 clusters, and 7 are larger than the permutation threshold of 178 mm²; the two largest (about 3,700 mm² each, adults higher, peaking in left and right lateral occipital cortex) each span 9 atlas regions. Loosen the CDT to p < .01 and the largest cluster grows to 5,105 mm² and 10 regions; at p < .05 more than a third of the cortex is suprathreshold and the largest cluster has a cluster-level p of only .016. Tighten it to p < .0001 and the extent threshold falls to 7 mm²: every cluster is significant, and the analysis has become almost vertex-wise. Switch to random relabelling: the groups now differ by chance only, and clusters are few and small (in the first draw, 6 vertices pass at p < .01 and nothing is significant).">
   <ClClusterDemo client:visible />
 </Demo>
 
@@ -75,7 +79,11 @@ The demo below reproduces the logic on the real surface maps. Random 20-against-
 participants contain no true group difference. A Monte Carlo threshold is computed the old way: Gaussian noise
 on the cortical mesh, smoothed until neighbouring vertices correlate as much as in the real maps.
 
-<Demo title="Real null splits against a Gaussian-smoothness threshold" caption="Press Run (a few seconds). With the posterior cingulate connectivity maps, the Gaussian fields are matched to the data's neighbour correlation (0.955, 14 smoothing passes), yet at a CDT of p < .01 their 95th-percentile cluster (658 mm²) is exceeded by 7.7 % of the real splits (95 % CI 5.2–11.2 %), against the nominal 5 %; the real 95th percentile is 1,076 mm². Intersubject correlation behaves the same way (8.0 %, CI 5.4–11.6 %). At a CDT of p < .001 the Gaussian threshold is not exceeded too often (3.3 % and 4.3 %). Matching local smoothness does not reproduce the long-range correlation of real maps, and long-range correlation matters most for the large clusters formed at liberal thresholds.">
+<Demo
+  title="Real null splits against a Gaussian-smoothness threshold"
+  todo="Press Run 300 random splits and 300 Gaussian simulations, compare the dashed Gaussian threshold with the 95th percentile of the real splits at .01, then switch the threshold to .001 and the Map."
+  insight="Cluster thresholds derived from Gaussian noise of matched smoothness can be too lenient for real maps, whose long-range correlations make large chance clusters more common; permuting the real data avoids that assumption."
+  caption="Press Run (a few seconds). With the posterior cingulate connectivity maps, the Gaussian fields are matched to the data's neighbour correlation (0.955, 14 smoothing passes), yet at a CDT of p < .01 their 95th-percentile cluster (658 mm²) is exceeded by 7.7 % of the real splits (95 % CI 5.2–11.2 %), against the nominal 5 %; the real 95th percentile is 1,076 mm². Intersubject correlation behaves the same way (8.0 %, CI 5.4–11.6 %). At a CDT of p < .001 the Gaussian threshold is not exceeded too often (3.3 % and 4.3 %). Matching local smoothness does not reproduce the long-range correlation of real maps, and long-range correlation matters most for the large clusters formed at liberal thresholds.">
   <ClGaussDemo client:visible />
 </Demo>
 

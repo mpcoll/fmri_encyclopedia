@@ -34,7 +34,12 @@ shape as the signal. A Gaussian kernel as wide as the activation maximizes its p
 kernels leave more noise, wider ones dilute the signal. Effects come in different sizes, so any single
 kernel favours some over others.
 
-<Demo title="Smoothing as a matched filter" caption="Four effects in white noise: small and strong, medium, large and weak, and two neighbouring small effects. Without smoothing only the strong small effect is detected. As the kernel grows, each effect's peak z rises until the kernel is about as wide as the effect, then falls (the curves). The large weak effect needs a wide kernel to appear, while the small one fades. The two neighbours are resolved at moderate kernels and merge into one blob at the largest, and every effect looks wider than it is: widths add in quadrature, so a 10-mm effect seen through a 10-mm kernel looks 14 mm wide.">
+<Demo
+  title="Smoothing as a matched filter"
+  todo="Move Smoothing kernel (FWHM) from 0 to 16 mm and watch which effects appear in the thresholded map, when the two neighbours merge, and how wide each blob looks."
+  insight="Smoothing helps most when the kernel matches the size of the effect, so the kernel decides which effects can be detected, and every effect looks larger than it is."
+  caption="Four effects in white noise: small and strong, medium, large and weak, and two neighbouring small effects. Without smoothing only the strong small effect is detected. As the kernel grows, each effect's peak z rises until the kernel is about as wide as the effect, then falls (the curves). The large weak effect needs a wide kernel to appear, while the small one fades. The two neighbours are resolved at moderate kernels and merge into one blob at the largest, and every effect looks wider than it is: widths add in quadrature, so a 10-mm effect seen through a 10-mm kernel looks 14 mm wide."
+>
   <SmoothingDemo client:visible />
 </Demo>
 

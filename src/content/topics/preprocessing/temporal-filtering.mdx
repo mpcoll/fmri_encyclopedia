@@ -46,7 +46,12 @@ long blocks or comparisons between conditions in different halves of a run, live
 range as the drift: no filter can separate them, which is why such designs should be avoided (see
 [design types](../../design-acquisition/design-types/)).
 
-<Demo title="Choosing a high-pass cutoff" caption="A blocked design with a 60-s cycle in white noise plus 1/f drift. With the default 128-s cutoff, the filter removes about a third of the noise variance and keeps 98 % of the task; the honest t rises from 5.0 to 5.4, and the t reported by a white-noise GLM rises more, from 5.8 to 6.8, because the drift no longer inflates its error estimate. Lower the cutoff below the cycle (32 s): the filter now removes most of the task and the honest t falls to 2.9. Once the cutoff exceeds about 1.5 times the cycle, the curve is flat. Lengthen the cycle to 200 s at a 128-s cutoff: only a quarter of the task survives, and without a filter the GLM reports t = 4.9 when the honest value is 2.3, because the design looks like drift. Switch to jittered events: over 80 % of the task survives any cutoff of 32 s or more. Whenever there is drift, the white-noise GLM t exceeds the honest t: filtering does not remove all temporal autocorrelation.">
+<Demo
+  title="Choosing a high-pass cutoff"
+  todo="Lower the High-pass cutoff below the block cycle, then set Block cycle (on + off) to 200 s at a 128-s cutoff, and finally switch Design to Jittered events."
+  insight="The cutoff must stay well above the design's period, or the filter removes the task; slow designs are hard to separate from drift, and filtering does not remove the need to model temporal autocorrelation."
+  caption="A blocked design with a 60-s cycle in white noise plus 1/f drift. With the default 128-s cutoff, the filter removes about a third of the noise variance and keeps 98 % of the task; the honest t rises from 5.0 to 5.4, and the t reported by a white-noise GLM rises more, from 5.8 to 6.8, because the drift no longer inflates its error estimate. Lower the cutoff below the cycle (32 s): the filter now removes most of the task and the honest t falls to 2.9. Once the cutoff exceeds about 1.5 times the cycle, the curve is flat. Lengthen the cycle to 200 s at a 128-s cutoff: only a quarter of the task survives, and without a filter the GLM reports t = 4.9 when the honest value is 2.3, because the design looks like drift. Switch to jittered events: over 80 % of the task survives any cutoff of 32 s or more. Whenever there is drift, the white-noise GLM t exceeds the honest t: filtering does not remove all temporal autocorrelation."
+>
   <TemporalFilterDemo client:visible />
 </Demo>
 

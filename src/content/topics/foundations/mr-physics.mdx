@@ -54,7 +54,7 @@ The top view shows the transverse plane, where the signal lives: each thin arrow
 spins, and the thick arrow, their sum, is the signal. Watch the spins fan out (T2\*), and switch to
 a spin echo to see the 180° pulse bring them back together, leaving only the T2 loss.
 
-<Demo title="Spins, relaxation, TR and TE" caption="Press Play, or drag the time slider. Playback is slowed down around the pulses and the readout, and sped up while the magnetization regrows. The left plot shows the signal after the latest pulse for all three tissues, with the value recorded at TE (dots); the right plot shows the regrowth along B0 across three TRs. Try a short TR to see CSF fail to recover, a long TE to see the signal fade, and compare the first excitation with the later ones.">
+<Demo title="Spins, relaxation, TR and TE" todo="Press Play and read the narration at each step, or drag Time since the first pulse. Then switch Echo type to Spin echo (T2) and watch the fan of spins close again at TE." insight="TR and TE act at different moments: TR sets how much magnetization has regrown before each pulse (T1 weighting), and TE sets how much has faded by the time the signal is read (T2 or T2* weighting)." caption="Press Play, or drag the time slider. Playback is slowed down around the pulses and the readout, and sped up while the magnetization regrows. The left plot shows the signal after the latest pulse for all three tissues, with the value recorded at TE (dots); the right plot shows the regrowth along B0 across three TRs. Try a short TR to see CSF fail to recover, a long TE to see the signal fade, and compare the first excitation with the later ones.">
   <SpinDemo client:visible />
 </Demo>
 
@@ -78,7 +78,7 @@ short TR leaves no time for full T1 recovery, so tissues with long T1 (CSF) give
 lets the signal fade, so tissues with short T2\* lose more (**T2\* weighting**). A long TR and a
 short TE minimize both effects and leave mostly differences in proton density.
 
-<Demo title="TR, TE and tissue contrast" caption="Approximate 3 T relaxation times for grey matter, white matter and CSF, with a 90° excitation every TR. Panel 1 shows how much magnetization each tissue recovers before the next excitation; panel 2 how the resulting signal fades until it is read out at TE; panel 3 the image this produces. Try the presets: the fMRI protocol (TR 2 s, TE 30 ms) gives an image with little grey–white contrast, which is why functional images are aligned to a separate T1-weighted scan.">
+<Demo title="TR, TE and tissue contrast" todo="Click each preset, from T1-weighted to fMRI (gradient-echo EPI), and watch the grey-white contrast readout and the image. Then drag Repetition time (TR) and Echo time (TE) to see which one changes the contrast most." insight="Image contrast belongs to the protocol as much as to the tissue: the same brain looks different with each TR and TE, and the settings that give good BOLD sensitivity give poor anatomical contrast." caption="Approximate 3 T relaxation times for grey matter, white matter and CSF, with a 90° excitation every TR. Panel 1 shows how much magnetization each tissue recovers before the next excitation; panel 2 how the resulting signal fades until it is read out at TE; panel 3 the image this produces. Try the presets: the fMRI protocol (TR 2 s, TE 30 ms) gives an image with little grey–white contrast, which is why functional images are aligned to a separate T1-weighted scan.">
   <RelaxationDemo client:visible />
 </Demo>
 

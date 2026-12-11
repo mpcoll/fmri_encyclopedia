@@ -45,7 +45,12 @@ deformation smooth and invertible, which preserves topology <Cite id="avants2008
 In the largest comparison of nonlinear methods, ART, SyN, IRTK and DARTEL gave the best overlap of
 manually labelled structures <Cite id="klein2009" />.
 
-<Demo title="Twelve brains, one template" caption="Each participant has a different head size, ventricle size and folding pattern, and a functional area on a particular gyrus. With no registration, grey matter barely overlaps and the area is smeared out. Affine registration matches size but not folds. Nonlinear registration matches the ventricles and part of the folding, and grey-matter overlap improves; but the area still overlaps in only some participants, because folds differ in ways a smooth deformation cannot match. Increase the fraction of folding matched to see the limit, and add smoothing to see how it trades spatial precision for overlap.">
+<Demo
+  title="Twelve brains, one template"
+  todo="Switch Registration to the template between None (centred), Affine and Nonlinear; with Nonlinear, raise Folding pattern matched, then raise Smoothing before averaging and watch the overlap maps."
+  insight="Even good nonlinear registration does not bring functional areas into register across people, because folding patterns differ; smoothing increases overlap only by giving up spatial precision."
+  caption="Each participant has a different head size, ventricle size and folding pattern, and a functional area on a particular gyrus. With no registration, grey matter barely overlaps and the area is smeared out. Affine registration matches size but not folds. Nonlinear registration matches the ventricles and part of the folding, and grey-matter overlap improves; but the area still overlaps in only some participants, because folds differ in ways a smooth deformation cannot match. Increase the fraction of folding matched to see the limit, and add smoothing to see how it trades spatial precision for overlap."
+>
   <NormalizationDemo client:visible />
 </Demo>
 

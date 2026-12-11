@@ -43,7 +43,12 @@ of the same sulcus, in white matter and in CSF. Smoothing on the surface average
 vertices nearby **along the cortex**, so activation stays on its bank and in grey matter
 <Cite id="anticevic2008,hagler2006" />.
 
-<Demo title="Smoothing through or along the cortex" caption="An activation covers 6 mm of one sulcal bank. Volume smoothing spreads it into the opposite bank of the same sulcus, which is only a few millimetres away through the sulcus but much farther away along the cortex; in the profile along the surface, a spurious second bump appears there. Surface smoothing spreads the activation only along the cortex, so the opposite bank stays clean and more of the signal stays near the true area. Increase the kernel to see the leak grow.">
+<Demo
+  title="Smoothing through or along the cortex"
+  todo="Increase Smoothing kernel (FWHM) and compare the volume and surface images and the profile along the surface, watching the opposite bank."
+  insight="Points that are close in the volume can be far apart along the cortex, so volume smoothing mixes signal across sulcal banks; smoothing along the surface follows the cortical sheet."
+  caption="An activation covers 6 mm of one sulcal bank. Volume smoothing spreads it into the opposite bank of the same sulcus, which is only a few millimetres away through the sulcus but much farther away along the cortex; in the profile along the surface, a spurious second bump appears there. Surface smoothing spreads the activation only along the cortex, so the opposite bank stays clean and more of the signal stays near the true area. Increase the kernel to see the leak grow."
+>
   <SurfaceDemo client:visible />
 </Demo>
 

@@ -36,7 +36,12 @@ normalized correlation. The volume is then resampled in the reference position b
 simulations; its main limitations come from what motion does to the signal, not from the
 registration itself.
 
-<Demo title="Realigning a moving head" caption="Two abrupt movements and a slow drift, on a 2D slice. The difference from the first volume shows bright edges wherever the head has moved; after realignment, the edges largely vanish and the estimated parameters follow the true ones closely. FD peaks at the two movements. With spin-history effects turned on, a banded intensity change remains after realignment for a few volumes following each movement: realignment cannot remove it, and it must be modelled or censored. Increase the movement size and watch the FD peaks cross the 0.5 mm threshold.">
+<Demo
+  title="Realigning a moving head"
+  todo="Drag the Volume slider through the run and compare the difference images before and after realignment, then raise Size of the movements and toggle Spin-history effects."
+  insight="Realignment corrects the position of the head but not the intensity changes that movement causes, so motion effects remain in realigned data and must be modelled or censored."
+  caption="Two abrupt movements and a slow drift, on a 2D slice. The difference from the first volume shows bright edges wherever the head has moved; after realignment, the edges largely vanish and the estimated parameters follow the true ones closely. FD peaks at the two movements. With spin-history effects on (the default; untick the box to compare), a banded intensity change remains after realignment for a few volumes following each movement: realignment cannot remove it, and it must be modelled or censored. Increase the movement size and watch the FD peaks cross the 0.5 mm threshold."
+>
   <MotionCorrectionDemo client:visible />
 </Demo>
 

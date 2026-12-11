@@ -51,7 +51,7 @@ tissue: about 30 ms at 3 T in practice, longer at 1.5 T and shorter at 7 T. In r
 T2\*, near air-filled sinuses, the best TE is shorter than the one used for the rest of the brain,
 which is one reason these regions are hard to image (see [k-space and EPI](../kspace-epi/)).
 
-<Demo title="Echo time and BOLD sensitivity" caption="Signal decay at rest and during activation, when less deoxyhemoglobin slightly slows the decay. The difference between the two (right) is the BOLD effect: it peaks when TE equals the tissue's T2*. Move to 7 T: T2* is shorter and the effect larger. Switch to a region near the sinuses: T2* is much shorter, and a TE chosen for typical cortex reads the signal after most of it has gone.">
+<Demo title="Echo time and BOLD sensitivity" todo="Drag Echo time (TE) and watch the dot on the right plot rise and fall. Then switch Field strength to 7 T, and Region to Near the sinuses (short T2*), and see where the best TE moves." insight="BOLD sensitivity is a trade-off: a longer TE lets the difference between rest and activation build up but leaves less signal to read, so the best TE is close to the tissue's T2*, and no single TE suits every region." caption="Signal decay at rest and during activation, when less deoxyhemoglobin slightly slows the decay. The difference between the two (right) is the BOLD effect: it peaks when TE equals the tissue's T2*. Move to 7 T: T2* is shorter and the effect larger. Switch to a region near the sinuses: T2* is much shorter, and a TE chosen for typical cortex reads the signal after most of it has gone.">
   <BoldTEDemo client:visible />
 </Demo>
 

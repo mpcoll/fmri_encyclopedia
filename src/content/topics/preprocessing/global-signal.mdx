@@ -49,11 +49,21 @@ near zero. Because the shift depends on each region's relation to the global sig
 the pattern of correlations and move group differences to regions that did not have them
 <Cite id="saad2012" />.
 
-<Demo title="Global signal regression" caption="Connectivity in a simulated group before and after adding the global signal to a 24-parameter + WM/CSF model. Before GSR, almost all correlations are positive. After GSR, the distribution shifts below zero and the default and dorsal attention networks become negatively correlated, although they are independent in the simulation. Turn on true anticorrelation: before GSR the shared fluctuations hide it, and after GSR the two networks are negatively correlated in both cases, so the sign after GSR cannot tell real from induced anticorrelation. With artifacts on, GSR removes most of the motion–connectivity relationship (QC-FC), but what remains becomes more dependent on distance. Turn the artifacts off and make the shared neural fluctuation strong: GSR now removes mostly neural signal, yet the matrix after GSR looks the same.">
+<Demo
+  title="Global signal regression"
+  todo="Compare the matrices and the distribution before and after GSR, tick Default and attention networks truly anticorrelated, then untick Motion and breathing artifacts and set the shared fluctuation to Strong."
+  insight="GSR pushes correlations below zero whether or not the networks are truly anticorrelated, so negative correlations after GSR cannot be read at face value, and the matrix alone cannot show whether GSR removed noise or neural signal."
+  caption="Connectivity in a simulated group before and after adding the global signal to a 24-parameter + WM/CSF model. Before GSR, almost all correlations are positive. After GSR, the distribution shifts below zero and the default and dorsal attention networks become negatively correlated, although they are independent in the simulation. Turn on true anticorrelation: before GSR the shared fluctuations hide it, and after GSR the two networks are negatively correlated in both cases, so the sign after GSR cannot tell real from induced anticorrelation. With artifacts on, GSR removes most of the motion–connectivity relationship (QC-FC), but what remains becomes more dependent on distance. Turn the artifacts off and make the shared neural fluctuation strong: GSR now removes mostly neural signal, yet the matrix after GSR looks the same."
+>
   <GlobalSignalDemo client:visible />
 </Demo>
 
-<Demo title="Global signal regression on 155 real runs" caption="Adding fMRIPrep's global signal to a 24P + WM/CSF model in 155 real runs. Before GSR almost every connection is positive (mean r 0.25); after it the mean is 0.11 and 17 % of connections are negative. Default–dorsal attention connectivity falls from 0.19 to 0.03, close to zero rather than clearly negative. Network separation improves slightly (within − between from 0.11 to 0.13). Unlike in the simulation, GSR does not reduce QC-FC in the whole group (32 % to 33 %, distance dependence unchanged); switch to the adults and it lowers QC-FC from 16 % to 9 %. The global signal of the high-motion child follows FD only weakly (r = 0.20).">
+<Demo
+  title="Global signal regression on 155 real runs"
+  todo="Compare the matrices and the distribution of edge correlations before and after GSR, switch Participants between All and Adults, and use Global signal of to compare each participant's global signal with FD."
+  insight="In real data GSR shifts correlations down, but its benefit for motion artifact is smaller than in the simulation and depends on the sample; its effects have to be checked in your own data."
+  caption="Adding fMRIPrep's global signal to a 24P + WM/CSF model in 155 real runs. Before GSR almost every connection is positive (mean r 0.25); after it the mean is 0.11 and 17 % of connections are negative. Default–dorsal attention connectivity falls from 0.19 to 0.03, close to zero rather than clearly negative. Network separation improves slightly (within − between from 0.11 to 0.13). Unlike in the simulation, GSR does not reduce QC-FC in the whole group (32 % to 33 %, distance dependence unchanged); switch to the adults and it lowers QC-FC from 16 % to 9 %. The global signal of the high-motion child follows FD only weakly (r = 0.20)."
+>
   <RealGlobalSignalDemo client:visible />
 </Demo>
 
