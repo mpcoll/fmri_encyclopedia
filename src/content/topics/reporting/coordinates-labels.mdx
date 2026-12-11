@@ -1,0 +1,237 @@
+---
+description: Reporting where results are - peak tables, MNI and Talairach coordinates and the bias between them, anatomical labels from atlases, network labels, and why a cluster needs a composition rather than a single name.
+status: draft
+updated: 2026-12-11
+---
+import RvPeakDemo from '../../../components/demos/reporting/RvPeakDemo.tsx';
+
+<TLDR>
+A results table turns a map into numbers readers can compare: for each cluster its size, its **peak**
+statistic, the peak's **coordinates** in a named standard space, and an anatomical **label**. Each of these
+depends on choices that must be reported. Coordinates are only meaningful with the template they refer to:
+MNI and Talairach coordinates differ systematically, by up to more than a centimetre in some regions, and
+converting between them needs a transform validated for the template and software used
+<Cite id="brett2002,lancaster2007" />. Atlas labels depend on the atlas, and a peak's label says nothing about
+the rest of the cluster: large clusters span many regions and several networks
+<Cite id="desikan2006,yeo2011" />. Report the space and template, the atlas and how labels were assigned, and
+for large clusters the share of each region they cover, and check labels against the anatomy
+<Cite id="devlin2007" />.
+</TLDR>
+
+## Intuition
+
+### What a peak table is for
+
+A map shows where the effect is to a reader looking at a figure; a table lets a reader, or a meta-analysis,
+use the result. Coordinate-based meta-analysis works only from reported peaks (see
+[meta-analysis](../meta-analysis/)), so a table that leaves out clusters, negative effects, or the space of its
+coordinates loses the study for later synthesis. A typical row has:
+
+- the **cluster**: its extent (voxels, mm³ or, on a surface, mm² or cm²) and, when cluster inference was used, its
+  corrected p value;
+- the **peak**: the largest |statistic| in the cluster and its x, y, z coordinates in millimetres;
+- a **label** for the peak, from a named atlas, and often local maxima beyond the main peak.
+
+### Which space?
+
+"MNI coordinates" refer to a family of templates built from averages of many brains registered to each other,
+most often ICBM-152. "Talairach coordinates" refer to the atlas of a single post-mortem brain. The two are not
+the same shape: MNI templates are larger than the Talairach brain and differ in orientation, so the same
+anatomical point has different coordinates in each <Cite id="brett2002" />. Lancaster and colleagues measured
+this bias in 100 brains and found it ranged from near zero deep in the left hemisphere to more than 1 cm in
+some anterior areas; the earlier, widely used mni2tal approximation improved inferior areas but made anterior,
+posterior and superior areas worse, while their own best-fit transforms reduced the mean disparity from 5–13 mm
+to 1–2 mm <Cite id="lancaster2007" />. Coordinates from different spaces should be converted before they are
+compared or pooled.
+
+### Labels come from an atlas, not from the data
+
+A label is a lookup: the coordinate is placed in an atlas, and the atlas region at that point is reported.
+Different atlases divide the brain differently and give different names to the same point. The Desikan–Killiany
+atlas divides each cortical hemisphere into 34 gyral regions from curvature-based landmarks
+<Cite id="desikan2006" />. The Yeo atlas divides the cortex into 7 (or 17) networks from resting-state
+connectivity <Cite id="yeo2011" />. A peak in "lateral occipital cortex" and in the "visual network" is the same
+point described by two different atlases.
+
+Devlin and Poldrack argued that automated labels from atlases, in particular from the Talairach atlas, are no
+substitute for checking each result against the individual or group anatomy, because the atlas brain, the
+registration and the labels all add error <Cite id="devlin2007" />.
+
+<Demo title="A live peak table from real data" caption="Intersubject correlation, adults − children (33 vs 122, ds000228), clusters formed at |t| > 3.5 on the fsaverage4 surface. The two largest clusters are where adults are higher: 35.8 cm², peak t = 6.14 at MNI (−41, −82, 7), left lateral occipital, visual network; and 33.3 cm², t = 6.07 at (29, −91, 16), right lateral occipital, visual network. Converting the first peak to Talairach moves it by 5.1 mm, to (−40, −79, 3); the second moves by 6.3 mm. Select cluster 1: its 225 vertices cover 9 Desikan regions (lateral occipital 40 %, fusiform 16 %, inferior parietal 14 %, superior parietal 12 %, and 5 more) and 4 Yeo networks (visual 81 %, dorsal attention 17 %), so one label describes less than half of it. Clusters where children are higher are smaller (5.1 cm² and below); cluster 3 (peak t = −4.43 at (−2, −24, 32), left posterior cingulate) is split evenly between the default and frontoparietal networks. Some medial peaks get the labels 'corpuscallosum' or 'unknown': the vertex sits where the atlas has no cortical label, a reminder that labels are lookups, not anatomy. Switch to ISC age within children: the largest cluster (66.3 cm², t = 6.80 in left inferior parietal cortex) spans 540 vertices, 13 regions and 6 networks. Click a row or a cluster on the surface to select it.">
+  <RvPeakDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **A peak is a point, a cluster is a territory.** The largest clusters here cover 9 to 13 Desikan regions. If
+  the inference is at the cluster level, only the cluster as a whole is significant (see
+  [cluster inference](../../statistics/cluster-inference/)), and naming it by its peak alone overstates how
+  specific the result is.
+- **The threshold changes the table.** Lower the cluster-forming threshold and clusters grow and merge; with the
+  posterior cingulate seed map, the largest cluster (peak t = −6.02 in right precentral cortex) grows from 149
+  vertices and 7 regions at |t| > 3.5 to 464 vertices and 16 regions at |t| > 3.0.
+- **The coordinate shift is not constant.** The Talairach conversion moves the peaks of the three maps by about 3 to
+  8 mm, more for superior and posterior points: an affine transform scales the brain about a centre, so points far
+  from it move most.
+- **These coordinates are approximate.** The demo uses the mid-thickness fsaverage4 surface, whose coordinates
+  are close to, but not identical with, MNI-152 coordinates; a volumetric analysis registered to the MNI template
+  would give somewhat different numbers.
+
+### Volume and surface coordinates
+
+Surface analyses report vertices on a template surface such as fsaverage <Cite id="fischl2012" />. The x, y, z of
+a vertex depend on which surface is used (white, pial, mid-thickness, inflated) and on how the template surface
+relates to a volumetric template. When a surface analysis reports "MNI coordinates", say how they were obtained,
+for example from the mid-thickness fsaverage surface, which lies close to MNI-305 or MNI-152 space but is not
+a validated conversion.
+
+<TheMath>
+**Affine coordinate transforms.** A point $\mathbf{x} = (x, y, z)$ in millimetres is mapped from one space to another
+by $\mathbf{x}' = A\,\mathbf{x} + \mathbf{b}$, with $A$ a 3 × 3 matrix (rotation, scaling, shear) and $\mathbf{b}$ a
+translation. In homogeneous coordinates this is one 4 × 4 matrix. The pooled ICBM-152-to-Talairach transform of
+Lancaster and colleagues, as implemented in NiMARE, is
+$$
+\begin{pmatrix} x' \\ y' \\ z' \end{pmatrix} =
+\begin{pmatrix} 0.9357 & 0.0029 & -0.0072 \\ -0.0065 & 0.9396 & -0.0726 \\ 0.0103 & 0.0752 & 0.8967 \end{pmatrix}
+\begin{pmatrix} x \\ y \\ z \end{pmatrix} +
+\begin{pmatrix} -1.0423 \\ -1.3940 \\ 3.6475 \end{pmatrix}.
+$$
+The diagonal is below 1, so Talairach coordinates are closer to the origin than MNI coordinates (the MNI brain is
+larger), and the off-diagonal terms in $y$ and $z$ express the difference in pitch <Cite id="lancaster2007" />. The
+shift $\lVert \mathbf{x}' - \mathbf{x} \rVert$ grows with distance from the point where $A\mathbf{x} + \mathbf{b} = \mathbf{x}$.
+
+**Voxel and world coordinates.** An image stores values on a voxel grid $(i, j, k)$; its affine $M$ maps them to
+world coordinates, $(x, y, z, 1)^\top = M\,(i, j, k, 1)^\top$. A peak table must report world coordinates in the
+template's space, never voxel indices.
+
+**Cluster composition.** For a cluster $C$ and an atlas label function $\ell(v)$, the share of region $r$ is
+$p_r = |\{v \in C : \ell(v) = r\}| / |C|$ (or weighted by vertex area or voxel volume). Reporting the regions with
+the largest $p_r$ describes where the cluster lies far better than $\ell(\text{peak})$ alone.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="lancaster2007" title="Bias between MNI and Talairach coordinates">
+
+#### The study
+
+Lancaster and colleagues compared MNI coordinates, obtained by registering brains to the ICBM-152 template with
+SPM2 and with FSL/FLIRT, to Talairach coordinates obtained with a landmark-based Talairach registration, in 100
+high-resolution MR brain images.
+
+#### What they found
+
+There was a clear bias in reference frame and scaling: brains fitted to ICBM-152 were consistently larger,
+oriented more nose down and translated slightly down relative to Talairach-fitted brains. The disparity formed an
+ellipsoidal pattern, from zero at a point deep in the left hemisphere to more than 1 cm in some anterior areas,
+and depended on both the template and the fitting software. The commonly used mni2tal transform reduced disparity
+for inferior areas but increased it for anterior, posterior and superior areas. Best-fit MNI-to-Talairach
+transforms, optimized for SPM2 and FSL, reduced the group mean disparity from 5–13 mm to 1–2 mm.
+
+#### Why it matters for this method
+
+"MNI" and "Talairach" are not interchangeable labels for the same numbers. Coordinates must be reported with their
+template and software, and converted with a validated transform before they are compared with, or pooled into,
+results from the other space.
+
+</ClassicResult>
+
+<Choosing>
+- **Reporting a volumetric analysis**: MNI coordinates in the template you registered to (for example
+  MNI152NLin2009cAsym), stated by name.
+- **Comparing with older Talairach studies**: convert their coordinates to MNI (or yours to Talairach) with a
+  validated transform for your template and software <Cite id="lancaster2007" />.
+- **Reporting a surface analysis**: vertex indices on a named template surface, and MNI-like coordinates only
+  with an explanation of how they were derived.
+- **Large clusters**: list the main regions and networks with their shares, and local maxima, not only the peak.
+- **A specific anatomical claim**: check the location on the anatomy, not only in an atlas lookup
+  <Cite id="devlin2007" />.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Coordinate space** | MNI, with the exact template named | "MNI" alone is ambiguous across templates and software. |
+| **Converting Talairach and MNI** | Lancaster transforms for the template and software <Cite id="lancaster2007" /> | The older mni2tal approximation distorts anterior, posterior and superior areas. |
+| **Anatomical atlas** | A probabilistic or surface atlas (for example Desikan–Killiany <Cite id="desikan2006" />), named | The Talairach Daemon labels a single post-mortem brain <Cite id="devlin2007" />. |
+| **Network labels** | Yeo 7 or 17 networks <Cite id="yeo2011" />, named | Network atlases from adults may fit children or patients less well. |
+| **What to list per cluster** | Size, corrected p, peak statistic and coordinates, region shares | One label per cluster hides its extent. |
+| **Local maxima** | Several per cluster, at least 8 mm apart | Lists grow long; the minimum distance should be stated. |
+| **Negative effects** | Listed in the same table, with their sign | Omitting them biases meta-analyses. |
+</Decisions>
+
+<Pitfalls>
+- **Coordinates without a space**, or "MNI" with no template or software named.
+- **Mixing MNI and Talairach coordinates** in a comparison or meta-analysis without conversion
+  <Cite id="brett2002,lancaster2007" />.
+- **Naming a cluster by the label of its peak** when it spans several regions or networks.
+- **Trusting atlas labels at boundaries**: medial and ventral peaks can fall on the corpus callosum, white matter or
+  "unknown" in a cortical atlas.
+- **Voxel indices reported as coordinates**, or left–right flipped tables from radiological displays.
+- **Leaving out negative clusters or sub-peaks** that a meta-analysis would need.
+- **Reverse-inferring a function from a label** ("the fusiform face area was active, so faces were processed"):
+  see [reverse inference](../reverse-inference/).
+</Pitfalls>
+
+<Reporting>
+Name the template and software that define the coordinate space, and any transform used to convert coordinates.
+For each cluster report the cluster-forming threshold, extent with units, corrected p value if any, peak statistic
+with its sign, peak coordinates in millimetres, and local maxima with the minimum distance between them. Name the
+atlas used for labels and how labels were assigned (peak lookup, maximum overlap, probability threshold); for large
+clusters, list the regions covered and their shares. For surface analyses, name the template surface and say how
+coordinates were obtained. Share the statistical map so that labels can be recomputed with other atlases.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import numpy as np
+import pandas as pd
+from nilearn import image
+from nilearn.reporting import get_clusters_table
+
+zmap = image.load_img("rv_zmap.nii.gz")  # group z map in MNI space
+table = get_clusters_table(zmap, stat_threshold=3.1, cluster_threshold=20, two_sided=True, min_distance=8)
+
+# Label each peak with an atlas: look up the atlas value at the peak's voxel.
+atlas = image.load_img("rv_atlas.nii.gz")
+names = pd.read_csv("rv_atlas_labels.tsv", sep="\t").set_index("index")["name"]
+inv = np.linalg.inv(atlas.affine)
+labels = []
+for x, y, z in table[["X", "Y", "Z"]].to_numpy(float):
+    i, j, k = np.round(inv @ [x, y, z, 1])[:3].astype(int)
+    idx = int(atlas.get_fdata()[i, j, k])
+    labels.append(names.get(idx, "unlabelled"))
+table["Label"] = labels
+
+# Convert MNI (ICBM-152) to Talairach with the pooled Lancaster et al. (2007) transform.
+icbm_other2tal = np.array([[0.9357, 0.0029, -0.0072, -1.0423],
+                           [-0.0065, 0.9396, -0.0726, -1.3940],
+                           [0.0103, 0.0752, 0.8967, 3.6475]])
+xyz = table[["X", "Y", "Z"]].to_numpy(float)
+tal = np.c_[xyz, np.ones(len(xyz))] @ icbm_other2tal.T
+table[["TalX", "TalY", "TalZ"]] = tal.round(0)
+table["Shift (mm)"] = np.linalg.norm(tal - xyz, axis=1).round(1)
+pd.set_option("display.width", 160)
+print(table[["Cluster ID", "X", "Y", "Z", "Peak Stat", "Cluster Size (mm3)", "Label", "TalX", "TalY", "TalZ",
+             "Shift (mm)"]].to_string(index=False))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['lancaster2007', 'brett2002', 'devlin2007', 'desikan2006', 'yeo2011', 'fischl2012', 'richardson2018']}
+  notes={{
+    lancaster2007: 'The classic result above: the MNI–Talairach bias and validated transforms.',
+    brett2002: 'The problem of functional localization: templates, coordinate spaces and their mismatch.',
+    devlin2007: 'In praise of tedious anatomy: check results against anatomy, not only atlas labels.',
+    desikan2006: 'The Desikan–Killiany gyral atlas used for the region labels in the demo.',
+    yeo2011: 'The 7- and 17-network atlas used for the network labels in the demo.',
+    fischl2012: 'FreeSurfer and the fsaverage template surfaces.',
+    richardson2018: 'The ds000228 dataset used in the demo.',
+  }}
+/>

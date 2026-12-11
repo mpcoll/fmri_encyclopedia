@@ -1,0 +1,258 @@
+---
+description: Showing statistical maps honestly - thresholded, unthresholded and dual-coded displays of the same real map, what a threshold hides, why rainbow colour maps distort, and how to choose colour maps, slices and views that let readers judge the evidence.
+status: draft
+updated: 2026-12-11
+---
+import RvVisDemo from '../../../components/demos/reporting/RvVisDemo.tsx';
+import RvColormapDemo from '../../../components/demos/reporting/RvColormapDemo.tsx';
+
+<TLDR>
+A brain figure is a **choice of what to show and what to hide**. The usual figure shows only the vertices or
+voxels that pass a threshold, coloured on a grey brain, and makes everything below the threshold look like
+zero. Taylor and colleagues argued that this all-or-nothing display hides most of the results, invites
+selection bias and misrepresents how much studies agree; they proposed to **highlight** the significant
+results while still showing the rest, for example by making sub-threshold values translucent and outlining
+the threshold <Cite id="taylor2023" />. The colour map matters as much as the threshold: rainbow maps such as
+jet do not change lightness evenly, so they invent boundaries and can make the strongest values look darker
+than weaker ones <Cite id="borland2007,crameri2020" />. Show the sign, use a diverging map for signed
+statistics and a perceptually uniform map for unsigned ones, keep the scale visible, and share the
+unthresholded map <Cite id="allen2012" />.
+</TLDR>
+
+## Intuition
+
+### A map has more in it than its threshold
+
+A group t map has a value at every vertex. Thresholding it answers one narrow question, "where is the
+evidence strong enough to pass this correction?", and throws away the answer to every other one: how large the
+effect is just below the line, whether the sign is consistent around a cluster, whether the "blob" is an island
+or the peak of a broad gradient. Allen, Erhardt and Calhoun pointed out that neuroscience figures routinely
+reduce high-dimensional data to a few summary values, and that showing more of the data, its distribution and
+its uncertainty, makes figures more informative and more honest <Cite id="allen2012" />.
+
+The demo uses two real group comparisons from the same dataset: 33 adults against 122 children watching the
+same short film <Cite id="richardson2018" />, on the fsaverage4 surface. One map is the difference in
+**intersubject correlation** (how closely each participant's time course follows that of the rest of the
+sample, computed leave-one-out against a group that is mostly children); the other is the difference in
+**connectivity with a posterior cingulate seed**. Both are two-sample t maps with 153 degrees of freedom.
+
+<Demo title="One real map, three displays" caption="Intersubject correlation, adults − children (t, df = 153), at the default threshold |t| = 3.36 (p ≈ .001 uncorrected). Thresholded only: 503 vertices (11 % of 4,663) are coloured where adults are higher, in 6 clusters, and 167 (3.6 %, 14 clusters) where children are higher; 86 % of the cortex looks blank, as if it had no effect. Switch to Unthresholded: the blank cortex turns out to hold a continuous pattern, with the two large visual clusters sitting on broad positive slopes. Dual coded keeps everything, makes values below the threshold translucent in proportion to |t| and outlines the threshold, so the significant regions still stand out. Lower the threshold to 2.00 and 63 % is hidden (946 and 787 vertices coloured); raise it to 4.60, just above the Bonferroni value of 4.55, and 96 % is hidden, with only 5 vertices left where children are higher. Choose Hot (positive only): the 167 vertices where children are higher disappear from the figure without any warning. The posterior cingulate seed map shows the opposite asymmetry: at |t| = 4.60, 127 vertices where children are higher and 1 where adults are.">
+  <RvVisDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **Blank is not zero.** Under the threshold the effect can be anything from nothing to just below significance.
+  In the thresholded display both look identical.
+- **The threshold moves the story.** Between |t| = 2.00 and 4.60 the fraction of cortex shown changes from about
+  a third to about 4 %, with the same data. Readers cannot judge which pictures were possible unless they see
+  the unthresholded map.
+- **The sign is part of the result.** A positive-only colour map (hot) is fine for an unsigned statistic such as
+  an F map, but for a t map it silently removes one direction of the effect.
+- **The film and the reference group matter.** Intersubject correlation here is computed against a sample that
+  is mostly children, so "adults higher" partly means "adults follow the typical response more closely". The
+  map is real, but its interpretation depends on these design details, which the figure cannot show.
+
+### Highlighting instead of hiding
+
+Taylor and colleagues re-analysed the maps from the NARPS project, in which 70 teams analysed the same data
+<Cite id="botviniknezer2020" />. Seen only as thresholded maps, the teams seemed to disagree; seen with
+translucent sub-threshold values, most of the variation was in the **strength** of agreement rather than in
+its direction <Cite id="taylor2023" />. The dual-coded display does the same: opacity rises with |t| up to
+the threshold, and a contour marks where the threshold is crossed. The statistical decision is unchanged;
+only what the reader can see around it is different.
+
+### Colour maps are measuring instruments
+
+The eye reads lightness more readily than hue. A colour map in which lightness rises steadily with the value
+(grey, viridis, and within each half a well-designed diverging map) lets the reader order values by brightness.
+The rainbow map **jet** does not: lightness rises from dark blue to a bright plateau through cyan, green and
+yellow, then falls again through orange to dark red. Borland and Taylor summarized the problems of rainbow
+maps: they have no perceptual order, they create sharp apparent boundaries where the data change smoothly, and
+they hide detail in their flat stretches <Cite id="borland2007" />. Crameri, Shephard and Heron showed how
+such maps distort data and exclude readers with colour-vision deficiencies, and recommended perceptually
+uniform, ordered maps instead <Cite id="crameri2020" />.
+
+<Demo title="What a colour map does to a smooth bump" caption="Each strip shows a colour map and, below it, its lightness only (CIE L*), as a greyscale printer or a reader's lightness channel would see it. Rainbow (jet): lightness goes from 13 at the low end up to a maximum at 62 % of the scale (yellow) and back down to 26 at the high end, one reversal of direction, and it is nearly flat along 13 % of the scale. On the smooth synthetic bump this turns the peak into a dark spot inside a bright ring. Viridis rises monotonically from 15 to 91 with no reversal. Blue–red (diverging) is lightest exactly in the middle (50 %) and equally dark at both ends (20), which is what a signed map needs: zero is pale and both signs get darker with |t|. Grey runs from 0 to 100 without reversal. The line plot overlays the lightness profiles of all five maps.">
+  <RvColormapDemo client:visible />
+</Demo>
+
+### Signed, unsigned, and where zero sits
+
+- A **signed** statistic (t, z, a difference of betas or correlations) needs a **diverging** map with a neutral
+  centre at zero and a **symmetric** range, so that equal |t| in either direction look equally strong.
+- An **unsigned** statistic (F, χ², a probability, a count) needs a **sequential** map whose lightness changes
+  monotonically: viridis, grey, or hot used on positive values only.
+- A colour bar with numbers is part of the figure. Without it the reader cannot tell a peak at t = 4 from one at
+  t = 12, and different panels cannot be compared unless they share the same range.
+
+### Slices, surfaces and glass brains
+
+Volume slices show depth and subcortical structures but sample the cortex in a few planes chosen by the author;
+choose cut positions in advance (or at the peaks you report, and say so) and show enough of them. Surface views
+show the whole cortical sheet but hide subcortical and cerebellar results and depend on the surface used.
+"Glass brain" projections show everything at once but lose depth: two clusters at different depths overlap.
+Whatever the view, the reader needs orientation (left and right, radiological or neurological convention),
+coordinates of the slices, and the threshold.
+
+<TheMath>
+**Lightness.** For an sRGB colour with channels in $[0, 1]$, linearize each channel,
+$c_\text{lin} = c/12.92$ if $c \leq 0.04045$ and $((c + 0.055)/1.055)^{2.4}$ otherwise, compute the relative
+luminance $Y = 0.2126 R_\text{lin} + 0.7152 G_\text{lin} + 0.0722 B_\text{lin}$, and convert it to CIE lightness
+$$
+L^* = \begin{cases} 116\,Y^{1/3} - 16 & Y > (6/29)^3 \\ (29/3)^3\,Y & \text{otherwise.} \end{cases}
+$$
+$L^*$ runs from 0 (black) to 100 (white) and is roughly perceptually uniform: equal steps look equally different.
+
+**Monotonicity.** A colour map $m(s)$, $s \in [0, 1]$, is **lightness-monotonic** if $L^*(m(s))$ only rises (or
+only falls) with $s$. The number of **reversals** counts the changes of direction of $L^*(m(s))$, ignoring small
+wiggles; jet has one. A **flat** stretch, where $|dL^*/ds|$ is near zero, is a range of values that differ in hue
+only and are hard to tell apart. A diverging map should be lightest at its centre and symmetric:
+$L^*(m(s)) = L^*(m(1 - s))$.
+
+**Dual coding.** For a statistic $t_v$ and threshold $u$, the opacity of vertex $v$ is
+$$
+\alpha_v = \min\!\left(1, \max\!\left(\alpha_0, \frac{|t_v|}{u}\right)\right),
+$$
+so vertices at or beyond the threshold are opaque, sub-threshold vertices fade linearly towards a floor
+$\alpha_0$, and the colour (hue and lightness) still codes $t_v$ itself <Cite id="taylor2023" />. The outline is
+the iso-line $|t| = u$, found on each triangle by linear interpolation along the edges where $|t| - u$ changes
+sign.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="taylor2023" title="Highlight results, don't hide them">
+
+#### The study
+
+Most neuroimaging studies display results that represent only a tiny fraction of the collected data. Taylor
+and colleagues argued that presenting only the significant results hides most of the dataset, encourages
+selection bias and irreproducibility, places undue influence on arbitrary threshold values, and is
+inconsistent with the continuous nature of the data and the underlying biology. They demonstrated an
+alternative on the publicly available data that 70 teams had analysed in NARPS <Cite id="botviniknezer2020" />,
+for voxelwise, regionwise and cross-study analyses.
+
+#### What they found
+
+Studies can "highlight" significant locations while still showing as much as possible of the rest, and still
+give readers concise, digestible findings. Applied to NARPS, highlighting showed that the variability among
+teams was primarily a varied strength of agreement rather than disagreement. A meta-analysis built on the
+highlighting approach showed this relative agreement, while one built on the standard "hiding" approach did
+not. The paper ends with practical suggestions for reporting results.
+
+#### Why it matters for this method
+
+The threshold is a statistical decision, not a description of the map. Showing sub-threshold values,
+translucent and with the threshold outlined, keeps that decision visible while letting readers see effect
+sizes, signs and the context of every cluster.
+
+</ClassicResult>
+
+<Choosing>
+- **The main figure of a paper**: the statistic with a diverging colour map, dual coded (sub-threshold
+  translucent, threshold outlined), with a colour bar and the threshold stated.
+- **A significance mask is all you need** (for example a supplementary atlas of results): the thresholded map,
+  with the unthresholded one shared in a repository.
+- **An unsigned statistic** (F, probabilities, counts): a sequential, perceptually uniform map such as viridis.
+- **Grey-scale printing or colour-vision deficiencies**: check the figure in lightness only; diverging maps
+  that vary in lightness and avoid red–green contrasts survive best <Cite id="crameri2020" />.
+- **Comparing panels**: one colour range and one threshold for all of them.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **What to show** | The full map, with significant regions highlighted <Cite id="taylor2023" /> | Thresholded-only figures are cleaner but hide signs, sizes and context. |
+| **Colour map, signed data** | Diverging, symmetric about zero (blue–red) | A positive-only map drops one sign of the effect. |
+| **Colour map, unsigned data** | Perceptually uniform sequential (viridis, grey) | Rainbow maps create false boundaries and reversals <Cite id="borland2007" />. |
+| **Colour range** | Symmetric, fixed across panels, with a labelled colour bar | Automatic ranges make panels look alike when they are not. |
+| **Threshold shown** | The one used for inference, stated in the caption | Display thresholds chosen for appearance mislead. |
+| **View** | Surfaces for cortex, slices for subcortex, cut positions stated | Glass brains lose depth; few slices miss results. |
+| **Underlay** | The group template or average surface | An individual's anatomy suggests more precision than group maps have. |
+</Decisions>
+
+<Pitfalls>
+- **Reading blank cortex as "no effect"**: it is "did not pass this threshold".
+- **Rainbow (jet) colour maps** for statistics: lightness is not monotonic, so the strongest values can look
+  darker than weaker ones, and flat stretches hide differences <Cite id="borland2007,crameri2020" />.
+- **Hot colour maps for t maps**: negative effects vanish without a trace.
+- **Asymmetric or automatic colour ranges** that make one sign look stronger, or panels with different ranges
+  presented side by side.
+- **Display thresholds different from the inferential threshold**, or not stated.
+- **Cherry-picked slices** through the peaks only, giving an impression of focal effects.
+- **No colour bar, no orientation, no coordinates.**
+- **Over-smoothed or interpolated displays** that look higher-resolution than the data.
+</Pitfalls>
+
+<Reporting>
+For each figure, state the statistic shown, the threshold and correction used to define the highlighted
+regions, what is done with sub-threshold values (hidden, translucent, outlined), the colour map and its range,
+the underlay (template or surface and space), the view or slice coordinates, and the orientation convention.
+Use the same range and threshold across panels that are compared. Share the unthresholded statistical maps, for
+example on NeuroVault, so readers can make the figures they need.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import matplotlib
+import numpy as np
+from nilearn import image, plotting
+
+zmap = image.load_img("rv_zmap.nii.gz")  # a group z map in MNI space
+thr = 3.1  # the threshold used for inference
+cuts = (-40, -25, 5)
+
+# 1. Thresholded only: everything below |z| = thr is hidden.
+plotting.plot_stat_map(zmap, threshold=thr, cmap="RdBu_r", symmetric_cbar=True, vmax=6,
+                       cut_coords=cuts, title="thresholded", output_file="rv_thresholded.png")
+
+# 2. Unthresholded: the whole map, same colour range.
+plotting.plot_stat_map(zmap, threshold=None, cmap="RdBu_r", symmetric_cbar=True, vmax=6,
+                       cut_coords=cuts, title="unthresholded", output_file="rv_unthresholded.png")
+
+# 3. Dual coded: opacity rises with |z| up to the threshold, and the threshold is outlined.
+display = plotting.plot_stat_map(zmap, threshold=None, cmap="RdBu_r", symmetric_cbar=True, vmax=6,
+                                 cut_coords=cuts, transparency=zmap, transparency_range=[0, thr],
+                                 title="dual coded")
+display.add_contours(zmap, levels=[-thr, thr], colors="k", linewidths=0.8)
+display.savefig("rv_dualcoded.png")
+display.close()
+
+z = zmap.get_fdata()
+print(f"voxels shown when thresholded at |z| > {thr}: {np.sum(np.abs(z) > thr)} of {np.sum(z != 0)}")
+
+
+# Check a colour map's lightness (CIE L*): it should change monotonically.
+def lightness(rgb):
+    c = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    y = c @ np.array([0.2126, 0.7152, 0.0722])
+    return np.where(y > (6 / 29) ** 3, 116 * np.cbrt(y) - 16, (29 / 3) ** 3 * y)
+
+
+for name in ["jet", "viridis", "RdBu_r", "gray"]:
+    L = lightness(matplotlib.colormaps[name](np.linspace(0, 1, 256))[:, :3])
+    steps = np.diff(L[::16])  # coarse steps, so tiny wiggles are not counted
+    reversals = np.sum(np.diff(np.sign(steps[np.abs(steps) > 1])) != 0)
+    print(f"{name:8s} L* from {L[0]:5.1f} to {L[-1]:5.1f}, lightest at {np.argmax(L) / 255:.0%}, "
+          f"{reversals} reversal(s)")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['taylor2023', 'allen2012', 'borland2007', 'crameri2020', 'botviniknezer2020', 'richardson2018']}
+  notes={{
+    taylor2023: 'The classic result above: highlight significant results instead of hiding everything else.',
+    allen2012: 'Data visualization in neuroscience: show distributions and uncertainty, not only summaries.',
+    borland2007: 'Why rainbow colour maps mislead: no perceptual order, false boundaries, hidden detail.',
+    crameri2020: 'How colour maps distort data and exclude readers; perceptually uniform alternatives.',
+    botviniknezer2020: 'NARPS, the 70-team analysis that Taylor and colleagues re-displayed.',
+    richardson2018: 'The ds000228 dataset used in the demos.',
+  }}
+/>

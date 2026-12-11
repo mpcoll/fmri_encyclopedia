@@ -1,0 +1,210 @@
+---
+description: Reverse inference - concluding that a cognitive process was engaged because a region was active - as Bayes' rule, why its strength depends on how selective the region is and on the prior, and how large-scale databases and decoding put numbers on it.
+status: draft
+updated: 2026-12-11
+---
+import RvReverseDemo from '../../../components/demos/reporting/RvReverseDemo.tsx';
+
+<TLDR>
+**Reverse inference** reasons from brain to mind: "region X was active in our task, and X is involved in process
+Y, so our task engaged Y". It is not deductively valid, but it can carry some evidence; how much is given by
+Bayes' rule <Cite id="poldrack2006" />. The evidence depends on **selectivity**: how much more often the region
+is active when the process is engaged than when it is not. A region active in many kinds of task supports almost
+any process only weakly, however strongly it is activated. The conclusion also depends on the **prior**
+probability that the process was engaged. Large databases of studies made it possible to estimate these
+probabilities across the literature <Cite id="yarkoni2011" />, and decoding models test the inference
+directly <Cite id="poldrack2011n" />. Treat reverse inferences as hypotheses, say how selective the region is
+known to be, and prefer designs that test the process directly.
+</TLDR>
+
+## Intuition
+
+### Forward and reverse
+
+Most fMRI experiments make **forward inferences**: manipulate a process (for example, show faces versus houses)
+and observe where activity changes. The result is a statement about $P(\text{active} \mid \text{process})$. Reverse
+inference turns this around: activity is observed in a region (for example, in the amygdala during a moral
+dilemma), and the authors conclude that a process associated with that region (for example, fear) was engaged.
+That is a statement about $P(\text{process} \mid \text{active})$, which is a different quantity.
+
+The two are linked by Bayes' rule, and the link involves two numbers that the experiment itself does not
+provide: how often the region is active when the process is **not** engaged, and how likely the process was in
+the first place. Poldrack formalized this and showed that reverse inference is limited above all by the
+selectivity of activation in the region <Cite id="poldrack2006" />.
+
+### Why selectivity matters more than strength
+
+Imagine 100 studies. In half of them the process is engaged. A region is active in 80 % of the studies that engage
+the process. If it is also active in 50 % of the studies that do not, observing it active tells us little: many of
+the active studies are ones without the process. If it is active in only 10 % of them, an active region is much
+stronger evidence. The demo is an **illustration**: the probabilities are set by hand, not estimated from data.
+
+<Demo title="Reverse inference as Bayes' rule" caption="An illustrative calculator: the probabilities are chosen by hand, not estimated from a database. With a prior of 0.5 and a region that is active in 80 % of studies engaging the process and in 50 % of the others (the preset 'Region active in many tasks'), 65 of 100 hypothetical studies show activation, only 40 of them with the process, and the posterior is 0.62: the observation multiplies the odds by 1.6. Make the region selective (active in 10 % of the other studies) and 40 of the 45 active studies engage the process: posterior 0.89, odds multiplied by 8. The weak, unselective preset (0.4 against 0.3) gives 0.57. The prior matters as much: with a prior of 0.1, the selective region gives a posterior of only 0.47 (8 of 17 active studies), and the unselective one 0.15 (8 of 53). The line plot shows how quickly the posterior falls as the region becomes less selective, for the current prior and hit rate.">
+  <RvReverseDemo client:visible />
+</Demo>
+
+**What to look for**
+
+- **The odds multiplier depends only on selectivity.** It is the ratio of the two activation rates (1.6 for
+  0.8/0.5, 8 for 0.8/0.1), whatever the prior. This is the evidence the activation provides.
+- **The posterior also depends on the prior.** The same selective region yields 0.89 when the process is a
+  priori as likely as not, and 0.47 when it is unlikely.
+- **Strength of activation is not on the dial.** A very large t value in a region active in many tasks is still weak
+  evidence for any one of them.
+
+### Where do the numbers come from?
+
+Poldrack estimated the probabilities from the BrainMap database of published activations, counting how often a
+region was reported as active in studies with and without a given kind of task <Cite id="poldrack2006" />.
+Yarkoni and colleagues automated this at a much larger scale: by mining the text and the reported coordinates of
+thousands of articles, they built a database of mappings between terms and brain locations, used it for
+large-scale meta-analyses, and showed that it can address long-standing inferential problems and support decoding
+of broad cognitive states from brain activity <Cite id="yarkoni2011" />. Such databases distinguish maps of
+$P(\text{active} \mid \text{term})$, which highlight regions active in many tasks, from maps of
+$P(\text{term} \mid \text{active})$, which favour regions that are selective for the term.
+
+These estimates have their own limits: the "process" is a word used in the article, activation is a reported
+coordinate, and the base rates reflect what the field chooses to study.
+
+### From reverse inference to decoding
+
+A reverse inference about one region is a decoder with one feature and an implicit, unvalidated model. Poldrack
+argued that the problem is better posed as **decoding**: train a classifier to predict the mental state from the
+whole pattern of brain activity, and measure how accurately it does so on new data, ideally across many possible
+states <Cite id="poldrack2011n" />. The accuracy then quantifies what the brain data can say about the process,
+and the set of alternatives considered is explicit (see [decoding](../../analysis/decoding/)).
+
+<TheMath>
+**Bayes' rule.** Let $C$ be the event that the process is engaged and $A$ that the region is active. Then
+$$
+P(C \mid A) = \frac{P(A \mid C)\,P(C)}{P(A \mid C)\,P(C) + P(A \mid \neg C)\,\big(1 - P(C)\big)}.
+$$
+The forward inference from an experiment gives at most $P(A \mid C)$. The other two terms, the activation rate
+without the process and the prior, come from outside the experiment.
+
+**Odds form.** Writing $O(C) = P(C)/(1-P(C))$ for the odds,
+$$
+O(C \mid A) = \underbrace{\frac{P(A \mid C)}{P(A \mid \neg C)}}_{\text{Bayes factor}} \times O(C).
+$$
+The Bayes factor is the evidence carried by the activation, and it depends only on **selectivity**, the ratio of
+the activation rates <Cite id="poldrack2006" />. A ratio of 1 means the activation carries no information about the
+process.
+
+**Example.** With $P(A \mid C) = 0.8$, $P(A \mid \neg C) = 0.5$ and $P(C) = 0.5$, the Bayes factor is 1.6 and the
+posterior $0.4 / (0.4 + 0.25) = 0.62$. With $P(A \mid \neg C) = 0.1$, the Bayes factor is 8 and the posterior
+$0.4 / 0.45 = 0.89$.
+
+**What $\neg C$ means.** $P(A \mid \neg C)$ depends on the set of alternative states considered: all tasks in a
+database, all tasks in the literature, or the alternatives possible in a given experiment. A region can be selective
+among the conditions of one experiment and unselective across the literature.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="poldrack2006" title="Can cognitive processes be inferred from neuroimaging data?">
+
+#### The study
+
+Reverse inference, inferring the engagement of a particular cognitive process from the activation of a particular
+brain region, had become a common practice in cognitive neuroscience. Poldrack used a Bayesian analysis of the
+BrainMap neuroimaging database to characterize how much additional evidence for the engagement of a cognitive
+process a reverse inference can provide.
+
+#### What they found
+
+Reverse inferences are not deductively valid, but they can still provide some information. Their usefulness is
+limited above all by the selectivity of activation in the region of interest.
+
+#### Why it matters for this method
+
+Cognitive neuroscientists should be circumspect in the use of reverse inference, particularly when the selectivity
+of the region cannot be established or is known to be weak. The paper turned a vague worry into a quantity, the
+Bayes factor, that can be estimated, reported and improved by better designs.
+
+</ClassicResult>
+
+<Choosing>
+- **You want to know whether a process is engaged**: design the experiment to manipulate it, and make a forward
+  inference.
+- **You want to interpret an unexpected activation**: state the reverse inference as a hypothesis, and estimate the
+  region's selectivity from a database or the literature <Cite id="yarkoni2011" />.
+- **You want to infer mental states from brain activity**: train and validate a decoder, across as many
+  alternative states as possible <Cite id="poldrack2011n" />.
+- **The region is known to be active in many tasks** (for example, broad parts of insular, cingulate or prefrontal
+  cortex): a reverse inference from it is weak whatever the activation strength.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Reverse inference in the discussion** | Labelled as a hypothesis, with the region's selectivity <Cite id="poldrack2006" /> | Unlabelled reverse inferences read as findings. |
+| **Estimating selectivity** | A large database (Neurosynth, BrainMap) for the region and term <Cite id="yarkoni2011" /> | Database terms and coordinates are coarse proxies for processes and activations. |
+| **Set of alternatives** | All tasks in the database, stated | Selectivity within one experiment can be much higher than across the literature. |
+| **Prior** | Stated, and varied | Posteriors with an unstated prior cannot be checked. |
+| **Better alternative** | A design that manipulates the process, or validated decoding <Cite id="poldrack2011n" /> | More data or experiments are needed. |
+</Decisions>
+
+<Pitfalls>
+- **"Region X was active, so process Y occurred"** presented as a result rather than as an inference with a stated
+  strength.
+- **Equating activation strength with evidence**: a large t value does not make a region more selective.
+- **Ignoring base rates**: a region active in many tasks gives a small Bayes factor for any of them.
+- **Selectivity within the experiment taken for selectivity in general**: a region can distinguish your two
+  conditions and still be active in many other tasks.
+- **Naming the region by its function** ("the fear centre", "the reward area"), which makes the reverse inference
+  before the data are discussed.
+- **Using database decoding output** as proof: term association maps reflect how papers use words.
+</Pitfalls>
+
+<Reporting>
+When a discussion infers a process from activation, say so explicitly, name the region and the evidence for its
+selectivity (for example, a database estimate of the activation rate with and without the process), state the prior
+or the range of priors considered, and distinguish the reverse inference from what the design itself tested. If a
+decoder is used, report the set of alternative states, the validation scheme and the accuracy with its uncertainty.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import numpy as np
+
+
+def reverse_posterior(p_active_given_process, p_active_given_other, prior):
+    """P(process | active) by Bayes' rule."""
+    hit = p_active_given_process * prior
+    false_alarm = p_active_given_other * (1 - prior)
+    return hit / (hit + false_alarm)
+
+
+# Illustrative values, not estimates from a database.
+regions = {"selective region": (0.8, 0.1), "region active in many tasks": (0.8, 0.5), "weak, unselective": (0.4, 0.3)}
+for name, (hit, other) in regions.items():
+    bayes_factor = hit / other
+    posts = [reverse_posterior(hit, other, prior) for prior in (0.1, 0.5)]
+    print(f"{name:28s} Bayes factor {bayes_factor:4.1f}   posterior {posts[0]:.2f} (prior 0.1)   "
+          f"{posts[1]:.2f} (prior 0.5)")
+
+# The same calculation from counts, as with a database of studies:
+# n_with = studies using a term, active_with = of those, how many report activation in the region.
+n_with, active_with, n_without, active_without = 1200, 540, 9800, 1470
+p_hit, p_other = active_with / n_with, active_without / n_without
+prior = n_with / (n_with + n_without)  # the base rate of the term in the database
+print(f"\ncounts: P(active|term) = {p_hit:.2f}, P(active|other) = {p_other:.2f}, prior = {prior:.2f}")
+print(f"P(term|active) = {reverse_posterior(p_hit, p_other, prior):.2f}, "
+      f"with a uniform prior: {reverse_posterior(p_hit, p_other, 0.5):.2f}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['poldrack2006', 'yarkoni2011', 'poldrack2011n']}
+  notes={{
+    poldrack2006: 'The classic result above: reverse inference as Bayes, limited by the selectivity of the region.',
+    yarkoni2011: 'Neurosynth: automated synthesis of thousands of studies into term-to-brain mappings and decoding.',
+    poldrack2011n: 'From reverse inference to large-scale decoding of mental states.',
+  }}
+/>
