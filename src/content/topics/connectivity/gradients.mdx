@@ -186,9 +186,9 @@ from nilearn.connectome import ConnectivityMeasure
 from scipy.linalg import orthogonal_procrustes
 from scipy.sparse.csgraph import connected_components
 
-regions = pd.read_csv("connB_atlas-toy40_regions.tsv", sep="\t")
-people = pd.read_csv("connB_participants.tsv", sep="\t")
-series = {p: pd.read_csv(f"connB_{p}_task-rest_atlas-toy40_timeseries.tsv", sep="\t").to_numpy()
+regions = pd.read_csv("atlas-toy40_regions.tsv", sep="\t")
+people = pd.read_csv("participants.tsv", sep="\t")
+series = {p: pd.read_csv(f"{p}_task-rest_atlas-toy40_timeseries.tsv", sep="\t").to_numpy()
           for p in people.participant_id}
 
 def group_matrix(ids):

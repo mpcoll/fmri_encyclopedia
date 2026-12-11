@@ -162,8 +162,8 @@ from sklearn.metrics import balanced_accuracy_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-participants = pd.read_csv("connC_participants.tsv", sep="\t")
-series = [pd.read_csv(f"connC_{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy() for s in participants.participant_id]
+participants = pd.read_csv("participants.tsv", sep="\t")
+series = [pd.read_csv(f"{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy() for s in participants.participant_id]
 adult = (participants.group == "adult").to_numpy().astype(int)
 age = participants.age.to_numpy()
 half = series[0].shape[0] // 2

@@ -167,8 +167,8 @@ from sklearn.linear_model import RidgeCV
 from sklearn.model_selection import KFold, cross_val_predict, permutation_test_score
 from sklearn.pipeline import make_pipeline
 
-participants = pd.read_csv("connC_participants.tsv", sep="\t")
-series = [pd.read_csv(f"connC_{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy() for s in participants.participant_id]
+participants = pd.read_csv("participants.tsv", sep="\t")
+series = [pd.read_csv(f"{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy() for s in participants.participant_id]
 age = participants.age.to_numpy()
 fd = participants.mean_fd.to_numpy()
 X = ConnectivityMeasure(kind="correlation", vectorize=True, discard_diagonal=True).fit_transform(series)

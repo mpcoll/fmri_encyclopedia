@@ -190,9 +190,9 @@ import numpy as np
 import pandas as pd
 from networkx.algorithms.community import louvain_communities, modularity
 
-participants = pd.read_csv("connC_participants.tsv", sep="\t")
-regions = pd.read_csv("connC_regions.tsv", sep="\t")
-mats = np.array([np.corrcoef(pd.read_csv(f"connC_{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy().T)
+participants = pd.read_csv("participants.tsv", sep="\t")
+regions = pd.read_csv("regions.tsv", sep="\t")
+mats = np.array([np.corrcoef(pd.read_csv(f"{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy().T)
                  for s in participants.participant_id])
 n = mats.shape[1]
 iu = np.triu_indices(n, 1)

@@ -201,11 +201,11 @@ from scipy import stats
 from nilearn.signal import clean
 
 tr = 2.0
-regions = pd.read_csv("connA_atlas-toy24_regions.tsv", sep="\t")
+regions = pd.read_csv("atlas-toy24_regions.tsv", sep="\t")
 xyz = regions[["x", "y", "z"]].to_numpy()
 iu = np.triu_indices(len(regions), 1)
 dist = np.linalg.norm(xyz[:, None] - xyz[None], axis=-1)[iu]
-parts = pd.read_csv("connA_participants.tsv", sep="\t")
+parts = pd.read_csv("participants.tsv", sep="\t")
 
 
 def confound_model(conf, model):
@@ -223,8 +223,8 @@ def confound_model(conf, model):
 def connectivity(model):
     Z, fd = [], []
     for sub in parts["participant_id"]:
-        ts = pd.read_csv(f"connA_{sub}_task-rest_atlas-toy24_timeseries.tsv", sep="\t").to_numpy()
-        conf = pd.read_csv(f"connA_{sub}_task-rest_desc-confounds_timeseries.tsv", sep="\t", na_values="n/a")
+        ts = pd.read_csv(f"{sub}_task-rest_atlas-toy24_timeseries.tsv", sep="\t").to_numpy()
+        conf = pd.read_csv(f"{sub}_task-rest_desc-confounds_timeseries.tsv", sep="\t", na_values="n/a")
         cleaned = clean(ts, confounds=confound_model(conf, model), standardize="zscore_sample", detrend=False, t_r=tr)
         Z.append(np.arctanh(np.clip(np.corrcoef(cleaned.T)[iu], -0.999, 0.999)))
         fd.append(conf["framewise_displacement"].mean())  # pandas skips the first (n/a) value

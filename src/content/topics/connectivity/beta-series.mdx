@@ -157,9 +157,9 @@ from nilearn.maskers import NiftiSpheresMasker
 from nilearn.glm.first_level import make_first_level_design_matrix
 
 # Beta-series correlation between a seed and a target sphere (LSS) for one event-related run
-bold = "connD_sub-01_task-cues_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
-events = pd.read_csv("connD_sub-01_task-cues_run-1_events.tsv", sep="\t")
-conf = pd.read_csv("connD_sub-01_task-cues_run-1_desc-confounds_timeseries.tsv", sep="\t")
+bold = "sub-01_task-cues_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+events = pd.read_csv("sub-01_task-cues_run-1_events.tsv", sep="\t")
+conf = pd.read_csv("sub-01_task-cues_run-1_desc-confounds_timeseries.tsv", sep="\t")
 motion = conf[["trans_x", "trans_y", "trans_z", "rot_x", "rot_y", "rot_z"]]
 tr = 2.0
 

@@ -204,8 +204,8 @@ from sklearn.covariance import GraphicalLassoCV, LedoitWolf
 
 # Region time series of each participant, e.g. from NiftiLabelsMasker(labels_img=atlas, standardize="zscore_sample")
 # .fit_transform(bold, confounds=confounds); here read from TSV files (volumes x regions)
-participants = pd.read_csv("connC_participants.tsv", sep="\t")
-series = [pd.read_csv(f"connC_{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy() for s in participants.participant_id]
+participants = pd.read_csv("participants.tsv", sep="\t")
+series = [pd.read_csv(f"{s}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy() for s in participants.participant_id]
 n_vol, n_reg = series[0].shape
 print(f"{len(series)} participants, {n_vol} volumes, {n_reg} regions")
 

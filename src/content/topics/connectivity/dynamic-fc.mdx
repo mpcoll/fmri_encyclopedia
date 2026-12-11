@@ -162,8 +162,8 @@ import pandas as pd
 from sklearn.cluster import KMeans
 
 sub = "sub-05"
-x = pd.read_csv(f"connC_{sub}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy()
-fd = pd.read_csv(f"connC_{sub}_task-rest_desc-confounds_timeseries.tsv", sep="\t")["framewise_displacement"].fillna(0).to_numpy()
+x = pd.read_csv(f"{sub}_task-rest_atlas-toy20_timeseries.tsv", sep="\t").to_numpy()
+fd = pd.read_csv(f"{sub}_task-rest_desc-confounds_timeseries.tsv", sep="\t")["framewise_displacement"].fillna(0).to_numpy()
 x = (x - x.mean(0)) / x.std(0)
 n_vol, n_reg = x.shape
 iu = np.triu_indices(n_reg, 1)

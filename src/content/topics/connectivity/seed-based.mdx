@@ -174,7 +174,7 @@ from nilearn.maskers import NiftiMasker, NiftiSpheresMasker
 bold = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
 mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
 tr = 2.0
-seed_xyz = [(0, -32, 16)]  # posterior midline (MNI, mm; inside this small example brain)
+seed_xyz = [(0, -52, 26)]  # posterior cingulate cortex (MNI, mm)
 
 for strategy, label in [(("motion", "wm_csf", "high_pass"), "24P + WM/CSF"),
                         (("motion", "wm_csf", "global_signal", "high_pass"), "+ GSR")]:

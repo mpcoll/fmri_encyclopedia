@@ -206,9 +206,9 @@ from nilearn.glm.first_level.hemodynamic_models import glover_hrf
 import statsmodels.api as sm
 
 # gPPI and beta series (LSS) on the same seed and target ROIs of one event-related run
-bold = "connD_sub-01_task-cues_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
-events = pd.read_csv("connD_sub-01_task-cues_run-1_events.tsv", sep="\t")
-conf = pd.read_csv("connD_sub-01_task-cues_run-1_desc-confounds_timeseries.tsv", sep="\t")
+bold = "sub-01_task-cues_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+events = pd.read_csv("sub-01_task-cues_run-1_events.tsv", sep="\t")
+conf = pd.read_csv("sub-01_task-cues_run-1_desc-confounds_timeseries.tsv", sep="\t")
 motion = conf[["trans_x", "trans_y", "trans_z", "rot_x", "rot_y", "rot_z"]]
 tr = 2.0
 roi = NiftiSpheresMasker([(-24, -4, -20), (4, 32, -8)], radius=6,

@@ -176,9 +176,9 @@ from nilearn.regions import Parcellations
 from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score
 
-runs = [f"connB_sub-0{i}_task-rest_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz" for i in range(1, 5)]
+runs = [f"sub-0{i}_task-rest_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz" for i in range(1, 5)]
 mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"
-truth_img = "connB_space-MNI152NLin2009cAsym_desc-truth40_dseg.nii.gz"  # the parcels the data were simulated from
+truth_img = "space-MNI152NLin2009cAsym_desc-truth40_dseg.nii.gz"  # the parcels the data were simulated from
 masker = NiftiMasker(mask_img=mask, standardize="zscore_sample").fit()
 label_masker = NiftiMasker(mask_img=mask, standardize=None).fit()
 labels_of = lambda img: np.rint(label_masker.transform(img).ravel()).astype(int)

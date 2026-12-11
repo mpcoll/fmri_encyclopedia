@@ -199,7 +199,7 @@ from nilearn.decomposition import CanICA
 
 warnings.filterwarnings("ignore", category=ConvergenceWarning)  # FastICA often stops early; check stability below
 
-runs = [f"connB_sub-0{i}_task-rest_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz" for i in range(1, 5)]
+runs = [f"sub-0{i}_task-rest_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz" for i in range(1, 5)]
 mask = "sub-01_task-rest_run-1_space-MNI152NLin2009cAsym_desc-brain_mask.nii.gz"  # brain mask on the same grid
 
 # Group spatial ICA: PCA per run, then a group PCA, then ICA (CanICA; MELODIC and GIFT work similarly)

@@ -206,8 +206,8 @@ from nilearn.maskers import NiftiSpheresMasker
 from statsmodels.tsa.api import VAR
 
 # Granger causality between two ROIs, with the model order chosen by BIC (a descriptive check, not DCM)
-bold = "connD_sub-01_task-cues_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
-conf = pd.read_csv("connD_sub-01_task-cues_run-1_desc-confounds_timeseries.tsv", sep="\t")
+bold = "sub-01_task-cues_run-1_space-MNI152NLin2009cAsym_desc-preproc_bold.nii.gz"
+conf = pd.read_csv("sub-01_task-cues_run-1_desc-confounds_timeseries.tsv", sep="\t")
 motion = conf[["trans_x", "trans_y", "trans_z", "rot_x", "rot_y", "rot_z"]]
 masker = NiftiSpheresMasker([(-24, -4, -20), (4, 32, -8)], radius=6, detrend=True,
                             standardize="zscore_sample", high_pass=1 / 128, t_r=2.0)
