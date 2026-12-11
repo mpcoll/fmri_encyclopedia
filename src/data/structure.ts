@@ -338,6 +338,7 @@ export const sections: Section[] = [
         topics: [
           { slug: 'how-to-use', title: 'How to use this site', summary: 'Navigating the pipeline, learning paths and page structure.', kind: 'guide' },
           { slug: 'page-template', title: 'Page template', summary: 'The structure every method page follows, with live examples of each building block.', kind: 'guide' },
+          { slug: 'reviewing', title: 'Reviewing a page', summary: 'How pages are checked by independent experts, what reviewers look for, and the review status of every page.', kind: 'guide' },
         ],
       },
     ],

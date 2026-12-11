@@ -20,7 +20,8 @@ const entry = (await getCollection('topics')).find((e) => e.id === topic.id);
 const rendered = entry ? await render(entry) : undefined;
 const { prev, next } = getPrevNext(topic.id);
 const title = entry?.data.title ?? topic.title;
-const status = entry ? entry.data.status : 'planned';
+const reviews = entry?.data.reviews ?? [];
+const status = !entry ? 'planned' : (entry.data.status ?? (reviews.length ? 'reviewed' : undefined));
 const siblings = topic.group.topics.filter((t) => t.slug !== topic.slug);
 ---
 
@@ -30,7 +31,7 @@ const siblings = topic.group.topics.filter((t) => t.slug !== topic.slug);
   currentId={topic.id}
   headings={rendered?.headings}
 >
-  <TopicHeader topic={topic} title={title} status={status} />
+  <TopicHeader topic={topic} title={title} status={status} reviews={reviews} />
   {
     rendered ? (
       <>

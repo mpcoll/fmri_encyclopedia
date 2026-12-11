@@ -13,8 +13,20 @@ const topics = defineCollection({
     title: z.string().optional(),
     /** One-sentence description used for SEO and link previews. */
     description: z.string().optional(),
-    /** Omit once a page has been reviewed: it then shows no status badge. */
+    /** draft: written, not reviewed. review: a review is under way. Omit once the page has been reviewed. */
     status: z.enum(['draft', 'review']).optional(),
+    /** Completed expert reviews, newest last. A page with reviews and no status shows a Reviewed badge. */
+    reviews: z
+      .array(
+        z.object({
+          name: z.string(),
+          affiliation: z.string().optional(),
+          /** ORCID or personal page. */
+          url: z.url().optional(),
+          date: z.coerce.date(),
+        }),
+      )
+      .optional(),
     updated: z.coerce.date().optional(),
     /** Link to the companion notebook in notebooks/, relative to the repo root. */
     notebook: z.string().optional(),
