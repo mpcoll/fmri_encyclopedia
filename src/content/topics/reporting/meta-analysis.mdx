@@ -1,0 +1,269 @@
+---
+description: Meta-analysis of fMRI studies - coordinate-based methods (ALE, MKDA) that pool reported peaks, image-based methods that pool whole statistical maps, and what is lost when studies report only peaks, shown on real cortical maps.
+status: draft
+updated: 2026-12-10
+---
+import RrMetaDemo from '../../../components/demos/reporting/RrMetaDemo.tsx';
+
+<TLDR>
+A **meta-analysis** pools many studies of the same question to find the effects that replicate. Most fMRI papers
+publish only a table of peak coordinates, so the standard methods are **coordinate-based**: activation likelihood
+estimation (ALE) blurs each reported peak into a probability map and asks where peaks from different studies
+converge more than chance would predict <Cite id="turkeltaub2002,eickhoff2009,eickhoff2012" />; multilevel
+kernel density analysis (MKDA) asks what share of studies reported a peak nearby <Cite id="wager2009" />.
+**Image-based** meta-analysis pools the full statistical maps instead, and can use mixed-effects models like a
+group analysis one level up. On 15 pain studies the two approaches overlapped poorly (Dice 0.45 at best), and
+the authors recommended image-based methods, which depend on maps being shared
+<Cite id="salimikhorshidi2009" />. The demo pools real cortical maps both ways.
+</TLDR>
+
+## Intuition
+
+### Why pool studies at all?
+
+A single fMRI study is usually small and analysed with flexible choices <Cite id="carp2012b" />. Wager and
+colleagues estimated, from the thresholds in use, that roughly 10–20 % of reported activations in published
+studies were false positives <Cite id="wager2007" />. Meta-analysis separates the effects that recur across
+laboratories, samples and task variants from those that appear once. It can also test **specificity**: whether
+a region is reported for one kind of task more than for others <Cite id="wager2009" />.
+
+### Coordinate-based: pooling peaks
+
+A peak table is a lossy summary of a study: a few (x, y, z) locations above some threshold, usually without the
+extent of the effect, its size or anything below the threshold. Coordinate-based meta-analysis (CBMA) works with
+what is left.
+
+**ALE** treats each reported peak as uncertain: the true location could be anywhere nearby, described by a
+Gaussian probability distribution centred on the coordinate <Cite id="turkeltaub2002" />. Combining the foci of
+one experiment gives its **modelled activation** (MA) map; the ALE score at a location is the probability that
+at least one experiment's true peak lies there, the union of the MA maps. Two revisions shaped today's
+algorithm. The width of the Gaussian is no longer chosen by the user but set from empirical estimates of
+between-subject and between-template variability, and inference asks whether **experiments** (not individual
+foci) converge more than under random spatial association between experiments, which makes it random-effects
+inference over studies <Cite id="eickhoff2009" />. The null distribution, first estimated by permuting randomly
+placed foci <Cite id="turkeltaub2002" />, was later replaced by a faster and more precise analytic solution,
+with family-wise and cluster-level corrections in addition to FDR <Cite id="eickhoff2012" />.
+
+**MKDA** asks a simpler question at each location: what proportion of studies (or contrasts) reported a peak
+within a given radius? Studies, not peaks, are the unit, so a study that reports many nearby peaks counts once
+<Cite id="wager2009" />.
+
+### Image-based: pooling maps
+
+If each study shares its unthresholded map (ideally the effect estimate and its standard error), the
+meta-analysis has everything a group analysis would have, one level up. The simplest combination converts each
+study's statistic to z and adds them (Stouffer's method); better, a random-effects model weights studies by
+their precision and estimates the variation between studies <Cite id="salimikhorshidi2009" />. Nothing below a
+threshold is lost: a study whose effect is real but did not reach significance still contributes, and a study
+that found nothing contributes its null result instead of vanishing. Public repositories of unthresholded maps,
+such as NeuroVault, make this possible <Cite id="gorgolewski2015" />.
+
+<Demo title="Peaks or maps" caption="Real cortical maps from ds000228 (the participants watched a film). Each 'study' is a group of participants analysed on its own; it reports only its local peaks above an uncorrected threshold (for ALE) or its whole t map converted to z (for Stouffer's method). Known effect in real noise: the noise is each participant's change in posterior cingulate connectivity between the halves of the film, with a random sign flip, and a Gaussian bump (12 vertices above half its peak, left superior temporal) is added to every participant. With 20 studies of 20 participants and d = 0.8, the studies report 33 peaks, 19 of them within 10 mm of the effect, and 7 studies report no peak at all. ALE (12 mm kernel, threshold 0.197 from 1000 random relocations of the foci) finds 17 vertices and all 12 true ones (Dice 0.83); Stouffer finds 54, including all 12 true ones and the weaker flanks of the bump, which lowers its Dice to 0.36; neither finds anything more than 10 mm away. With 10 studies ALE recovers 58 % of the effect, Stouffer all of it. With a weaker effect (d = 0.5), 14 of the 20 studies report no peak and ALE finds 2 vertices (17 %); Stouffer, which also uses the studies that reported nothing, still finds all 12 (33 vertices). Reporting peaks at p < .01 instead brings ALE back to 58 % at the cost of 116 peaks. The kernel width matters: 5 vertices at 8 mm, 54 at 20 mm (3 of them far from the effect). Real effect: 8 studies of 19 different participants each, compared with the analysis of all 155 (connectivity lower in the second half, 200 vertices at t > 4.38, Bonferroni). Stouffer finds 180 vertices, 84 % of the reference (Dice 0.88, 6 vertices more than 10 mm from it); ALE finds nothing, although 15 of the 27 reported peaks lie within 10 mm of the reference: the effect is weak and spread over many regions, so peaks from different studies rarely land in the same place (the largest ALE is in right lateral orbitofrontal cortex). Two more draws of studies give the same picture (Stouffer Dice 0.89 and 0.88, ALE nothing).">
+  <RrMetaDemo client:visible />
+</Demo>
+
+### What the demo shows
+
+ALE works when the effect is **focal and strong enough** for most studies to report a peak near it, and when
+there are enough studies for those peaks to pile up. It loses information in three ways. Studies with no peak
+contribute nothing, so a real but weak effect disappears with them. A peak says where the strongest voxel was,
+not how far the effect extends. And the uncorrected threshold each study used decides what reaches the
+meta-analysis: lowering it brings more true peaks but also many more false ones. A distributed effect, such as
+the change in connectivity across the film, is easy for a pooled analysis of maps and very hard for peaks. The
+demo is a simplified version on the cortical surface (see the notes under the maths): a sketch of the method,
+not GingerALE.
+
+<TheMath>
+**Modelled activation.** For a focus at location $f$ and a kernel of width $\sigma$ (FWHM $= 2\sqrt{2\ln 2}\,\sigma
+\approx 2.355\,\sigma$), the probability that the true peak lies in voxel $v$ of volume $V$ is approximately
+
+$$
+p_f(v) = \frac{V}{(2\pi\sigma^2)^{3/2}} \exp\!\left(-\frac{\lVert v - f\rVert^2}{2\sigma^2}\right).
+$$
+
+The demo works on the cortical surface: it uses the vertex's area $A_v$ and a two-dimensional density,
+$p_f(v) = A_v / (2\pi\sigma^2)\,\exp(-d^2/2\sigma^2)$, with $d$ the straight-line distance between mid-thickness
+coordinates. The MA map of experiment $k$ with foci $F_k$ takes, at each location, the largest value over its
+foci, so nearby foci of one experiment are not counted twice:
+
+$$
+\mathrm{MA}_k(v) = \max_{f \in F_k} p_f(v).
+$$
+
+**ALE.** The probability that at least one experiment's peak lies at $v$:
+
+$$
+\mathrm{ALE}(v) = 1 - \prod_{k=1}^{K} \bigl(1 - \mathrm{MA}_k(v)\bigr).
+$$
+
+**Null and threshold.** Under random spatial association between experiments, each experiment's foci could be
+anywhere in the brain. The demo relocates each experiment's foci to random vertices 1000 times, records the
+maximum ALE each time, and takes the 95th percentile as a family-wise threshold (a Monte Carlo version of the
+test; current ALE software computes the null analytically <Cite id="eickhoff2012" />).
+
+**MKDA.** With indicator $I_k(v) = 1$ if experiment $k$ reported a peak within radius $\rho$ of $v$, and study
+weights $w_k$, the statistic is the weighted proportion of experiments $P(v) = \sum_k w_k I_k(v) / \sum_k w_k$.
+
+**Image-based.** Stouffer's combination of study z maps:
+
+$$
+Z(v) = \frac{1}{\sqrt{K}} \sum_{k=1}^{K} z_k(v).
+$$
+
+With effect estimates $y_k$ and their variances $s_k^2$, a random-effects model $y_k = \theta + u_k + e_k$, with
+$u_k \sim N(0, \tau^2)$ and $e_k \sim N(0, s_k^2)$, estimates $\hat\theta = \sum_k w_k y_k / \sum_k w_k$ with
+$w_k = 1/(s_k^2 + \hat\tau^2)$ and standard error $1/\sqrt{\sum_k w_k}$. Stouffer ignores sample size and
+between-study variation; the random-effects model accounts for both.
+
+**Dice overlap** of two binary maps $A$ and $B$: $2|A \cap B| / (|A| + |B|)$.
+</TheMath>
+
+## A classic result
+
+<ClassicResult cite="turkeltaub2002" title="Meta-analysis of the functional neuroanatomy of single-word reading">
+
+#### The study
+
+Intersubject variability and small differences in experimental design make results vary between studies of
+the same cognitive process. Turkeltaub, Eden, Jones and Zeffiro wanted a way to combine published results that
+would quantify agreement between studies while minimizing the subjective aspects of meta-analysis. They modelled
+a localization probability distribution for each activation focus from 11 PET studies of reading single words
+aloud, and took the union of these distributions to obtain an activation likelihood estimate for each location
+in the brain. Significance was assessed by permutation of randomly generated sets of foci.
+
+#### What they found
+
+Regions of significant concordance were found in bilateral motor and superior temporal cortices, the pre-SMA,
+the left fusiform gyrus and the cerebellum. They validated the meta-analysis with new fMRI data on reading words
+aloud: the fMRI maxima lay close to all meta-analysis peaks, and the statistical values at the peaks of the two
+techniques correlated strongly.
+
+#### Why it matters for this method
+
+This was activation likelihood estimation: an automated method that gives a level of concordance at every
+location with a threshold for significance. Later revisions set the kernel width from empirical estimates of
+spatial uncertainty, made inference random-effects over experiments <Cite id="eickhoff2009" />, and replaced
+the permutation null with an analytic one <Cite id="eickhoff2012" />.
+
+</ClassicResult>
+
+<Choosing>
+- **Only peak tables are available** (most of the published literature): coordinate-based meta-analysis, ALE
+  or MKDA <Cite id="eickhoff2012,wager2009" />.
+- **Unthresholded maps are available** for all or most studies: image-based meta-analysis, ideally a
+  random-effects model on effect sizes and their standard errors <Cite id="salimikhorshidi2009" />.
+- **Asking whether a region is specific to one kind of task**: compare meta-analyses of different task types
+  rather than reading one map <Cite id="wager2009" />.
+- **Few studies, or a weak and distributed effect**: expect coordinate-based methods to miss it; collect the maps
+  (for example from NeuroVault <Cite id="gorgolewski2015" />) or wait for more studies.
+</Choosing>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Unit of analysis** | Experiments (contrasts), with one MA map each; one experiment per sample per question | Several contrasts from the same participants are not independent. |
+| **Inclusion** | Pre-specified criteria (task, contrast, population, whole-brain analyses) | Region-of-interest studies bias convergence towards their regions. |
+| **Coordinate space** | Convert all coordinates to one template (MNI) | Mixing Talairach and MNI coordinates shifts peaks by several millimetres. |
+| **Kernel** | Empirical, sample-size-dependent width (ALE) or a fixed radius (MKDA) | Wider kernels find more but blur nearby effects together. |
+| **Threshold** | Family-wise or cluster-level correction <Cite id="eickhoff2012" /> | Uncorrected or FDR thresholds are lenient for maps of convergence. |
+| **Method when maps exist** | Image-based random-effects meta-analysis | Requires effect and variance maps in a common space. |
+</Decisions>
+
+<Pitfalls>
+- **Too few experiments**: with a handful of studies, one study with many peaks can drive the result, and real
+  effects rarely converge.
+- **Counting the same participants twice**: several contrasts or papers from one sample entered as independent
+  experiments.
+- **Studies with no peaks**: they cannot enter a coordinate-based analysis, so null results are invisible and
+  the literature's file drawer is reproduced rather than corrected.
+- **Mixing thresholds**: each study's uncorrected threshold decides which peaks exist; liberal thresholds add
+  false peaks, strict ones remove true effects.
+- **Region-of-interest and small-volume studies** pooled with whole-brain ones: their peaks are confined to the
+  regions they looked at.
+- **Reading a meta-analytic map as specificity**: convergence for a task does not mean the region does only that
+  (see [reverse inference](../reverse-inference/)).
+- **Unconverted coordinates**: Talairach and MNI coordinates mixed without conversion (see [coordinates and
+  labels](../coordinates-labels/)).
+</Pitfalls>
+
+<Reporting>
+State how studies were found and selected (search terms, databases, dates, inclusion and exclusion criteria, a
+flow diagram), the number of papers, experiments, foci and participants, how coordinates were converted to one
+space, the method and software with its version (for example GingerALE or NiMARE), the kernel, the null and the
+thresholds (cluster-forming and family-wise), and contributions of individual experiments to each cluster.
+Share the list of experiments and coordinates so others can repeat the analysis. For an image-based
+meta-analysis, state where the maps came from and the model used.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import numpy as np
+from scipy.stats import norm
+
+# ALE and Stouffer on a toy 3-D grid (4 mm voxels). For real data, NiMARE implements ALE, MKDA and
+# image-based estimators.
+rng = np.random.default_rng(1)
+shape, vox = (40, 48, 40), 4.0
+grid = np.stack(np.meshgrid(*[np.arange(s) * vox for s in shape], indexing="ij"), -1)
+true_peak = np.array([60.0, 90.0, 80.0])  # mm
+sigma = 12 / 2.3548  # 12 mm FWHM
+
+def ma_map(foci):
+    """Modelled activation: the largest Gaussian probability over one experiment's foci."""
+    ma = np.zeros(shape)
+    for f in foci:
+        d2 = ((grid - f) ** 2).sum(-1)
+        ma = np.maximum(ma, vox**3 / (2 * np.pi * sigma**2) ** 1.5 * np.exp(-d2 / (2 * sigma**2)))
+    return ma
+
+def ale(experiments):
+    return 1 - np.prod([1 - ma_map(f) for f in experiments], axis=0)
+
+# 20 experiments: most report a peak near the true location (5 mm scatter), all report 1-3 random peaks.
+experiments = []
+for k in range(20):
+    foci = [rng.uniform(0, np.array(shape) * vox) for _ in range(rng.integers(1, 4))]
+    if rng.random() < 0.8:
+        foci.append(true_peak + rng.normal(0, 5, 3))
+    experiments.append(np.array(foci))
+observed = ale(experiments)
+
+# Null: each experiment keeps its number of foci, relocated at random; the maximum ALE gives an FWE threshold.
+null_max = [ale([rng.uniform(0, np.array(shape) * vox, size=(len(f), 3)) for f in experiments]).max()
+            for _ in range(100)]
+thr = np.quantile(null_max, 0.95)
+sig = observed > thr
+dist = np.sqrt(((grid - true_peak) ** 2).sum(-1))
+print(f"ALE threshold {thr:.4f}; significant voxels {sig.sum()}, "
+      f"of which within 15 mm of the true peak {np.sum(sig & (dist < 15))}")
+
+# Image-based: Stouffer's z from 20 noisy study z maps that all contain a weak effect (z = 1.5 at its peak).
+effect = 1.5 * np.exp(-dist**2 / (2 * 8.0**2))
+z_maps = effect + rng.standard_normal((20, *shape))
+z = z_maps.sum(0) / np.sqrt(20)
+z_thr = norm.isf(0.05 / z.size)  # Bonferroni over voxels, one-sided
+print(f"Stouffer threshold z {z_thr:.2f}; significant voxels {np.sum(z > z_thr)}, "
+      f"of which within 15 mm of the true peak {np.sum((z > z_thr) & (dist < 15))}")
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['turkeltaub2002', 'eickhoff2009', 'eickhoff2012', 'wager2009', 'wager2007', 'salimikhorshidi2009', 'gorgolewski2015', 'carp2012b', 'richardson2018']}
+  notes={{
+    turkeltaub2002: 'The classic result above: activation likelihood estimation, on studies of reading aloud.',
+    eickhoff2009: 'Empirical kernel widths and random-effects inference over experiments.',
+    eickhoff2012: 'An analytic null distribution and family-wise and cluster-level corrections for ALE.',
+    wager2009: 'The multilevel kernel density (MKDA) framework; consistency and specificity.',
+    wager2007: 'A review of meta-analytic methods; estimates of false positives in the literature.',
+    salimikhorshidi2009: 'Image-based against coordinate-based meta-analysis of the same 15 studies.',
+    gorgolewski2015: 'NeuroVault, a repository of unthresholded statistical maps.',
+    carp2012b: 'Flexibility and missing details in 241 fMRI papers.',
+    richardson2018: 'The ds000228 dataset used in the demo.',
+  }}
+/>

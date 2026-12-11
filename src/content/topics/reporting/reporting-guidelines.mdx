@@ -1,0 +1,171 @@
+---
+description: What an fMRI methods and results section must contain - the reporting guidelines of Poldrack and colleagues and the OHBM COBIDAS report, what is most often missing, and a checklist that drafts its own methods text from what you fill in.
+status: draft
+updated: 2026-12-10
+---
+import RrChecklistDemo from '../../../components/demos/reporting/RrChecklistDemo.tsx';
+
+<TLDR>
+An fMRI result can only be evaluated, replicated or pooled in a meta-analysis if the paper says exactly what was
+done. **Reporting guidelines** list what that means: Poldrack and colleagues published guidelines and a checklist
+for reporting methods and results in fMRI studies <Cite id="poldrack2008" />, and the Organization for Human
+Brain Mapping (OHBM) later issued broader recommendations on data analysis, reporting and sharing, known as
+COBIDAS <Cite id="nichols2017" />. The need is real: among 241 fMRI articles, many did not report critical
+details of design, acquisition and analysis, and there were nearly as many unique analysis pipelines as studies
+<Cite id="carp2012b" />. Use the checklist below to draft a methods section in which every missing item is
+visible.
+</TLDR>
+
+## Why the details matter
+
+Three kinds of reader depend on a methods section.
+
+- **The evaluator** needs to know how much flexibility the analysis had. Flexible choices made after seeing the
+  data inflate false positives, and fMRI pipelines offer many such choices <Cite id="carp2012b,poldrack2017" />.
+  When 70 teams analysed the same dataset to test the same hypotheses, no two teams chose identical workflows,
+  and the results of the hypothesis tests varied substantially <Cite id="botviniknezer2020" />. A methods section
+  that does not name the choices hides that variation (see [the multiverse](../../statistics/multiverse/)).
+- **The replicator** needs enough detail to run the same experiment and analysis: stimuli and timing,
+  acquisition parameters, software versions, every preprocessing step and its order, the model and the threshold.
+- **The meta-analyst** needs peaks in a stated coordinate space with their statistics, the number of
+  participants, and ideally the unthresholded maps (see [meta-analysis](../meta-analysis/)).
+
+## What the guidelines ask for
+
+Poldrack and colleagues' guidelines are an editorial with a checklist that covers the experimental design, the
+participants, data acquisition, preprocessing, the statistical model, inference and the presentation of results
+<Cite id="poldrack2008" />. The OHBM Committee on Best Practice in Data Analysis and Sharing (COBIDAS) report
+extends this to recommendations on data analysis, results reporting, and the sharing of algorithms and data,
+and identifies the barriers that impede these practices <Cite id="nichols2017" />. Neither is meant to be
+copied as a form; both are lists of what a reader cannot recover if it is missing.
+
+The checklist below condenses these into 21 items in six groups. It is this site's own condensation, not a copy
+of either document; use the original guidelines for a submission.
+
+<Demo title="A checklist that writes the methods" caption="Fill in the items, or prefill what this site's own ds000228 analyses can state: 10 of the 21 items (all 3 for participants and design, 1 of 3 for acquisition, 4 of 6 for preprocessing, 1 of 3 for the statistical model, none of the 2 for inference, 1 of 4 for results and sharing). The draft methods text keeps every missing item as a bracketed placeholder, and the list below it says what a reader cannot do without each one. Items the site does not know, such as the head coil or the flip angle, stay empty on purpose: an honest methods section says that something was not recorded rather than leaving it out">
+  <RrChecklistDemo client:visible />
+</Demo>
+
+### What is most often missing
+
+In Carp's survey, many articles omitted critical details of the design, the acquisition and the analysis, and
+many studies were underpowered for all but the largest effects <Cite id="carp2012b" />. In practice the items
+that most often go missing are the ones that seem routine to the authors: software versions, the order of
+preprocessing steps, how motion was handled and who was excluded for it, the exact correction method and the
+cluster-forming threshold, every contrast that was tested, and how regions of interest were defined.
+
+### Beyond the methods section
+
+Text is a lossy description of a pipeline. The strongest report shares the pipeline itself: the code, the
+software versions or container, and the data in a standard format, which is the subject of
+[pre-registration and sharing](../open-science/). Tools help: fMRIPrep, for example, writes a methods
+description of what it did, with citations, that can be pasted into the paper and edited (see
+[fMRIPrep](../../preprocessing/fmriprep/)). Results deserve the same care as methods: report effect sizes and
+uncertainty, not only thresholded maps, and share the unthresholded maps (see
+[visualizing results](../visualization/) and [coordinates and labels](../coordinates-labels/)).
+
+## A classic result
+
+<ClassicResult cite="carp2012b" title="The secret lives of experiments: methods reporting in the fMRI literature">
+
+#### The study
+
+Most journals require authors to describe their methods in enough detail for independent researchers to
+replicate the work. Carp asked how far the fMRI literature meets this standard by evaluating the methods
+reporting and the methodological choices of 241 recent fMRI articles.
+
+#### What they found
+
+Many studies did not report critical methodological details of the experimental design, data acquisition and
+analysis. Many were underpowered to detect any but the largest effects. Data collection and analysis methods were
+highly flexible across studies, with nearly as many unique analysis pipelines as there were studies in the
+sample. Because flexibility is thought to raise the rate of false positives, the field may be particularly
+vulnerable to them.
+
+#### Why it matters for this method
+
+This survey turned the checklist of Poldrack and colleagues <Cite id="poldrack2008" /> into a measurement and
+showed how far practice fell short of it. Its picture of near-unique pipelines anticipated the many-teams result
+on a single dataset <Cite id="botviniknezer2020" />, and its call for better methods descriptions fed into the
+COBIDAS recommendations <Cite id="nichols2017" />.
+
+</ClassicResult>
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Which guideline** | Follow COBIDAS for the full list; the 2008 checklist for a short paper | A complete report is long; put the details in supplementary material, not nowhere. |
+| **Level of detail** | Enough to rerun the analysis without asking the authors | Word limits; share code and parameters files instead of prose. |
+| **Software** | Name every package with its exact version, or the container | Results can change between versions. |
+| **Contrasts** | List every contrast and analysis that was run | Reporting only the significant ones hides the number of tests. |
+| **Results** | Peak table with space, statistic and cluster size; effect sizes; unthresholded maps shared | Thresholded figures alone cannot be reused or compared. |
+</Decisions>
+
+<Pitfalls>
+- **"Standard preprocessing"**: there is no standard; name each step, its order, its parameters and the software
+  version.
+- **Exclusions without criteria**: report how many participants or runs were excluded, why, and whether the rule
+  was set before the analysis.
+- **Unstated search space**: a small-volume or region-of-interest analysis reported as if it were whole-brain,
+  or ROIs defined from the same data (see [circularity](../../statistics/circularity/)).
+- **Thresholds without their method**: "p < .05 corrected" without the correction method, the cluster-forming
+  threshold or the software.
+- **Only the contrasts that worked**: unreported tests make the reported ones look stronger than they are.
+- **Coordinates without a space**: MNI or Talairach, and which template (see
+  [coordinates and labels](../coordinates-labels/)).
+- **Methods copied from an earlier paper** that no longer describe the current pipeline.
+</Pitfalls>
+
+<Reporting>
+Go through a published checklist <Cite id="poldrack2008,nichols2017" /> before submission and state, for each
+item, either the value or that it was not recorded. Put long parameter lists in supplementary material, share
+the code and the unthresholded maps, and say where.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import json
+from pathlib import Path
+
+# Draft the acquisition sentence from a BIDS sidecar instead of typing the numbers. This example writes a
+# small sidecar first; in a real dataset, read sub-XX/func/sub-XX_task-..._bold.json.
+side = Path("example_bold.json")
+side.write_text(json.dumps({
+    "RepetitionTime": 2.0, "EchoTime": 0.03, "FlipAngle": 90, "MagneticFieldStrength": 3,
+    "Manufacturer": "Siemens", "SliceTiming": [i * 0.0625 for i in range(32)],
+}))
+meta = json.loads(side.read_text())
+
+wanted = {
+    "MagneticFieldStrength": "field strength (T)", "Manufacturer": "manufacturer",
+    "ManufacturersModelName": "scanner model", "ReceiveCoilName": "head coil",
+    "RepetitionTime": "TR (s)", "EchoTime": "TE (s)", "FlipAngle": "flip angle (deg)",
+    "SliceTiming": "slice timing", "ParallelReductionFactorInPlane": "in-plane acceleration",
+    "MultibandAccelerationFactor": "multiband factor",
+}
+missing = [label for key, label in wanted.items() if key not in meta]
+n_slices = len(meta["SliceTiming"])
+print(f"Functional images were acquired on a {meta['MagneticFieldStrength']} T {meta['Manufacturer']} "
+      f"scanner (TR = {meta['RepetitionTime'] * 1000:.0f} ms, TE = {meta['EchoTime'] * 1000:.0f} ms, "
+      f"flip angle = {meta['FlipAngle']} deg, {n_slices} slices).")
+print("Not in the sidecar, report from the protocol:", ", ".join(missing))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['poldrack2008', 'nichols2017', 'carp2012b', 'botviniknezer2020', 'poldrack2017', 'richardson2018']}
+  notes={{
+    poldrack2008: 'Guidelines and a checklist for reporting fMRI methods and results.',
+    nichols2017: 'The OHBM COBIDAS recommendations on analysis, reporting and sharing.',
+    carp2012b: 'The classic result above: methods reporting in 241 fMRI articles.',
+    botviniknezer2020: 'Seventy teams, one dataset: how analysis choices change conclusions.',
+    poldrack2017: 'A review of reproducibility problems in neuroimaging and suggested practices.',
+    richardson2018: 'The ds000228 dataset behind the prefilled example.',
+  }}
+/>

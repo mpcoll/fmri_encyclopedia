@@ -1,0 +1,170 @@
+---
+description: Pre-registration, registered reports and sharing in fMRI - fixing the analysis plan before seeing the data, sharing raw data in BIDS on OpenNeuro, unthresholded maps on NeuroVault, and code, with what each kind of sharing lets other people do.
+status: draft
+updated: 2026-12-10
+---
+import RrShareDemo from '../../../components/demos/reporting/RrShareDemo.tsx';
+
+<TLDR>
+Two practices make fMRI results more credible and more useful. **Pre-registration** fixes the hypotheses and
+the analysis plan before the outcomes are seen, which separates tests of predictions from conclusions drawn
+after the fact <Cite id="nosek2018" />; a **registered report** goes further and has the plan peer-reviewed
+before the data exist <Cite id="chambers2013" />. **Sharing** lets others check and reuse the work: raw data
+organized in BIDS <Cite id="gorgolewski2016" /> on archives such as OpenNeuro <Cite id="markiewicz2021" />,
+unthresholded statistical maps on NeuroVault <Cite id="gorgolewski2015" />, and the analysis code. Both respond
+to the problems of low power, analytic flexibility and software errors in neuroimaging
+<Cite id="poldrack2017,nichols2017" />. Every real-data demo on this site reuses one shared dataset
+<Cite id="richardson2018" />.
+</TLDR>
+
+## Pre-registration
+
+Science needs both the generation of hypotheses from existing observations and their testing on new ones.
+Mistaking one for the other (presenting a pattern found in the data as if it had been predicted) reduces the
+credibility of findings, and ordinary biases such as hindsight make the mistake hard to avoid. Pre-registration
+defines the research questions and the analysis plan before the outcomes are observed, so that readers can tell
+which analyses tested predictions and which were exploratory <Cite id="nosek2018" />. It does not forbid
+exploration; it labels it. Practical strategies exist for cases that fall short of the ideal, such as analyses of
+data that already exist <Cite id="nosek2018" />.
+
+An fMRI analysis has many more choices than a behavioural one, so an fMRI pre-registration has more to fix:
+
+- the hypotheses, each with the contrast that tests it and its expected direction;
+- the sample size and how it was chosen (see [power and sample size](../../statistics/power-sample-size/)),
+  the stopping rule, and the exclusion criteria for participants, runs and motion;
+- the preprocessing pipeline with software versions, the denoising strategy and the smoothing;
+- the first- and group-level models, covariates and contrasts;
+- regions of interest and how they will be defined (independently of the data tested);
+- the threshold, the correction method and the search space.
+
+When 70 teams analysed one dataset to test the same nine hypotheses, no two chose identical workflows and the
+results varied substantially <Cite id="botviniknezer2020" />: a plan fixed in advance removes this freedom from
+the confirmatory test (see [the multiverse](../../statistics/multiverse/)).
+
+### Registered reports
+
+In a registered report, the introduction, hypotheses and methods are peer-reviewed before data collection, and a
+study accepted at that stage is published whatever the results, provided the authors follow the approved
+protocol. Chambers announced the format for the journal *Cortex* in 2013 <Cite id="chambers2013" />. Because the
+decision to publish is made before the results exist, registered reports also remove the incentive to find a
+significant result, which pre-registration alone does not.
+
+## Sharing data
+
+Raw data are the most reusable product of an fMRI study and the most expensive to collect. The **Brain Imaging
+Data Structure** (BIDS) is a standard for organizing and describing them, so that tools and people can read a
+dataset without asking its authors (see [file formats and BIDS](../../design-acquisition/formats-bids/))
+<Cite id="gorgolewski2016" />. **OpenNeuro** is an archive for openly sharing brain imaging data following the
+FAIR principles; at the time of its description it shared more than 600 datasets with data from more than 20,000
+participants, and more than 150 publications had reused them <Cite id="markiewicz2021" />.
+
+Sharing human data needs planning from the start: consent forms that allow sharing, removal of identifying
+information from files and metadata, and removal of the face from structural scans. Sharing preprocessed data
+(derivatives) as well saves others the computation and documents exactly what was analysed.
+
+## Sharing maps and code
+
+Most papers show thresholded maps, which cannot be used for an image-based meta-analysis and hide every effect
+below the threshold. **NeuroVault** is a web repository for storing, sharing, visualizing and decoding
+unthresholded statistical maps, with a public programming interface, intended for meta-analyses and
+co-activation analyses <Cite id="gorgolewski2015" />. Image-based meta-analysis needs exactly these maps, ideally
+the effect estimates with their standard errors <Cite id="salimikhorshidi2009" /> (see
+[meta-analysis](../meta-analysis/)).
+
+Code is the only complete description of an analysis. Sharing it, with the software versions or a container,
+lets others find errors, rerun the analysis and reuse the pipeline; validating and sharing complex workflows was
+one of the main recommendations of the many-teams study <Cite id="botviniknezer2020" />.
+
+<Demo title="What can others do with your study?" caption="Tick what is shared with the paper. A paper with a peak table allows 1 of 8 kinds of reuse: inclusion in a coordinate-based meta-analysis. The ds000228 dataset as shared on OpenNeuro (raw data in BIDS and preprocessed derivatives) allows 4: coordinate-based meta-analysis (peaks can be recomputed), new questions of the same data (as on this site), rerunning with different preprocessing and pooling with other datasets; it does not, by itself, reproduce the original paper's numbers or provide its unthresholded maps, which need the authors' code or maps. Sharing everything, including a pre-registration, allows all 8. The rules are this site's simplification: a determined reanalyst can write new code, but cannot recover the exact original analysis without it.">
+  <RrShareDemo client:visible />
+</Demo>
+
+### A worked example: the data behind this site
+
+Richardson and colleagues scanned 122 children aged 3 to 12 years and 33 adults while they watched a short
+animated film, to study the development of brain regions for thinking about other people's minds and bodies
+<Cite id="richardson2018" />. The dataset is public on OpenNeuro as ds000228, and this site uses it for every
+real-data demo: the quality-control and denoising examples, the connectivity maps and the group analyses. None of
+those uses was planned by the original authors; that is what sharing makes possible.
+
+<Decisions>
+| Decision | Recommended default | Trade-off |
+|---|---|---|
+| **Pre-register?** | Yes, for confirmatory analyses; time-stamped on a public registry | Takes time before data collection; deviations must be reported. |
+| **Registered report?** | When a journal offers one and the question is confirmatory | Slower start; protocol must be followed. |
+| **Raw data** | BIDS, on OpenNeuro or a similar archive, faces removed | Needs consent for sharing and curation time. |
+| **Maps** | Unthresholded group maps (effects and standard errors) on NeuroVault | Little effort; enables image-based meta-analysis. |
+| **Code** | Public repository with versions or a container | Needs cleaning and documentation. |
+</Decisions>
+
+<Pitfalls>
+- **A vague pre-registration** ("we will analyse the data with a GLM") that leaves every important choice open.
+- **Undisclosed deviations** from the pre-registered plan; deviations are normal, hiding them is not.
+- **Sharing thresholded maps only**: they cannot enter an image-based meta-analysis.
+- **Consent forms that forbid sharing**: decide at the ethics stage, not after the study.
+- **Faces and identifying metadata left in shared scans**.
+- **Code that cannot run**: missing dependencies, hard-coded paths, no versions.
+- **"Data available on request"**: access then depends on the authors staying reachable and willing; deposit the data instead.
+</Pitfalls>
+
+<Reporting>
+Give the pre-registration's link and date and list every deviation from it with the reason. State where the data
+(with their BIDS version), the derivatives, the unthresholded maps and the code are shared, with persistent
+identifiers, and any restrictions on access.
+</Reporting>
+
+## Python code
+
+<CodeToggle label="Python code">
+
+```python
+import json
+from pathlib import Path
+
+import nibabel as nib
+import numpy as np
+
+# Prepare an unthresholded group map for sharing (for example on NeuroVault), with a description.
+rng = np.random.default_rng(0)
+t_map = rng.standard_normal((40, 48, 40)).astype("float32")
+t_map[18:22, 24:28, 20:24] += 5  # an effect
+affine = np.diag([4.0, 4.0, 4.0, 1.0])
+affine[:3, 3] = [-80, -112, -70]  # 4 mm grid placed in MNI space
+out = Path("shared")
+out.mkdir(exist_ok=True)
+nib.save(nib.Nifti1Image(t_map, affine), out / "group_task-faces_contrast-facesVsHouses_stat-t.nii.gz")
+
+info = {
+    "MapType": "T", "Contrast": "faces > houses", "Space": "MNI152NLin2009cAsym",
+    "N": 40, "DegreesOfFreedom": 39, "Thresholded": False,
+    "Software": f"nibabel {nib.__version__}, numpy {np.__version__}",
+}
+(out / "group_task-faces_contrast-facesVsHouses_stat-t.json").write_text(json.dumps(info, indent=2))
+
+# Check before uploading: an unthresholded map has negative values and values near zero.
+img = nib.load(out / "group_task-faces_contrast-facesVsHouses_stat-t.nii.gz")
+data = img.get_fdata()
+print(f"shape {data.shape}, min {data.min():.2f}, max {data.max():.2f}, "
+      f"share of voxels with |t| < 1: {np.mean(np.abs(data) < 1):.2f}")
+print("looks unthresholded:", bool(data.min() < 0 and np.mean(data == 0) < 0.5))
+```
+
+</CodeToggle>
+
+## Key references
+
+<References
+  ids={['nosek2018', 'chambers2013', 'gorgolewski2016', 'markiewicz2021', 'gorgolewski2015', 'poldrack2017', 'nichols2017', 'botviniknezer2020', 'salimikhorshidi2009', 'richardson2018']}
+  notes={{
+    nosek2018: 'Why pre-registration separates prediction from postdiction, and how to do it.',
+    chambers2013: 'The launch of registered reports at Cortex.',
+    gorgolewski2016: 'The Brain Imaging Data Structure.',
+    markiewicz2021: 'The OpenNeuro archive and the reuse of its datasets.',
+    gorgolewski2015: 'NeuroVault, a repository of unthresholded statistical maps.',
+    poldrack2017: 'Problems of reproducibility in neuroimaging and suggested practices.',
+    nichols2017: 'The OHBM recommendations on analysis, reporting and sharing.',
+    botviniknezer2020: 'Seventy teams, one dataset: why plans and workflows should be shared.',
+    salimikhorshidi2009: 'Image-based meta-analysis needs shared effect and standard-error maps.',
+    richardson2018: 'The shared dataset (ds000228) used throughout this site.',
+  }}
+/>
