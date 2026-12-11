@@ -103,7 +103,8 @@ def mm_to_vox(xyz, affine=None) -> np.ndarray:
 
 
 def sphere(center_mm, radius_mm=8.0) -> np.ndarray:
-    """Boolean array on the grid: voxels within radius_mm of center_mm (inside the brain)."""
+    """Boolean array on the grid: voxels within radius_mm of center_mm, (x, y, z) or a CENTRES name (inside the brain)."""
+    center_mm = CENTRES.get(center_mm, center_mm) if isinstance(center_mm, str) else center_mm
     shape, affine, brain = grid()
     ijk = np.indices(shape).reshape(3, -1).T
     xyz = nib.affines.apply_affine(affine, ijk)

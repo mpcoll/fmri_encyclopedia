@@ -163,7 +163,7 @@ from sklearn.model_selection import (GridSearchCV, LeaveOneGroupOut, StratifiedK
 betas = "sub-01_task-cats_desc-trialbetas.nii.gz"
 labels = pd.read_csv("sub-01_task-cats_desc-trialbetas_labels.tsv", sep="\t")
 y, runs = labels["condition"].to_numpy(), labels["run"].to_numpy()
-X = NiftiMasker(mask_img="sub-01_desc-vt_mask.nii.gz").fit_transform(betas)
+X = NiftiMasker(mask_img="sub-01_desc-vt_mask.nii.gz", standardize=None).fit_transform(betas)
 logo = LeaveOneGroupOut()
 
 # Correct: every data-dependent step lives inside the pipeline, refitted in each training fold

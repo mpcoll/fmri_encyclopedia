@@ -173,7 +173,7 @@ def fit(noise_model):
                         noise_model=noise_model, signal_scaling=0, mask_img=mask, minimize_memory=False)
     return m.fit(bold, events=events)
 
-masker = NiftiMasker(mask_img=mask).fit()
+masker = NiftiMasker(mask_img=mask, standardize=None).fit()
 for nm in ["ols", "ar1", "ar3"]:
     m = fit(nm)
     t = masker.transform(m.compute_contrast("faces - houses", stat_type="t", output_type="stat")).ravel()

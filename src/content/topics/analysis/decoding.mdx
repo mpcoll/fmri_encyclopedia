@@ -180,7 +180,7 @@ acc = np.mean(decoder.cv_scores_[np.unique(y)[0]])
 print(f"Decoder accuracy (leave one run out): {acc:.2f}")
 
 # 2. The same with scikit-learn, plus a permutation test with labels shuffled within runs
-X = NiftiMasker(mask_img=roi).fit_transform(betas)
+X = NiftiMasker(mask_img=roi, standardize=None).fit_transform(betas)
 clf = make_pipeline(StandardScaler(), LinearSVC(C=1.0, max_iter=10000))
 scores = cross_val_score(clf, X, y, groups=runs, cv=LeaveOneGroupOut())
 score, perm, p = permutation_test_score(clf, X, y, groups=runs, cv=LeaveOneGroupOut(),

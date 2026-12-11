@@ -176,7 +176,7 @@ glm.fit(bold, events=events)
 
 # Adaptation effect (different > repeat) and release for viewpoint changes, in an ROI defined elsewhere
 # (here a sphere at an example coordinate; in practice, from an independent localizer).
-roi = NiftiSpheresMasker([(20, -20, 0)], radius=8, mask_img=mask)
+roi = NiftiSpheresMasker([(20, -20, 0)], radius=8, mask_img=mask, standardize=None)
 beta = {c: roi.fit_transform(glm.compute_contrast(c, output_type="effect_size")).item()
         for c in ["repeat", "new_view", "different"]}
 release = (beta["new_view"] - beta["repeat"]) / (beta["different"] - beta["repeat"])

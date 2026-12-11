@@ -172,7 +172,7 @@ glm = FirstLevelModel(t_r=tr, mask_img=mask, hrf_model="glover", high_pass=1 / 1
 glm.fit(bold, events=events)
 
 # ROI defined independently (here a sphere at an example coordinate; in practice, from a localizer run)
-roi = NiftiSpheresMasker([(20, -20, 0)], radius=8, mask_img=mask)
+roi = NiftiSpheresMasker([(20, -20, 0)], radius=8, mask_img=mask, standardize=None)
 beta = roi.fit_transform(glm.compute_contrast("faces", output_type="effect_size")).item()
 baseline = roi.fit_transform(glm.compute_contrast("constant", output_type="effect_size")).item()
 
