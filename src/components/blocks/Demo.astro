@@ -2,7 +2,8 @@
 /** Frame for an interactive demo. Put a hydrated React component inside.
  *  todo: one or two sentences, what to do with the controls (named as they appear on screen).
  *  insight: one or two sentences, the main lesson the reader should take away.
- *  Both are shown under the title, before the demo; caption holds the detailed numbers.
+ *  Both are shown under the title, before the demo; caption holds the detailed numbers. A caption longer than
+ *  FOLD_AT characters is folded behind a "Show details" toggle (native <details>, no JavaScript).
  *  dataset: id from src/data/datasets.ts, for demos on real data (adds a linked source line). */
 import { DATASETS, type DatasetId } from '../../data/datasets';
 import Cite from './Cite.astro';
@@ -16,6 +17,8 @@ interface Props {
 }
 const { title, todo, insight, caption, dataset, datasetLabel = 'Data' } = Astro.props;
 const ds = dataset ? DATASETS[dataset] : undefined;
+const FOLD_AT = 220;
+const fold = !!caption && caption.length > FOLD_AT;
 ---
 <figure class="demo">
   <div class="demo-head"><span class="demo-tag">Interactive</span> {title}</div>
@@ -28,7 +31,20 @@ const ds = dataset ? DATASETS[dataset] : undefined;
   <div class="demo-body"><slot /></div>
   {(caption || ds) && (
     <figcaption>
-      {caption}
+      {
+        fold ? (
+          <details class="demo-details">
+            <summary>
+              <span class="demo-details-icon" aria-hidden="true" />
+              <span class="when-closed">Show details</span>
+              <span class="when-open">Hide details</span>
+            </summary>
+            <p>{caption}</p>
+          </details>
+        ) : (
+          caption
+        )
+      }
       {ds && (
         <span class="demo-source">
           {datasetLabel}: <a href={ds.url} target="_blank" rel="noopener">{ds.name}</a> <Cite id={ds.cite.join(',')} />.
@@ -84,6 +100,33 @@ const ds = dataset ? DATASETS[dataset] : undefined;
   }
   .demo-body {
     padding: 1rem;
+  }
+  .demo-details summary {
+    list-style: none;
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: 600;
+    width: fit-content;
+  }
+  .demo-details summary::-webkit-details-marker {
+    display: none;
+  }
+  .demo-details-icon::before {
+    content: '▸';
+    margin-right: 0.3rem;
+  }
+  .demo-details[open] .demo-details-icon::before {
+    content: '▾';
+  }
+  .demo-details .when-open,
+  .demo-details[open] .when-closed {
+    display: none;
+  }
+  .demo-details[open] .when-open {
+    display: inline;
+  }
+  .demo-details p {
+    margin: 0.4rem 0 0;
   }
   .demo-source {
     display: block;
