@@ -129,7 +129,8 @@ import {
 import dcmReal from '../../../../data/dcm-attention.json';
 import { N_SIM as DCM_N_SIM } from '../../../../components/demos/connectivity/DcmAttentionDemo';
 import { groupMember } from '../../../../components/demos/connectivity/DcmGroupBmsDemo';
-import { fitReal, rSquared } from '../../../../components/demos/connectivity/DcmRealDemo';
+import { fitReal, rSquared, viewsOfSpm, type Spm12Results } from '../../../../components/demos/connectivity/DcmRealDemo';
+import dcmSpm12 from '../../../../data/dcm-attention-spm12.json';
 import { expectInCaption, num, pct } from './helpers';
 
 /* ---------------------------------------------------------------- real data (ds000228) */
@@ -1505,6 +1506,35 @@ describe('connectivity/dcm', () => {
           `gating still loses to forward (by ${num(eF('fwd') - eF('gate'), 1)}) with a negative effect (${epar('gate', 'd21').text})`,
           `still wins (by ${num(eF('both') - eF('fwd'), 1)})`,
         );
+        // Fitted with SPM12: the precomputed results (src/data/dcm-attention-spm12.json) through viewsOfSpm.
+        const spm = viewsOfSpm(dcmSpm12 as unknown as Spm12Results);
+        const sv = (id: DcmModelId) => spm.find((v) => v.model === id)!;
+        const sF = (id: DcmModelId) => sv(id).F;
+        const satt = (id: DcmModelId, key: string) => {
+          const p = sv(id).attention.find((q) => q.key === key)!;
+          return `${num(p.value)} ± ${num(p.sd)}`;
+        };
+        const spaceWinner = (id: string) => {
+          const ms = REAL_SPACES.find((s) => s.id === id)!.models;
+          return ms.reduce((a, b) => (sF(b) > sF(a) ? b : a));
+        };
+        expect(['bwd', 'fb', 'gate', 'all'].map(spaceWinner)).toEqual(['none', 'none', 'gate', 'both']);
+        expectInCaption(
+          page,
+          title,
+          `the model without modulation beats backward (by ${num(sF('none') - sF('bwd'), 1)}) and forward (by ${num(sF('none') - sF('fwd'), 1)})`,
+          `the gating model the winner (by ${num(sF('gate') - sF('none'), 1)})`,
+          `has not moved from its prior (${satt('gate', 'd21')})`,
+          `wins (by ${num(sF('both') - sF('gate'), 1)}), with effects of ${satt('both', 'ba21')} and ${satt('both', 'ba23')} and a posterior correlation of ${num(sv('both').corr!)}`,
+        );
+        // The restarts quoted in the text: gains and losses relative to SPM's default start.
+        const st = (id: DcmModelId) => (dcmSpm12 as unknown as Spm12Results).models[id].Fstarts as number[];
+        expect(Math.round(st('bwd')[1] - st('bwd')[0])).toBe(248);
+        expect(Math.round(st('fwd')[0] - st('fwd')[1])).toBe(9);
+        expect(Math.round(st('both')[0] - st('both')[1])).toBe(18);
+        // SPM12's fits, in the page's units, explain the data about as well as this page's.
+        for (const id of ['none', 'both'] as DcmModelId[])
+          for (let r = 0; r < 3; r++) expect(Math.abs(rSquared(Y[r], sv(id).fit[r]) - rSquared(Y[r], fit(id).fit[r]))).toBeLessThan(0.1);
       },
       120_000,
     );

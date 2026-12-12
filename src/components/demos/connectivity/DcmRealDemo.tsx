@@ -2,9 +2,11 @@
  * "The real data: one participant, growing model spaces": the five DCMs of the attention page fitted to the V1, V5
  * and SPC time series of the attention-to-visual-motion dataset distributed with SPM (Büchel & Friston, 1997),
  * extracted by scripts/make_dcm_attention.py. The models are fitted once, in the browser, with the same inversion
- * as the simulations; the model space chosen only changes which of them are compared.
+ * as the simulations (fixed or estimated haemodynamics); the SPM12 option shows SPM12's own fits of the same series,
+ * precomputed by scripts/spm12_dcm_attention.m and loaded on demand. The model space chosen only changes which of
+ * them are compared.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LinePlot, Segmented } from '../ui';
 import {
   DCM_MODELS,
@@ -29,11 +31,85 @@ import { ProgressBar, useChunked, Wide } from './TaskConnParts';
 const ORDER = ['none', ...DCM_MODELS.map((m) => m.id).filter((id) => id !== 'none')] as DcmModelId[];
 /** Fits are kept for the page's lifetime, per haemodynamic model: the data never change. */
 const fitted: Record<'fixed' | 'estimated', DcmFit[]> = { fixed: [], estimated: [] };
-export const HEMO_OPTIONS = [
-  { value: 'fixed', label: 'Fixed' },
-  { value: 'estimated', label: 'Estimated (SPM12)' },
+export type RealHemo = 'fixed' | 'estimated';
+export const FIT_OPTIONS = [
+  { value: 'fixed', label: 'This page, fixed haemodynamics' },
+  { value: 'estimated', label: 'This page, estimated haemodynamics' },
+  { value: 'spm12', label: 'SPM12' },
 ] as const;
-export type RealHemo = (typeof HEMO_OPTIONS)[number]['value'];
+export type RealFitter = (typeof FIT_OPTIONS)[number]['value'];
+
+/** One fitted model as the demo shows it, whichever program fitted it. */
+export interface RealView {
+  model: DcmModelId;
+  F: number;
+  /** Predicted series with confounds removed, in the units of the page's scaled data. */
+  fit: ArrayLike<number>[];
+  /** Attention parameters (posterior mean and SD). */
+  attention: { key: string; label: string; value: number; sd: number }[];
+  /** Transit times (s), when the haemodynamics are estimated. */
+  transit: number[] | null;
+  accuracy?: number;
+  complexity?: number;
+  /** Posterior correlation of the two attention effects (model with both). */
+  corr?: number;
+}
+
+const ATT_LABELS: Record<string, string> = {
+  ba21: 'Attention on V1 → V5',
+  ba23: 'Attention on SPC → V5',
+  d21: 'SPC gates V1 → V5',
+};
+
+export function viewOfFit(f: DcmFit): RealView {
+  const val = (key: string) => f.theta[f.params.findIndex((p) => p.key === key)];
+  const has = (key: string) => f.params.some((p) => p.key === key);
+  return {
+    model: f.model,
+    F: f.F,
+    fit: f.fit,
+    attention: f.params.map((p, k) => ({ key: p.key, label: p.label, value: f.theta[k], sd: f.sd[k] })).filter((p) => p.key in ATT_LABELS),
+    transit: has('tt1') ? [1, 2, 3].map((r) => SPM_HEMO.tau * Math.exp(val(`tt${r}`))) : null,
+    accuracy: f.accuracy,
+    complexity: f.complexity,
+    corr: f.model === 'both' ? posteriorCorr(f, 'ba21', 'ba23') : undefined,
+  };
+}
+
+/** The SPM12 results file (src/data/dcm-attention-spm12.json). */
+export interface Spm12Results {
+  spm: string;
+  models: Record<
+    DcmModelId,
+    {
+      F: number;
+      Fstarts: number | number[];
+      start: string;
+      params: { key: string; value: number; sd: number; pp: number }[];
+      corr?: number;
+      fit: number[][];
+    }
+  >;
+}
+
+export function viewsOfSpm(res: Spm12Results): RealView[] {
+  return DCM_MODELS.map((m) => {
+    const r = res.models[m.id];
+    const val = (key: string) => r.params.find((p) => p.key === key)!.value;
+    return {
+      model: m.id,
+      F: r.F,
+      fit: r.fit,
+      attention: r.params.filter((p) => p.key in ATT_LABELS).map((p) => ({ ...p, label: ATT_LABELS[p.key] })),
+      transit: [1, 2, 3].map((k) => SPM_HEMO.tau * Math.exp(val(`tt${k}`))),
+      corr: r.corr,
+    };
+  });
+}
+
+let spmPromise: Promise<RealView[]> | null = null;
+const loadSpm = () =>
+  (spmPromise ??= import('../../../data/dcm-attention-spm12.json').then((mod) => viewsOfSpm(mod.default as unknown as Spm12Results)));
 const Y = realAttentionData(real.y);
 const RY = Y.map(removeConfounds);
 
@@ -67,9 +143,15 @@ export default function DcmRealDemo() {
   const [spaceId, setSpaceId] = useState<string>('bwd');
   const [shown, setShown] = useState<DcmModelId | null>(null);
   const [region, setRegion] = useState<string>('V5');
-  const [hemo, setHemo] = useState<RealHemo>('fixed');
+  const [fitter, setFitter] = useState<RealFitter>('fixed');
+  const [spm, setSpm] = useState<RealView[] | null>(null);
+  const hemo: RealHemo = fitter === 'estimated' ? 'estimated' : 'fixed';
   const run = useChunked<DcmFit>(hemo, ORDER.length, (i) => fitReal(i, hemo), 1);
-  const fits = run.done ? DCM_MODELS.map((m) => run.items[ORDER.indexOf(m.id)]) : null;
+  useEffect(() => {
+    if (fitter === 'spm12' && !spm) loadSpm().then(setSpm);
+  }, [fitter, spm]);
+  const fits: RealView[] | null =
+    fitter === 'spm12' ? spm : run.done ? DCM_MODELS.map((m) => viewOfFit(run.items[ORDER.indexOf(m.id)])) : null;
 
   const d = dcmDesign();
   const space = REAL_SPACES.find((s) => s.id === spaceId)!;
@@ -91,14 +173,22 @@ export default function DcmRealDemo() {
     <div>
       <div className="demo-pair">
         <div>
-          <DcmNetwork model={modelById(inspect)} title={`${modelById(inspect).label} model, fitted to the real data`} />
+          <DcmNetwork
+            model={modelById(inspect)}
+            title={`${modelById(inspect).label} model, fitted to the real data${fitter === 'spm12' ? ' by SPM12' : ''}`}
+          />
           <p className="demo-note" style={{ marginTop: 0 }}>
             {modelById(inspect).desc}. Attention drives SPC in every model; motion modulates V1 → V5.
           </p>
         </div>
         <div className="arena-card">
           <h4>Posterior model probabilities (real data)</h4>
-          {!fits && <ProgressBar value={run.items.length / ORDER.length} label="Fitting the five models to the real data…" />}
+          {!fits &&
+            (fitter === 'spm12' ? (
+              <p className="demo-note">Loading SPM12&apos;s results…</p>
+            ) : (
+              <ProgressBar value={run.items.length / ORDER.length} label="Fitting the five models to the real data…" />
+            ))}
           {fits &&
             models.map((m, k) => (
               <ProbRow
@@ -141,35 +231,35 @@ export default function DcmRealDemo() {
       </div>
       {inspected && (
         <div className="demo-readout">
-          <span>
-            log evidence <b>{fmt(inspected.F, 1)}</b> = accuracy <b>{fmt(inspected.accuracy, 1)}</b> − complexity{' '}
-            <b>{inspected.complexity.toFixed(1)}</b>
-          </span>
+          {inspected.accuracy !== undefined && inspected.complexity !== undefined ? (
+            <span>
+              log evidence <b>{fmt(inspected.F, 1)}</b> = accuracy <b>{fmt(inspected.accuracy, 1)}</b> − complexity{' '}
+              <b>{inspected.complexity.toFixed(1)}</b>
+            </span>
+          ) : (
+            <span>
+              log evidence (SPM12&apos;s free energy) <b>{fmt(inspected.F, 1)}</b>
+            </span>
+          )}
           <span>
             variance of {region} explained <b>{Math.round(100 * rSquared(RY[r], inspected.fit[r]))} %</b>
           </span>
-          {inspected.params
-            .map((p, k) => ({ p, k }))
-            .filter(({ p }) => p.key === 'ba21' || p.key === 'ba23' || p.key === 'd21')
-            .map(({ p, k }) => (
-              <span key={p.key}>
-                {p.label}{' '}
-                <b>
-                  {fmt(inspected.theta[k])} ± {inspected.sd[k].toFixed(2)}
-                </b>
-              </span>
-            ))}
-          {inspected.params
-            .map((p, k) => ({ p, k }))
-            .filter(({ p }) => p.key.startsWith('tt'))
-            .map(({ p, k }) => (
-              <span key={p.key}>
-                transit time {REGIONS[p.to]} <b>{(SPM_HEMO.tau * Math.exp(inspected.theta[k])).toFixed(2)} s</b>
-              </span>
-            ))}
-          {inspect === 'both' && (
+          {inspected.attention.map((p) => (
+            <span key={p.key}>
+              {p.label}{' '}
+              <b>
+                {fmt(p.value)} ± {p.sd.toFixed(2)}
+              </b>
+            </span>
+          ))}
+          {inspected.transit?.map((t, k) => (
+            <span key={k}>
+              transit time {REGIONS[k]} <b>{t.toFixed(2)} s</b>
+            </span>
+          ))}
+          {inspected.corr !== undefined && (
             <span>
-              posterior correlation of the two attention effects <b>{fmt(posteriorCorr(inspected, 'ba21', 'ba23'))}</b>
+              posterior correlation of the two attention effects <b>{fmt(inspected.corr)}</b>
             </span>
           )}
         </div>
@@ -184,12 +274,14 @@ export default function DcmRealDemo() {
             onChange={setSpaceId}
           />
         </Wide>
-        <Segmented
-          label="Haemodynamics"
-          options={HEMO_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-          value={hemo}
-          onChange={(v) => setHemo(v as RealHemo)}
-        />
+        <Wide>
+          <Segmented
+            label="Fitted with"
+            options={FIT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+            value={fitter}
+            onChange={(v) => setFitter(v as RealFitter)}
+          />
+        </Wide>
         <Segmented label="Region plotted" options={REGIONS.map((v) => ({ value: v, label: v }))} value={region} onChange={setRegion} />
       </div>
       <p className="demo-note">
@@ -198,10 +290,13 @@ export default function DcmRealDemo() {
         contrast peak near the SPM manual&apos;s coordinates, above p &lt; 0.001 uncorrected, adjusted for confounds. {region}: peak at{' '}
         {coord(info.peak)} mm for the {info.contrast} contrast (t = {info.tPeak.toFixed(1)}), {info.voxels} voxels, first eigenvariate{' '}
         {Math.round(100 * info.varianceExplained)} % of their variance. The data are rescaled as SPM does (range at most 4) and fitted with
-        the same simplified inversion as the simulations above. Haemodynamics Fixed: the balloon model with fixed parameters, as in the
-        simulations. Estimated (SPM12): SPM12&apos;s haemodynamic and signal equations, with a transit time for each region and a shared
-        decay and ε estimated with the connections, all with SPM12&apos;s priors (log scale factors, variance 1/256). Click a model to
-        inspect it.
+        the same simplified inversion as the simulations above. Fixed haemodynamics: the balloon model with fixed parameters, as in the
+        simulations. Estimated haemodynamics: SPM12&apos;s haemodynamic and signal equations, with a transit time for each region and a
+        shared decay and ε estimated with the connections, all with SPM12&apos;s priors (log scale factors, variance 1/256). SPM12:
+        SPM12&apos;s own estimation (spm_dcm_estimate, default priors, estimated haemodynamics, run in GNU Octave by
+        scripts/spm12_dcm_attention.m), each model started from SPM&apos;s default and from the estimates of the model without modulation,
+        keeping the better fit; SPM12 scales its neural parameters differently, so their values are not comparable with this page&apos;s.
+        Click a model to inspect it.
       </p>
     </div>
   );
