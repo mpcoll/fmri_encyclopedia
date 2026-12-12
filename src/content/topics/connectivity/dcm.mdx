@@ -145,6 +145,16 @@ comparison replays the history of this dataset.
   <Cite id="stephan2008" />. Results from different DCM implementations, priors or haemodynamic models are not
   interchangeable <Cite id="stephan2010" />.
 
+**The same time series in SPM12.** Fitted with SPM12's own routines, its default priors and estimated
+haemodynamics (`scripts/spm12_dcm_attention.m`, run in GNU Octave), the model with both modulations also has the
+highest log evidence, with the same pattern of large, opposite effects (1.34 on V1 → V5, −3.04 on SPC → V5). The
+gating model comes second, 24.2 above the forward model, but its gating parameter stays at its prior: an estimate
+of −0.01 that is as likely to be positive as negative. Its advantage comes from the rest of the fit, not from
+gating. SPM12's search also depends on where it starts: restarted from the estimates of the model without
+modulation, the backward model gained 248 in log evidence, and the forward and both models lost 9 and 18
+(the values above are the best found for each). Neither inversion finds the positive gating reported in 2008
+<Cite id="stephan2008" />, which used another version of SPM and its own extraction of the regions.
+
 ### From single subjects to a group
 
 Each participant gives a log evidence for each model. The simplest group analysis adds them: the group log
