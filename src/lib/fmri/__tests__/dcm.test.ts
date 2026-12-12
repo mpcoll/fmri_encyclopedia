@@ -18,6 +18,7 @@ import {
   ffxBms,
   fitDcm,
   modelById,
+  dcmDesign,
   modelParams,
   removeConfounds,
   rfxBms,
@@ -159,5 +160,36 @@ describe('real attention data', () => {
     const f = fitDcm(modelById('fwd'), realAttentionData(real.y), { maxIter: 3 });
     expect(posteriorCorr(f, 'ba21', 'ba21')).toBeCloseTo(1, 10);
     expect(Math.abs(posteriorCorr(f, 'ba21', 'a21'))).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('estimated haemodynamics (SPM12)', () => {
+  const m = modelById('fwd');
+  const d = dcmDesign();
+  const base = modelParams(m).length;
+
+  it('adds three transit times, a decay and ε with prior variance 1/256', () => {
+    const defs = modelParams(m, 'estimated');
+    expect(defs.length).toBe(base + 5);
+    expect(defs.slice(base).map((p) => p.key)).toEqual(['tt1', 'tt2', 'tt3', 'decay', 'eps']);
+    for (const p of defs.slice(base)) expect(p.priorVar).toBe(1 / 256);
+  });
+
+  it('equals SPM12 haemodynamics at their prior means when the log factors are 0', () => {
+    const th = Array.from(trueTheta(m));
+    const a = simulateDcmBold(m, th, d, false, 'spm').bold;
+    const b = simulateDcmBold(m, [...th, 0, 0, 0, 0, 0], d, false, 'estimated').bold;
+    for (let r = 0; r < 3; r++) expect(Array.from(b[r])).toEqual(Array.from(a[r]));
+  });
+
+  it('slows the rise of a region with a longer transit time', () => {
+    const th = Array.from(trueTheta(m));
+    const ref = simulateDcmBold(m, [...th, 0, 0, 0, 0, 0], d, false, 'estimated').bold;
+    const slow = simulateDcmBold(m, [...th, 0.5, 0, 0, 0, 0], d, false, 'estimated').bold;
+    const onset = 10; // first photic block
+    const rise = (y: Float64Array) => y[onset + 1] - y[onset];
+    expect(rise(slow[0])).toBeLessThan(rise(ref[0]));
+    // Only the haemodynamics of V1 change: the neural states, and hence the other regions' BOLD, do not.
+    for (const r of [1, 2]) expect(Array.from(slow[r])).toEqual(Array.from(ref[r]));
   });
 });

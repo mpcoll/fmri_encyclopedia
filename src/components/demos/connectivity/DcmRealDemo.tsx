@@ -10,6 +10,7 @@ import {
   DCM_MODELS,
   REAL_SPACES,
   REGIONS,
+  SPM_HEMO,
   dcmDesign,
   fitDcm,
   modelById,
@@ -26,8 +27,13 @@ import { DcmNetwork, ProbRow } from './DcmParts';
 import { ProgressBar, useChunked, Wide } from './TaskConnParts';
 
 const ORDER = ['none', ...DCM_MODELS.map((m) => m.id).filter((id) => id !== 'none')] as DcmModelId[];
-/** Fits are kept for the page's lifetime: the data never change. */
-const fitted: DcmFit[] = [];
+/** Fits are kept for the page's lifetime, per haemodynamic model: the data never change. */
+const fitted: Record<'fixed' | 'estimated', DcmFit[]> = { fixed: [], estimated: [] };
+export const HEMO_OPTIONS = [
+  { value: 'fixed', label: 'Fixed' },
+  { value: 'estimated', label: 'Estimated (SPM12)' },
+] as const;
+export type RealHemo = (typeof HEMO_OPTIONS)[number]['value'];
 const Y = realAttentionData(real.y);
 const RY = Y.map(removeConfounds);
 
@@ -46,18 +52,23 @@ export function rSquared(data: ArrayLike<number>, fit: ArrayLike<number>): numbe
   return 1 - ss / st;
 }
 
-/** The five fits in ORDER, the model without modulation first so that it can start the others (as in DcmAttentionDemo). */
-export function fitReal(i: number): DcmFit {
+/**
+ * The five fits in ORDER, the model without modulation first so that it can start the others (as in DcmAttentionDemo).
+ * hemo 'estimated': SPM12's haemodynamic model with its transit times, decay and ε estimated (see dcm.ts).
+ */
+export function fitReal(i: number, hemo: RealHemo = 'fixed'): DcmFit {
   const m = modelById(ORDER[i]);
-  if (i === 0) return (fitted[0] ??= fitDcm(m, Y));
-  return (fitted[i] ??= fitDcm(m, Y, { start: warmStart(m, fitReal(0)) }));
+  const f = fitted[hemo];
+  if (i === 0) return (f[0] ??= fitDcm(m, Y, { hemo }));
+  return (f[i] ??= fitDcm(m, Y, { hemo, start: warmStart(m, fitReal(0, hemo), hemo) }));
 }
 
 export default function DcmRealDemo() {
   const [spaceId, setSpaceId] = useState<string>('bwd');
   const [shown, setShown] = useState<DcmModelId | null>(null);
   const [region, setRegion] = useState<string>('V5');
-  const run = useChunked<DcmFit>('real', ORDER.length, fitReal, 1);
+  const [hemo, setHemo] = useState<RealHemo>('fixed');
+  const run = useChunked<DcmFit>(hemo, ORDER.length, (i) => fitReal(i, hemo), 1);
   const fits = run.done ? DCM_MODELS.map((m) => run.items[ORDER.indexOf(m.id)]) : null;
 
   const d = dcmDesign();
@@ -148,6 +159,14 @@ export default function DcmRealDemo() {
                 </b>
               </span>
             ))}
+          {inspected.params
+            .map((p, k) => ({ p, k }))
+            .filter(({ p }) => p.key.startsWith('tt'))
+            .map(({ p, k }) => (
+              <span key={p.key}>
+                transit time {REGIONS[p.to]} <b>{(SPM_HEMO.tau * Math.exp(inspected.theta[k])).toFixed(2)} s</b>
+              </span>
+            ))}
           {inspect === 'both' && (
             <span>
               posterior correlation of the two attention effects <b>{fmt(posteriorCorr(inspected, 'ba21', 'ba23'))}</b>
@@ -165,6 +184,12 @@ export default function DcmRealDemo() {
             onChange={setSpaceId}
           />
         </Wide>
+        <Segmented
+          label="Haemodynamics"
+          options={HEMO_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+          value={hemo}
+          onChange={(v) => setHemo(v as RealHemo)}
+        />
         <Segmented label="Region plotted" options={REGIONS.map((v) => ({ value: v, label: v }))} value={region} onChange={setRegion} />
       </div>
       <p className="demo-note">
@@ -173,7 +198,10 @@ export default function DcmRealDemo() {
         contrast peak near the SPM manual&apos;s coordinates, above p &lt; 0.001 uncorrected, adjusted for confounds. {region}: peak at{' '}
         {coord(info.peak)} mm for the {info.contrast} contrast (t = {info.tPeak.toFixed(1)}), {info.voxels} voxels, first eigenvariate{' '}
         {Math.round(100 * info.varianceExplained)} % of their variance. The data are rescaled as SPM does (range at most 4) and fitted with
-        the same simplified inversion as the simulations above. Click a model to inspect it.
+        the same simplified inversion as the simulations above. Haemodynamics Fixed: the balloon model with fixed parameters, as in the
+        simulations. Estimated (SPM12): SPM12&apos;s haemodynamic and signal equations, with a transit time for each region and a shared
+        decay and ε estimated with the connections, all with SPM12&apos;s priors (log scale factors, variance 1/256). Click a model to
+        inspect it.
       </p>
     </div>
   );

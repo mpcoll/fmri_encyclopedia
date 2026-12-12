@@ -124,7 +124,7 @@ photic contrast, V5 from the motion contrast and SPC from the attention contrast
 same way and fits the five models above with the same simplified inversion. Choosing which models enter the
 comparison replays the history of this dataset.
 
-<Demo title="Five models fitted to the real data" todo="Step through Models compared from Backward or none to All five and watch the winner change; click each model to see its fit and its attention effects, and plot V1 and SPC as well as V5." insight="On the same data the winner depends on which models compete, and a winning model whose parameters trade off against each other says less than its evidence suggests." caption="Compared only with the model without modulation, the backward model, in which attention modulates SPC → V5, wins (posterior probability 0.98, log Bayes factor 3.9): the kind of conclusion the first DCM paper drew. Add the forward model and it beats the backward one by 7.4 in log evidence, a Bayes factor of about 1,700 (2,966 with SPM), with attention increasing V1 → V5 by 0.16 ± 0.05. Here this inversion parts company with the published history: the gating model is 6.6 worse than the forward one, and its gating effect is negative (−0.75 ± 0.23), where SPM found positive gating that beat forward modulation. With all five models, the model in which attention modulates both connections wins by 9.0, but its two effects are large and of opposite sign (0.89 ± 0.26 on V1 → V5, −2.38 ± 0.71 on SPC → V5), with a posterior correlation of −0.96: the data constrain their combination, not each one. The fits barely differ: every model explains 84–85 % of the variance of V1, 62–65 % of V5 and 57–59 % of SPC.">
+<Demo title="Five models fitted to the real data" todo="Step through Models compared from Backward or none to All five and watch the winner change; click each model to see its fit and its attention effects, and plot V1 and SPC as well as V5; then switch Haemodynamics to Estimated and step through the model spaces again." insight="On the same data the winner depends on which models compete, and a winning model whose parameters trade off against each other says less than its evidence suggests." caption="Compared only with the model without modulation, the backward model, in which attention modulates SPC → V5, wins (posterior probability 0.98, log Bayes factor 3.9): the kind of conclusion the first DCM paper drew. Add the forward model and it beats the backward one by 7.4 in log evidence, a Bayes factor of about 1,700 (2,966 with SPM), with attention increasing V1 → V5 by 0.16 ± 0.05. Here this inversion parts company with the published history: the gating model is 6.6 worse than the forward one, and its gating effect is negative (−0.75 ± 0.23), where SPM found positive gating that beat forward modulation. With all five models, the model in which attention modulates both connections wins by 9.0, but its two effects are large and of opposite sign (0.89 ± 0.26 on V1 → V5, −2.38 ± 0.71 on SPC → V5), with a posterior correlation of −0.96: the data constrain their combination, not each one. The fits barely differ: every model explains 84–85 % of the variance of V1, 62–65 % of V5 and 57–59 % of SPC. Switch Haemodynamics to Estimated (SPM12's equations, with each region's transit time and a shared decay and ε estimated under SPM12's priors): V1's transit time shortens from 2 s to 1.64–1.69 s, depending on the model, but the conclusions hardly move. Backward modulation can no longer be told apart from none (log Bayes factor 0.6), forward beats backward by 10.5, gating still loses to forward (by 7.7) with a negative effect (−1.90 ± 0.71), and the model with both modulations still wins (by 5.9).">
   <DcmRealDemo client:visible />
 </Demo>
 
@@ -137,10 +137,13 @@ comparison replays the history of this dataset.
 - **Trade-offs hide behind a winner.** A posterior correlation near −1 means that a larger forward effect can be
   offset by a more negative backward one; report it, and compare families or simpler models before interpreting
   either parameter.
-- **The inversion scheme matters.** With fixed haemodynamics and white noise (real residuals are autocorrelated,
-  which makes the evidence overconfident) this inversion does not reproduce SPM's gating result. Results from
-  different DCM implementations, priors or haemodynamic models are not interchangeable
-  <Cite id="stephan2010" />.
+- **The inversion scheme matters, and haemodynamics are not the whole story.** Estimating the haemodynamics as
+  SPM12 does changes the evidence for backward modulation but not the fate of gating. This inversion still differs
+  from the published analysis in other ways: white noise (real residuals are autocorrelated, which makes the
+  evidence overconfident), its neural priors and fixed self-connections, how the regions were extracted, and the
+  software (the gating result was obtained in 2008, with a version of SPM older than the SPM12 equations used here)
+  <Cite id="stephan2008" />. Results from different DCM implementations, priors or haemodynamic models are not
+  interchangeable <Cite id="stephan2010" />.
 
 ### From single subjects to a group
 
@@ -183,6 +186,13 @@ $\mathbf{A}$ are negative; SPM's default is −0.5 per second, scaled by an esti
 and deoxyhaemoglobin), whose volume and deoxyhaemoglobin give the predicted BOLD signal $h_r(\theta)$; the data
 are $\mathbf{y}_r = h_r(\theta) + \mathbf{X}\boldsymbol\beta_r + \boldsymbol\varepsilon_r$, with confounds
 $\mathbf{X}$ and Gaussian noise <Cite id="stephan2008" />.
+
+In SPM12 the signal is $y = V_0\big(k_1(1-q) + k_2(1-q/v) + k_3(1-v)\big)$ with $V_0 = 4$,
+$k_1 = 4.3\,\vartheta_0 E_0\, T_E$, $k_2 = \varepsilon\, r_0 E_0\, T_E$ and $k_3 = 1 - \varepsilon$, and three kinds
+of haemodynamic parameter are estimated as log scale factors with prior variance 1/256: a transit time for each
+region (prior 2 s), one signal decay rate (prior 0.64 per second) and one ratio $\varepsilon$ of intra- to
+extravascular signal (prior 1) (source code of SPM12: `spm_fx_fmri`, `spm_gx_fmri`, `spm_dcm_fmri_priors`). The
+simulations keep the balloon model's parameters fixed; the real-data demo offers both.
 
 **Log evidence.** With Gaussian priors $\theta \sim N(\boldsymbol\mu, \boldsymbol\Sigma_p)$ and a Gaussian
 (Laplace) approximation $N(\hat\theta, \boldsymbol\Sigma)$ to the posterior, the free energy approximates the log

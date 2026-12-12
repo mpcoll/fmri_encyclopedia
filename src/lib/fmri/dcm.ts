@@ -128,12 +128,12 @@ export const FAMILIES: { id: DcmFamily; label: string }[] = [
 
 export const modelById = (id: DcmModelId) => DCM_MODELS.find((m) => m.id === id)!;
 
-export type ParamKind = 'A' | 'B' | 'C' | 'D';
+export type ParamKind = 'A' | 'B' | 'C' | 'D' | 'H';
 export interface ParamDef {
   key: string;
   label: string;
   kind: ParamKind;
-  /** Target and source region (0 V1, 1 V5, 2 SPC); for C, source is the input. */
+  /** Target and source region (0 V1, 1 V5, 2 SPC); for C, source is the input; for H, the region (−1: all). */
   to: number;
   from: number;
   /** Modulating input (B) or gating region (D). */
@@ -141,8 +141,19 @@ export interface ParamDef {
   priorVar: number;
 }
 
-/** Prior variances: fixed connections N(0, 1/4); modulations, gating and driving inputs N(0, 1). */
-export const PRIOR_VAR: Record<ParamKind, number> = { A: 0.25, B: 1, C: 1, D: 1 };
+/**
+ * Prior variances: fixed connections N(0, 1/4); modulations, gating and driving inputs N(0, 1); haemodynamic
+ * parameters (log scale factors) N(0, 1/256), as in SPM12's spm_dcm_fmri_priors.
+ */
+export const PRIOR_VAR: Record<ParamKind, number> = { A: 0.25, B: 1, C: 1, D: 1, H: 1 / 256 };
+
+/**
+ * Haemodynamics. 'fixed': the balloon model of balloon.ts with its default parameters (the simulations). 'spm':
+ * SPM12's haemodynamic and BOLD signal equations (spm_fx_fmri, spm_gx_fmri) at their prior means. 'estimated':
+ * the same equations with SPM12's free haemodynamic parameters estimated with the connections: a transit time for
+ * each region, and one signal decay and one ratio of intra- to extravascular signal (ε) shared by all regions.
+ */
+export type Hemo = 'fixed' | 'spm' | 'estimated';
 /** Self-connections are fixed at this rate (1/s): a time constant of 1 s. */
 export const SELF = -0.5;
 
@@ -156,8 +167,8 @@ const P = (key: string, label: string, kind: ParamKind, to: number, from: number
   priorVar: PRIOR_VAR[kind],
 });
 
-/** Free parameters of a model, in a fixed order. */
-export function modelParams(m: DcmModel): ParamDef[] {
+/** Free parameters of a model, in a fixed order (the haemodynamic ones last, when estimated). */
+export function modelParams(m: DcmModel, hemo: Hemo = 'fixed'): ParamDef[] {
   const out = [
     P('a21', 'V1 → V5', 'A', 1, 0),
     P('a12', 'V5 → V1', 'A', 0, 1),
@@ -171,8 +182,19 @@ export function modelParams(m: DcmModel): ParamDef[] {
   if (m.attFwd) out.push(P('ba21', 'Attention on V1 → V5', 'B', 1, 0, 2));
   if (m.attBwd) out.push(P('ba23', 'Attention on SPC → V5', 'B', 1, 2, 2));
   if (m.gate) out.push(P('d21', 'SPC gates V1 → V5', 'D', 1, 0, 2));
+  if (hemo === 'estimated')
+    out.push(
+      P('tt1', 'Transit time, V1 (log factor)', 'H', 0, 0),
+      P('tt2', 'Transit time, V5 (log factor)', 'H', 1, 1),
+      P('tt3', 'Transit time, SPC (log factor)', 'H', 2, 2),
+      P('decay', 'Signal decay (log factor)', 'H', -1, -1),
+      P('eps', 'ε (log factor)', 'H', -1, -1),
+    );
   return out;
 }
+
+/** SPM12's haemodynamic constants (spm_fx_fmri: H) and BOLD signal constants (spm_gx_fmri). */
+export const SPM_HEMO = { kappa: 0.64, gamma: 0.32, tau: 2, alpha: 0.32, E0: 0.4, TE: 0.04, V0: 4, r0: 25, nu0: 40.3 };
 
 /** The parameters that carry attention's effect (shown in the demo). */
 export const isAttentionParam = (p: ParamDef) => p.key === 'ba21' || p.key === 'ba23' || p.key === 'd21';
@@ -200,18 +222,25 @@ interface Mats {
   B: Float64Array[]; // per input
   C: Float64Array; // [to * 3 + input]
   D: Float64Array[] | null; // per gating region
+  /** SPM12 haemodynamics with these log scale factors (null: the fixed balloon model). */
+  hemo: { transit: Float64Array; decay: number; eps: number } | null;
 }
 
-function buildMats(defs: ParamDef[], theta: ArrayLike<number>): Mats {
+function buildMats(defs: ParamDef[], theta: ArrayLike<number>, hemo: Hemo = 'fixed'): Mats {
   const A = new Float64Array(9);
   A[0] = A[4] = A[8] = SELF;
   const B = [new Float64Array(9), new Float64Array(9), new Float64Array(9)];
   const C = new Float64Array(9);
   let D: Float64Array[] | null = null;
+  const H = hemo === 'fixed' ? null : { transit: new Float64Array(3), decay: 0, eps: 0 };
   defs.forEach((p, k) => {
     const v = theta[k];
     const ix = p.to * 3 + p.from;
-    if (p.kind === 'A') A[ix] += v;
+    if (p.kind === 'H') {
+      if (p.key === 'decay') H!.decay = v;
+      else if (p.key === 'eps') H!.eps = v;
+      else H!.transit[p.to] = v;
+    } else if (p.kind === 'A') A[ix] += v;
     else if (p.kind === 'B') B[p.by!][ix] += v;
     else if (p.kind === 'C') C[ix] += v;
     else {
@@ -219,7 +248,7 @@ function buildMats(defs: ParamDef[], theta: ArrayLike<number>): Mats {
       D[p.by!][ix] += v;
     }
   });
-  return { A, B, C, D };
+  return { A, B, C, D, hemo: H };
 }
 
 export interface DcmSim {
@@ -234,8 +263,14 @@ export interface DcmSim {
  * within each scan; haemodynamics: the balloon model with the default parameters, forward Euler at the same step.
  * Each scan is sampled at its midpoint.
  */
-export function simulateDcmBold(m: DcmModel, theta: ArrayLike<number>, d: AttentionDesign, keepNeural = false): DcmSim {
-  return simulateMats(buildMats(modelParams(m), theta), d, keepNeural);
+export function simulateDcmBold(
+  m: DcmModel,
+  theta: ArrayLike<number>,
+  d: AttentionDesign,
+  keepNeural = false,
+  hemo: Hemo = 'fixed',
+): DcmSim {
+  return simulateMats(buildMats(modelParams(m, hemo), theta, hemo), d, keepNeural);
 }
 
 function simulateMats(M: Mats, d: AttentionDesign, keepNeural: boolean): DcmSim {
@@ -244,9 +279,20 @@ function simulateMats(M: Mats, d: AttentionDesign, keepNeural: boolean): DcmSim 
   const half = DCM_SUB / 2;
   const bold = [new Float64Array(n), new Float64Array(n), new Float64Array(n)];
   const neural = keepNeural ? [0, 1, 2].map(() => new Float64Array(n * DCM_SUB)) : undefined;
-  const { efficacy, kappa, gamma, tau, alpha, E0, V0 } = BALLOON_DEFAULTS;
-  const k1 = 7 * E0;
-  const k3 = 2 * E0 - 0.2;
+  // Haemodynamic constants: the fixed balloon model, or SPM12's (efficacy 1, per-region transit times, BOLD
+  // signal y = V0 (k1 (1 − q) + k2 (1 − q/v) + k3 (1 − v)) with V0 already in percent).
+  const H = M.hemo;
+  const efficacy = H ? 1 : BALLOON_DEFAULTS.efficacy;
+  const gamma = H ? SPM_HEMO.gamma : BALLOON_DEFAULTS.gamma;
+  const alpha = H ? SPM_HEMO.alpha : BALLOON_DEFAULTS.alpha;
+  const E0 = H ? SPM_HEMO.E0 : BALLOON_DEFAULTS.E0;
+  const kappa = H ? SPM_HEMO.kappa * Math.exp(H.decay) : BALLOON_DEFAULTS.kappa;
+  const tauR = [0, 1, 2].map((r) => (H ? SPM_HEMO.tau * Math.exp(H.transit[r]) : BALLOON_DEFAULTS.tau));
+  const ep = H ? Math.exp(H.eps) : 0;
+  const gain = H ? SPM_HEMO.V0 : 100 * BALLOON_DEFAULTS.V0;
+  const k1 = H ? 4.3 * SPM_HEMO.nu0 * E0 * SPM_HEMO.TE : 7 * E0;
+  const k2 = H ? ep * SPM_HEMO.r0 * E0 * SPM_HEMO.TE : 2;
+  const k3 = H ? 1 - ep : 2 * E0 - 0.2;
   const invAlpha = 1 / alpha;
   const lnE = Math.log(1 - E0);
   const x = new Float64Array(3);
@@ -285,15 +331,15 @@ function simulateMats(M: Mats, d: AttentionDesign, keepNeural: boolean): DcmSim 
       lastKey = key;
     }
     for (let st = 0; st < DCM_SUB; st++) {
-      if (st === half) for (let r = 0; r < 3; r++) bold[r][t] = 100 * V0 * (k1 * (1 - q[r]) + 2 * (1 - q[r] / v[r]) + k3 * (1 - v[r]));
+      if (st === half) for (let r = 0; r < 3; r++) bold[r][t] = gain * (k1 * (1 - q[r]) + k2 * (1 - q[r] / v[r]) + k3 * (1 - v[r]));
       if (neural) for (let r = 0; r < 3; r++) neural[r][t * DCM_SUB + st] = x[r];
       // Haemodynamics driven by the neural state at the start of the step (as in simulateBalloon).
       for (let r = 0; r < 3; r++) {
         const fout = Math.exp(Math.log(v[r]) * invAlpha);
         const E = 1 - Math.exp(lnE / f[r]);
         const ds = efficacy * x[r] - kappa * s[r] - gamma * (f[r] - 1);
-        const dv = (f[r] - fout) / tau;
-        const dq = ((f[r] * E) / E0 - (fout * q[r]) / v[r]) / tau;
+        const dv = (f[r] - fout) / tauR[r];
+        const dq = ((f[r] * E) / E0 - (fout * q[r]) / v[r]) / tauR[r];
         const fr = f[r] + dt * s[r];
         s[r] += dt * ds;
         f[r] = fr > 1e-3 ? fr : 1e-3;
@@ -443,6 +489,8 @@ function cholSolve(M: number[][], b: number[]): { x: number[]; logDet: number; i
 
 export interface FitOpts {
   maxIter?: number;
+  /** Haemodynamic model (default 'fixed'). */
+  hemo?: Hemo;
   /** Starting point; defaults to a neutral point (connections 0.1, inputs 0.5, modulations 0). */
   start?: ArrayLike<number>;
 }
@@ -456,7 +504,8 @@ const FD_STEP = 1e-4;
  */
 export function fitDcm(m: DcmModel, y: Float64Array[], opts: FitOpts = {}): DcmFit {
   const d = dcmDesign();
-  const defs = modelParams(m);
+  const hemo = opts.hemo ?? 'fixed';
+  const defs = modelParams(m, hemo);
   const np = defs.length;
   const n = d.n;
   const ry = y.map(removeConfounds);
@@ -465,7 +514,7 @@ export function fitDcm(m: DcmModel, y: Float64Array[], opts: FitOpts = {}): DcmF
     ? Float64Array.from(opts.start)
     : Float64Array.from(defs, (p) => (p.kind === 'A' ? 0.1 : p.kind === 'C' ? 0.5 : 0));
 
-  const predict = (th: ArrayLike<number>) => simulateMats(buildMats(defs, th), d, false).bold.map(removeConfounds);
+  const predict = (th: ArrayLike<number>) => simulateMats(buildMats(defs, th, hemo), d, false).bold.map(removeConfounds);
   const rssOf = (pr: Float64Array[]) =>
     pr.map((p, r) => {
       let s = 0;
@@ -630,9 +679,9 @@ export function familyProbs(models: DcmModel[], F: number[]): Record<DcmFamily, 
 }
 
 /** Starting point for model m: the shared parameters of a fit of the model without modulation, 0 for the rest. */
-export function warmStart(m: DcmModel, base: DcmFit): number[] {
+export function warmStart(m: DcmModel, base: DcmFit, hemo: Hemo = 'fixed'): number[] {
   const common = new Map(base.params.map((p, k) => [p.key, base.theta[k]]));
-  return modelParams(m).map((p) => common.get(p.key) ?? 0);
+  return modelParams(m, hemo).map((p) => common.get(p.key) ?? 0);
 }
 
 /**
@@ -642,7 +691,7 @@ export function warmStart(m: DcmModel, base: DcmFit): number[] {
  */
 export function fitModels(models: DcmModel[], y: Float64Array[], fitOpts: FitOpts = {}): DcmFit[] {
   const base = fitDcm(modelById('none'), y, fitOpts);
-  return models.map((m) => (m.id === 'none' ? base : fitDcm(m, y, { ...fitOpts, start: warmStart(m, base) })));
+  return models.map((m) => (m.id === 'none' ? base : fitDcm(m, y, { ...fitOpts, start: warmStart(m, base, fitOpts.hemo) })));
 }
 
 export interface SessionResult {

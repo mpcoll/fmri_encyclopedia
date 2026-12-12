@@ -114,6 +114,7 @@ import {
   DCM_MODELS,
   REAL_SPACES,
   SESSION_SEED,
+  SPM_HEMO,
   TRUE_ATT,
   ffxBms,
   posteriorCorr,
@@ -1482,6 +1483,27 @@ describe('connectivity/dcm', () => {
           `(${par('both', 'ba21')} on V1 → V5, ${par('both', 'ba23')} on SPC → V5)`,
           `posterior correlation of ${num(posteriorCorr(fit('both'), 'ba21', 'ba23'))}`,
           `${range(0)} of the variance of V1, ${range(1)} of V5 and ${range(2)} of SPC`,
+        );
+        // Haemodynamics estimated (fitReal(i, 'estimated')).
+        const efit = (id: DcmModelId) => fitReal(order.indexOf(id), 'estimated');
+        const eF = (id: DcmModelId) => efit(id).F;
+        const epar = (id: DcmModelId, key: string) => {
+          const f = efit(id);
+          const k = f.params.findIndex((p) => p.key === key);
+          return { v: f.theta[k], text: `${num(f.theta[k])} ± ${num(f.sd[k])}` };
+        };
+        const transitV1 = DCM_MODELS.map((m) => SPM_HEMO.tau * Math.exp(epar(m.id, 'tt1').v));
+        const eBest = Math.max(...DCM_MODELS.map((m) => eF(m.id)));
+        expect(eF('both')).toBe(eBest);
+        expect(Math.max(eF('fwd'), eF('bwd'), eF('none'), eF('gate'))).toBe(eF('fwd'));
+        expectInCaption(
+          page,
+          title,
+          `V1's transit time shortens from 2 s to ${num(Math.min(...transitV1))}–${num(Math.max(...transitV1))} s, depending on the model`,
+          `(log Bayes factor ${num(eF('bwd') - eF('none'), 1)})`,
+          `forward beats backward by ${num(eF('fwd') - eF('bwd'), 1)}`,
+          `gating still loses to forward (by ${num(eF('fwd') - eF('gate'), 1)}) with a negative effect (${epar('gate', 'd21').text})`,
+          `still wins (by ${num(eF('both') - eF('fwd'), 1)})`,
         );
       },
       120_000,
