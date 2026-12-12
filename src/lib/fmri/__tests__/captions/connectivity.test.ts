@@ -1527,6 +1527,17 @@ describe('connectivity/dcm', () => {
           `has not moved from its prior (${satt('gate', 'd21')})`,
           `wins (by ${num(sF('both') - sF('gate'), 1)}), with effects of ${satt('both', 'ba21')} and ${satt('both', 'ba23')} and a posterior correlation of ${num(sv('both').corr!)}`,
         );
+        // The same SPM12 numbers in the classic result box ("Re-analysed on this page").
+        const mdx = readFileSync(new URL('../../../../content/topics/connectivity/dcm.mdx', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+        for (const f of [
+          `forward modulation beats backward (by ${num(sF('fwd') - sF('bwd'), 1)} in log evidence)`,
+          `the highest evidence (${num(sF('gate') - sF('none'), 1)} above the next)`,
+          `stays at its prior (${satt('gate', 'd21')})`,
+          `that model wins (by ${num(sF('both') - sF('gate'), 1)})`,
+          `(posterior correlation ${num(sv('both').corr!)})`,
+        ])
+          expect(mdx).toContain(f);
+        expect(sF('none')).toBeGreaterThan(Math.max(sF('fwd'), sF('bwd'))); // "the model without any attentional modulation beats both"
         // The restarts quoted in the text: gains and losses relative to SPM's default start.
         const st = (id: DcmModelId) => (dcmSpm12 as unknown as Spm12Results).models[id].Fstarts as number[];
         expect(Math.round(st('bwd')[1] - st('bwd')[0])).toBe(248);
