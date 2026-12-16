@@ -23,9 +23,11 @@ sensitive, form of inference on a map.
 
 ### Correlated tests are fewer tests
 
-Bonferroni assumes nothing about the dependence between tests, which makes it valid but blunt. Smoothing makes
-neighbouring voxels nearly copies of each other; a map of 50 000 voxels smoothed with an 8 mm kernel behaves
-like a few hundred independent pieces. Correcting for 50 000 tests is then far more conservative than needed.
+Bonferroni assumes nothing about the dependence between tests, which makes it valid but blunt. Smoothing makes neighbouring voxels partly redundant, so a smooth map holds fewer effective tests than voxels,
+but more than intuition suggests. A Gaussian map of 50 000 voxels with an FWHM of four voxels (8 mm at 2 mm) has
+about 780 resels, yet its maximum behaves like that of roughly 20 000 independent tests: the random-field
+threshold (z ≈ 4.6) is only a little below Bonferroni's (4.75). At typical smoothness Bonferroni is therefore
+only mildly conservative; the gap grows with more smoothing <Cite id="nichols2003" />.
 The question is how many "effective" tests a smooth map holds, or more directly, how high the maximum of a
 smooth null map tends to go.
 
@@ -50,7 +52,9 @@ simulated two-dimensional fields where the smoothness is known.
 ### When the assumptions fail
 
 Random field theory needs the map to be smooth relative to the voxel size (an FWHM of at least about three
-voxels), the smoothness to be estimated well, and, in its usual form, the same smoothness everywhere. With
+voxels is the usual rule of thumb, and for t maps with few degrees of freedom even that is not enough), the
+smoothness to be estimated well, and, for cluster-size inference in its usual form, the same smoothness
+everywhere. With
 little smoothing it is more conservative than Bonferroni; with few degrees of freedom the smoothness estimate
 and the t-field approximations degrade <Cite id="nichols2003" />. These problems mostly make voxel-wise RFT
 conservative; the inflated false positives found by Eklund and colleagues concerned cluster-level inference
@@ -135,7 +139,7 @@ for Gaussian, t, χ² and F fields <Cite id="worsley1996" />.
 </ClassicResult>
 
 <Choosing>
-- **Smooth data (FWHM of at least about three voxels), standard GLM, many degrees of freedom**: random field
+- **Smooth data (FWHM well above three voxels), standard GLM, many degrees of freedom**: random field
   theory and permutation agree; RFT is fast.
 - **Little smoothing, small samples or unusual statistics**: [permutation](../permutation/); RFT is
   conservative there <Cite id="nichols2003" />.

@@ -52,9 +52,8 @@ even samples of about 100 fell well short of perfect replicability <Cite id="tur
 
 The two effects in the demo behave very differently. A within-person map contrast is large where the
 network is strong: most participants show it, and $d$ can exceed 1. An association across participants
-between a brain measure and age, a test score or a symptom is a correlation, and correlations of 0.1 to 0.3
-are typical in large samples. Using three of the largest neuroimaging datasets, about 50,000 people in
-total, Marek and colleagues found that such brain-wide associations were smaller than previously
+between a brain measure and age, a test score or a symptom is a correlation, and in large samples such correlations are small: across about 50,000 people the median
+$|r|$ was 0.01, the top 1 % exceeded 0.06 and the largest that replicated was 0.16 <Cite id="marek2022" />. Using those three large neuroimaging datasets, Marek and colleagues found that such brain-wide associations were smaller than previously
 thought, so typical studies were underpowered, with inflated effect sizes and replication failures; as
 samples grew into the thousands, replication improved and inflation decreased <Cite id="marek2022" />.
 Cremers and colleagues showed by simulation that common sample sizes (20 to 30) poorly represent weak,
@@ -83,7 +82,8 @@ $$
 $$
 
 For 80 % power, $n \approx \big((z_{1-\alpha/2} + z_{0.8})/d\big)^2$: about 8 participants for $d = 1$ at
-$\alpha = 0.05$, 35 at $\alpha = 0.001$ for $d = 0.7$, and far more at a Bonferroni level over thousands of
+$\alpha = 0.05$ and 35 at $\alpha = 0.001$ for $d = 0.7$. The approximation is optimistic for small samples: the
+exact t test needs 10 and 41, and far more at a Bonferroni level over thousands of
 vertices.
 
 **Correlation.** For a correlation $\rho$, $\operatorname{atanh}(r) \approx \mathcal N(\operatorname{atanh}\rho, 1/(n-3))$, so

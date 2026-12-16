@@ -65,7 +65,7 @@ control would; the simulation shows how the error rates separate when some effec
 ### Dependence
 
 BH is proven for independent tests and for positively dependent ones, which covers smooth images with
-positively correlated noise; a more conservative variant (Benjamini–Yekutieli) is valid for any dependence. In
+positively correlated noise; a more conservative variant (Benjamini–Yekutieli) is valid for any dependence <Cite id="benjamini2001" />. In
 neuroimaging the positive dependence condition is usually assumed <Cite id="genovese2002" />.
 
 <TheMath>
@@ -80,7 +80,7 @@ $$
 
 Reject the hypotheses with $p \le p_{(k^*)}$ (none if no k qualifies). For independent tests,
 $\text{FDR} \le \frac{m_0}{m} q \le q$, where $m_0$ is the number of true null hypotheses
-<Cite id="benjamini1995" />; the same bound was later shown to hold under positive dependence.
+<Cite id="benjamini1995" />; the same bound was later shown to hold under positive dependence <Cite id="benjamini2001" />.
 
 **Adjusted p values (q values).** $\tilde p_{(k)} = \min_{j \ge k} \min(1, \tfrac{m}{j} p_{(j)})$; a location is
 significant at level q when $\tilde p \le q$.
@@ -189,7 +189,7 @@ print(f"BH p threshold: {p[reject_bh].max():.2e}")
 ## Key references
 
 <References
-  ids={['genovese2002', 'benjamini1995', 'chumbley2009', 'nichols2003', 'richardson2018']}
+  ids={['genovese2002', 'benjamini1995', 'benjamini2001', 'chumbley2009', 'nichols2003', 'richardson2018']}
   notes={{
     genovese2002: 'The classic result above: the false discovery rate introduced to neuroimaging.',
     benjamini1995: 'The Benjamini–Hochberg procedure and the definition of the FDR.',

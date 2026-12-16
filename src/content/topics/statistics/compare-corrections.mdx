@@ -10,10 +10,10 @@ import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
 Every proper correction keeps false positives near the nominal rate; they differ in **what they let you claim** and in
 **how much they find**. Vertex-wise methods (**Bonferroni**, **permutation max-t**) say *this vertex* is active and are
 the least sensitive. **Cluster-extent** inference is far more sensitive, but only says *somewhere in this cluster* is
-active, and its sensitivity depends on the cluster-forming threshold <Cite id="woo2014" />. **TFCE** sits in between
-<Cite id="smith2009tfce" />. **FDR** controls the proportion of false discoveries, not the chance of any
+active, and its sensitivity depends on the cluster-forming threshold <Cite id="woo2014" />. **TFCE** sits in between in what it lets you claim: a score at each vertex that reflects cluster-like support; its
+authors found it generally at least as sensitive as cluster inference <Cite id="smith2009tfce" />. **FDR** controls the proportion of false discoveries, not the chance of any
 <Cite id="genovese2002" />. An **uncorrected** p &lt; .001 is not a correction: on random relabellings of real data it made
-at least one false positive in a quarter to a third of the runs. Choose the method before seeing the data, for the
+at least one false positive in 23 to 37 % of the runs. Choose the method before seeing the data, for the
 claim you want to make.
 </TLDR>
 
@@ -114,7 +114,8 @@ refinements offered little over Bonferroni, and permutation substantially improv
 smoothness and few degrees of freedom <Cite id="nichols2003" />. Genovese and colleagues introduced FDR for statistical maps as a
 more sensitive criterion that controls the expected proportion of false discoveries <Cite id="genovese2002" />. Eklund and colleagues
 analysed resting-state data with fake task designs and found that parametric cluster inference gave family-wise error rates up to 70 %, while the
-permutation test was nominal <Cite id="eklund2016" />. Woo and colleagues
+permutation test was nominal for two-sample designs and close to nominal, with some site-dependent deviations, for
+one-sample designs <Cite id="eklund2016" />. Woo and colleagues
 showed that a liberal cluster-forming threshold produces large clusters with poor spatial specificity, and recommended stringent
 thresholds <Cite id="woo2014" />. Noble and colleagues resampled Human Connectome Project task data and compared the
 results with the full samples: permutation cluster correction detected less than 20 % of medium effects (d = 0.5) on average, about

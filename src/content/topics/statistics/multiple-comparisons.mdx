@@ -11,8 +11,9 @@ threshold of p < .05, about 5 % of the locations where nothing is going on are d
 many tests some false positives are practically certain. A **correction for multiple comparisons** controls an
 error rate over the whole map instead of at each location. The **family-wise error rate (FWE)** is the
 probability of at least one false positive anywhere; the **false discovery rate (FDR)** is the expected share
-of false positives among the locations declared active <Cite id="nichols2003,genovese2002" />. Thresholds such
-as "p < .001 uncorrected" or "p < .005 with 10 voxels" control neither <Cite id="bennett2009" />. Which error
+of false positives among the locations declared active <Cite id="nichols2003,genovese2002" />. Thresholds such as "p < .001 uncorrected" do not control either <Cite id="bennett2009" />, and
+"p < .005 with 10 voxels" was proposed as a balance between false positives and false negatives, not as a
+guarantee of either error rate <Cite id="lieberman2009" />. Which error
 rate to control, and with which method (Bonferroni, random field theory, permutation, cluster-level
 inference), is the subject of the next pages.
 </TLDR>

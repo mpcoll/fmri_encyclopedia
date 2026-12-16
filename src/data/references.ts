@@ -247,6 +247,17 @@ export const references: Record<string, Reference> = {
     pages: '289–300',
     doi: '10.1111/j.2517-6161.1995.tb02031.x',
   },
+  benjamini2001: {
+    authors: 'Benjamini, Y., & Yekutieli, D.',
+    short: 'Benjamini & Yekutieli',
+    year: 2001,
+    title: 'The control of the false discovery rate in multiple testing under dependency',
+    source: 'The Annals of Statistics',
+    volume: '29',
+    issue: '4',
+    pages: '1165–1188',
+    doi: '10.1214/aos/1013699998',
+  },
   bennett2009: {
     authors: 'Bennett, C. M., Wolford, G. L., & Miller, M. B.',
     short: 'Bennett et al.',

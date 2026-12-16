@@ -12,7 +12,9 @@ participants, or the signs of each participant's map flipped. Recomputing the st
 rearrangements gives its distribution under the null, with only weak assumptions <Cite id="holmes1996,nichols2002" />.
 Recording the **maximum** statistic over the brain in each rearrangement controls the family-wise error rate
 exactly, whatever the smoothness or the dependence between voxels, and the same idea works for cluster size or
-TFCE. Permutation gives nominal error rates where parametric methods can fail <Cite id="eklund2016" />. It needs
+TFCE. In real null data, permutation kept family-wise error rates nominal for two-sample tests where parametric cluster
+inference failed; one-sample sign flipping, which assumes symmetric errors, was close to nominal overall but could
+be conservative or liberal at some sites <Cite id="eklund2016" />. It needs
 **exchangeability** under the null, enough permutations for the p values you want to report, and care with
 nuisance covariates <Cite id="winkler2014" />.
 </TLDR>
@@ -77,8 +79,8 @@ $$
 p = \frac{1 + \#\{k : T_k \ge T_0\}}{1 + N}.
 $$
 
-Counting $T_0$ among the rearrangements keeps the test valid (exact when N is large or all rearrangements are
-enumerated).
+Counting $T_0$ among the rearrangements keeps the test valid for any N (exact when all rearrangements are
+enumerated); a larger N only reduces the Monte Carlo error of the p value.
 
 **Sign flipping (one-sample).** For participant maps $y_i$, draw signs $s_i \in \{-1, +1\}$ and compute
 $t^{(k)}_v = \bar y^{(k)}_v / (\hat\sigma^{(k)}_v / \sqrt n)$ with $y^{(k)}_i = s_i y_i$. Note that
@@ -125,8 +127,9 @@ assumed, other statistics, such as "pseudo" t images with smoothed variance, can
 This introduced permutation inference to functional imaging. A primer with worked examples and software
 followed <Cite id="nichols2002" />, then a general framework for the GLM with nuisance variables, the
 "randomise" algorithm <Cite id="winkler2014" />. In real null data, permutation gave nominal family-wise error
-rates for voxel-wise and cluster-wise inference where parametric cluster inference failed
-<Cite id="eklund2016" />.
+rates for two-sample tests, voxel-wise and cluster-wise, where parametric cluster inference failed. One-sample
+sign-flipping tests were close to nominal overall but ranged from 0.8 % to 40 % between sites, which the
+authors attributed to skewed errors <Cite id="eklund2016" />.
 
 </ClassicResult>
 

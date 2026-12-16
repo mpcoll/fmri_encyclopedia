@@ -12,8 +12,9 @@ import GmMixedDemo from '../../../components/demos/group/GmMixedDemo.tsx';
   uses both: it weights each participant by the inverse of their total variance, so precise estimates count more
   <Cite id="beckmann2003,woolrich2004,chen2012" />. **Fixed effects** keeps only the within-participant part and generalizes only to the
   people scanned; used as population inference, it gives far too many false positives. The simple **OLS summary-statistics** approach
-  ignores the first-level variances altogether and uses the plain spread of the estimates. It is valid, slightly conservative, and loses
-  little power unless data quality varies a lot between participants <Cite id="mumford2009" />.
+  ignores the first-level variances altogether and uses the plain spread of the estimates. It is valid, slightly conservative, and in Mumford and Nichols'
+  simulations lost at most about 9 % power even when first-level variances differed <Cite id="mumford2009" />;
+  weighting gains more when data quality varies a lot <Cite id="beckmann2003" />.
 </TLDR>
 
 ## Intuition
@@ -86,7 +87,7 @@ $w_i = 1/\operatorname{Var}(\hat b_i)$.
 - **Mixed effects**: $w_i = 1/(\sigma_i^2 + \hat\tau^2)$, test on $n - 1$ degrees of freedom (approximately).
 - **Fixed effects**: $w_i = 1/\sigma_i^2$, which assumes $\tau^2 = 0$.
 - **OLS**: $w_i = 1$, $\hat\mu = \bar b$, $\operatorname{SE} = s/\sqrt n$ with $s$ the sample standard
-  deviation of the $\hat b_i$, whose expectation is the average of $\sigma_i^2 + \tau^2$.
+  deviation of the $\hat b_i$; $s^2$ has expectation $\tau^2 + \frac1n\sum_i \sigma_i^2$.
 
 **Restricted maximum likelihood for $\tau^2$** (fixed-point iteration used in the demo):
 
@@ -122,14 +123,15 @@ under the alternative.
 
 #### Why it matters for this method
 
-It is the justification for the default second-level analysis in most fMRI software, and the reason the
+It gave a formal justification for the OLS second-level analysis that is the default in SPM, AFNI's
+3dttest++ and Nilearn (FSL's FEAT defaults to the mixed-effects FLAME 1), and the reason the
 choice between OLS and mixed effects is usually a matter of modest power, not validity.
 
 </ClassicResult>
 
 <Choosing>
 - **Typical study, similar data quality across participants**: OLS summary statistics.
-- **Data quality varies a lot** (different run lengths, trial counts or censoring): a weighted mixed-effects model such as FSL FLAME, AFNI 3dMEMA or SPM's ReML, with first-level variances passed up.
+- **Data quality varies a lot** (different run lengths, trial counts or censoring): a weighted mixed-effects model such as FSL FLAME, AFNI 3dMEMA or SPM's separate mixed-effects routine (spm_mfx; the standard SPM second level does not use first-level variances), with first-level variances passed up.
 - **Inference only about the participants scanned** (a case study, a single-participant replication): fixed effects, stated as such.
 - **Multiple sessions per participant**: a three-level model (sessions within participants), or fixed effects across sessions within each participant, then OLS or mixed effects across participants.
 - **Outliers or non-normal effects**: a robust method or a [permutation test](../permutation/).

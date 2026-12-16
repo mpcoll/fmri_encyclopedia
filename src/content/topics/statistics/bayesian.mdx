@@ -43,7 +43,8 @@ The JZS prior puts a Cauchy distribution on the standardized effect size $\delta
 $r$: half of the expected effects lie within $\pm r$. A wider prior predicts large effects; when the
 observed effect is small, the wide alternative predicts the data poorly and the null wins more easily. The
 prior scale is therefore a statement of what the hypothesis claims, and results should be reported with
-the scale and checked for robustness across reasonable scales <Cite id="rouder2009" />. As the sample grows,
+the scale, chosen before seeing the data <Cite id="rouder2009" />; checking that the conclusion holds across
+reasonable scales is a common safeguard. As the sample grows,
 the Bayes factor for a true null keeps decreasing, but only slowly (roughly with $\sqrt n$), so evidence
 for absence needs much larger samples than a significant result for a moderate effect.
 
@@ -137,7 +138,7 @@ Bayes factor. It gives fMRI studies a way to report that an effect is absent, no
 <Decisions>
 | Decision | Recommended default | Trade-off |
 |---|---|---|
-| **Prior on effect size** | JZS Cauchy with scale 0.707, plus a robustness check | Wider priors favour the null for small effects; narrower favour weak effects. |
+| **Prior on effect size** | JZS Cauchy with scale 0.707 (the default in the BayesFactor package and JASP; Rouder et al. used 1), plus a robustness check | Wider priors favour the null for small effects; narrower favour weak effects. |
 | **Evidence thresholds** | Describe: above 3 moderate, above 10 strong, symmetric for the null | Thresholds are conventions; report the values. |
 | **Test or estimate** | Report effect sizes with credible or confidence intervals alongside | Tests alone hide magnitude. |
 | **Many regions or vertices** | Lower prior odds or hierarchical shrinkage | Vertex-wise Bayes factors are not corrected. |
@@ -169,7 +170,10 @@ from scipy import integrate, stats
 
 
 def jzs_bf10(t, n, r=np.sqrt(2) / 2, n2=None):
-    """Default (JZS) Bayes factor for a one-sample t (n) or two-sample t (n, n2) (Rouder et al., 2009)."""
+    """Default (JZS) Bayes factor for a one-sample t (n) or two-sample t (n, n2) (Rouder et al., 2009).
+
+    r is the scale of the Cauchy prior on effect size: sqrt(2)/2 as in BayesFactor and JASP (Rouder et al. used 1).
+    """
     N, nu = (n, n - 1) if n2 is None else (n * n2 / (n + n2), n + n2 - 2)
     def integrand(g):
         a = 1 + N * g

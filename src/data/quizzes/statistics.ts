@@ -154,7 +154,7 @@ export default {
         },
         {
           text: 'The participants were not exchangeable, which breaks every cluster method including permutation.',
-          why: 'The permutation test gave nominal false-positive rates on the same data; the failure was specific to the parametric assumptions.',
+          why: 'The permutation test gave nominal false-positive rates for two-sample tests on the same data (one-sample tests were close to nominal); the failure was specific to the parametric assumptions.',
         },
         {
           text: 'Voxel-wise and cluster-wise inference both failed, because random field theory is invalid in fMRI.',
@@ -406,7 +406,7 @@ export default {
         },
         {
           text: 'p < .001 uncorrected, since focal strong effects pass it easily.',
-          why: 'It controls no error rate over the map; on random relabellings of real data it gave at least one false positive in about a quarter to a third of runs.',
+          why: 'It controls no error rate over the map; on random relabellings of real data it gave at least one false positive in 23 to 37 % of runs.',
         },
       ],
     },
@@ -760,7 +760,7 @@ export default {
           why: 'Power depends on the effect size of the specific test; a correlation across people is a different and usually much smaller effect than a within-person contrast.',
         },
         {
-          text: 'No: brain-behaviour correlations across individuals are usually small (r of 0.1 to 0.3), so they typically need hundreds to thousands of participants.',
+          text: 'No: brain-behaviour correlations across individuals are usually small (the largest that replicated in about 50,000 people was r = 0.16), so they typically need hundreds to thousands of participants.',
           correct: true,
           why: 'Large consortium studies found brain-wide associations much smaller than earlier small studies suggested; detecting r = 0.3 at α = 0.05 alone needs about 85 people, and r = 0.1 about 780.',
         },

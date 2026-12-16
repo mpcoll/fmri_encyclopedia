@@ -38,9 +38,9 @@ The score of a vertex is $\sum_h e(h)^E\, h^H\, \Delta h$, where $e(h)$ is the e
 $h$. A larger **H** gives more weight to height, favouring sharp peaks; a larger **E** gives more weight to
 extent, favouring broad plateaus. Smith and Nichols chose their values by ROC-based optimisation and found that
 TFCE generally gave better sensitivity than cluster-based and voxel-based thresholding over a wide range of
-signal shapes and signal-to-noise ratios <Cite id="smith2009tfce" />. The PALM permutation software uses H = 2
-and E = 0.5 by default for volumes and H = 2, E = 1 for surfaces (its `-tfce2D` option)
-<Cite id="winkler2014" />.
+signal shapes and signal-to-noise ratios; they recommended H = 2 and E = 0.5 <Cite id="smith2009tfce" />. The PALM
+permutation software uses these by default for volumes and H = 2, E = 1 for surfaces with its `-tfce2D` option
+([PALM source code](https://github.com/andersonwinkler/PALM)).
 
 <Demo
   title="E and H on a toy profile"
@@ -138,7 +138,7 @@ H = 2), and it removes the need to answer "which cluster-forming threshold?" whe
 <Decisions>
 | Decision | Recommended default | Trade-off |
 |---|---|---|
-| **H, E** | H = 2; E = 0.5 for volumes, E = 1 for surfaces (PALM defaults) <Cite id="winkler2014" /> | Larger E favours broad effects, larger H sharp ones. Fix them in advance. |
+| **H, E** | H = 2; E = 0.5 for volumes <Cite id="smith2009tfce" />, E = 1 for surfaces (PALM's defaults) | Larger E favours broad effects, larger H sharp ones. Fix them in advance. |
 | **Connectivity** | Software default (for example 6 neighbours in FSL volumes, mesh edges on surfaces) | More neighbours merge regions sooner. |
 | **Step size** | Software default (about 100 steps or Δh = 0.1) | Coarser steps change values slightly, not decisions much. |
 | **Permutations** | 5,000 or more for publication | TFCE is slower than max-t: each permutation recomputes the transform. |
@@ -205,7 +205,7 @@ print(f"voxels FWE-significant with max-t: {np.sum(t_logp > -np.log10(0.05))}")
   ids={['smith2009tfce', 'winkler2014', 'nichols2002', 'eklund2016', 'woo2014', 'richardson2018']}
   notes={{
     smith2009tfce: 'The classic result above: TFCE, its parameters and ROC comparisons with cluster and voxel thresholding.',
-    winkler2014: 'Permutation inference for the general linear model; PALM, whose defaults for TFCE are cited above.',
+    winkler2014: 'Permutation inference for the general linear model, the framework implemented in PALM.',
     nichols2002: 'Permutation tests and the max-statistic approach to family-wise error.',
     eklund2016: 'In real null data, permutation inference stayed valid for voxel-wise and cluster-wise statistics while parametric cluster inference did not.',
     woo2014: 'The limited spatial specificity of cluster-based inference, which TFCE shares in part.',

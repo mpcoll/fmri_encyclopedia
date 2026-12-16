@@ -15,7 +15,8 @@ than vertex-wise correction for effects that are spatially extended <Cite id="fr
 conclusion is only that **there is signal somewhere in the cluster**: no particular vertex in it is
 significant, and with liberal CDTs clusters span many regions <Cite id="woo2014" />. Parametric cluster
 thresholds that assume Gaussian-shaped spatial correlation gave inflated false-positive rates in real data,
-especially with a CDT of p < .01; permutation tests did not <Cite id="eklund2016" />. Use a CDT of p < .001
+especially with a CDT of p < .01; permutation tests did not for two-sample designs, and one-sample
+sign-flipping tests stayed close to nominal except where errors were skewed <Cite id="eklund2016" />. Use a CDT of p < .001
 or stricter, a permutation null, and report clusters as regions of evidence, not as peaks.
 </TLDR>
 
@@ -72,8 +73,8 @@ smoothed to the smoothness estimated from the data. Both assume that the spatial
 has a Gaussian shape. Eklund, Nichols and Knutsson ran 3 million random group analyses of real resting-state
 data, in which there was no true group effect, and found that the parametric methods were conservative for
 voxel-wise inference but invalid for cluster-wise inference; the principal cause was spatial autocorrelation
-functions that do not follow the assumed Gaussian shape, and the permutation test gave nominal results
-<Cite id="eklund2016" />.
+functions that do not follow the assumed Gaussian shape, and the permutation test gave nominal results (exactly so for two-sample
+tests; one-sample tests could deviate when errors were skewed) <Cite id="eklund2016" />.
 
 The demo below reproduces the logic on the real surface maps. Random 20-against-20 splits of the 155
 participants contain no true group difference. A Monte Carlo threshold is computed the old way: Gaussian noise
