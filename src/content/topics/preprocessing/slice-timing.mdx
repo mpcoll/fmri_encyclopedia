@@ -11,9 +11,9 @@ volume can be sampled up to a full TR later than the bottom one. A model that as
 acquired at once is then misaligned for most of the brain. **Slice-timing correction** shifts each
 slice's time series to a common reference time by interpolation <Cite id="sladky2011" />. It helps most
 for **event-related designs with long TRs**, and little for block designs or short TRs. It cannot
-recover information lost to undersampling, it spreads motion spikes into neighbouring volumes, and it
-interacts with motion correction <Cite id="parker2017" />. Modern pipelines (fMRIPrep) apply it when
-slice times are known; including a temporal derivative in the model is an alternative.
+recover information lost to undersampling, it spreads motion spikes into neighbouring volumes
+<Cite id="power2017" />, and it interacts with motion correction <Cite id="parker2017" />. Modern pipelines (fMRIPrep) apply it when
+slice times are known; including a temporal derivative in the model is an alternative for TRs up to about 2 s.
 </TLDR>
 
 ## Intuition
@@ -60,9 +60,9 @@ never measured <Cite id="parker2017" />.
   timing shifts (up to about ±1 s) in each voxel, whatever their cause: slice timing or differences in
   hemodynamic latency. It costs one regressor per condition, and the amplitude is then shared between
   two parameters (see [modelling the HRF](../../analysis/hrf-modeling/)).
-- **Slice-specific models.** Some packages sample the predicted response at each slice's own time
-  instead of shifting the data (FSL's slice-timing option in the model, or setting the
-  microtime onset in SPM).
+- **Sampling the model at a reference slice.** Instead of shifting the data, the model can be sampled at
+  the time of a chosen slice (in SPM, by setting the microtime onset to the reference slice); FSL instead
+  recommends a temporal derivative over slice-timing correction.
 - **Short TRs.** With multiband TRs below about 1 s, offsets are small and correction is often
   omitted.
 
@@ -71,8 +71,10 @@ never measured <Cite id="parker2017" />.
 Slice timing and motion interact: when the head moves, a voxel's data come from different slices, with
 different acquisition times, at different moments. Neither order is exact. Correcting slice timing first
 assumes no motion; realigning first mixes slices with different times. Pipelines differ (fMRIPrep
-corrects slice timing after estimating, but before applying, head motion), and with little motion the
-order matters little <Cite id="parker2017" /> (see [order of operations](../pipeline-order/)).
+corrects slice timing after estimating, but before applying, head motion), and Sladky and colleagues
+suggest correcting slice timing first when motion is moderate and realigning first when inter-slice motion
+is large <Cite id="sladky2011" />; the two steps are not independent <Cite id="parker2017" /> (see
+[order of operations](../pipeline-order/)).
 
 <TheMath>
 **Slice offset.** Slice $s$ is acquired at time $t_s$ within each TR. With a reference time
@@ -112,19 +114,21 @@ and made the analysis more robust, including when the data were smoothed.
 
 #### Why it matters for this method
 
-The study settled a long debate in favour of including slice-timing correction for 2D EPI with
-conventional TRs. Later work showed that the benefit depends on the interpolation method and
+The study gave strong simulation and empirical evidence for including slice-timing correction for 2D
+EPI with conventional TRs. Later work showed that the benefit depends on the interpolation method and
 interacts with motion and interleaved acquisition <Cite id="parker2017" />.
 
 </ClassicResult>
 
 <Choosing>
-- **Event-related design, TR of 1.5 s or more**: apply slice-timing correction, or include a temporal
-  derivative.
+- **Event-related design, TR of 1.5 s or more**: apply slice-timing correction; a temporal derivative
+  absorbs only offsets of about ±1 s, so it is an adequate substitute only for TRs up to about 2 s
+  <Cite id="sladky2011" />.
 - **Block design**: correction is optional; the slow response makes small offsets irrelevant.
 - **Multiband with TR below about 1 s**: usually skip it; offsets are a fraction of a second.
 - **3D acquisitions** (3D EPI, segmented sequences): all slices share the same time; do not apply it.
-- **Unknown slice timing**: do not guess; use a temporal derivative instead.
+- **Unknown slice timing**: do not guess; use a temporal derivative instead, knowing it covers only
+  offsets of about ±1 s.
 </Choosing>
 
 <Decisions>
@@ -134,7 +138,7 @@ interacts with motion and interleaved acquisition <Cite id="parker2017" />.
 | **Reference time** | Middle of the TR (fMRIPrep default) | Model event onsets must refer to the same time (shift by TR/2 if the reference is the middle). |
 | **Interpolation** | Band-limited (Fourier, sinc) or cubic | Linear interpolation attenuates the signal. |
 | **Slice times** | From the BIDS `SliceTiming` field written by dcm2niix | Assumed orders are often wrong for interleaved and multiband sequences. |
-| **Alternative** | Temporal derivative in the GLM | One more regressor per condition. |
+| **Alternative** | Temporal derivative in the GLM | One more regressor per condition; absorbs only offsets of about ±1 s and reduces bias less than correction <Cite id="sladky2011" />. |
 </Decisions>
 
 <Pitfalls>

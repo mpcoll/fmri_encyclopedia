@@ -8,9 +8,9 @@ import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
 
 <TLDR>
 For fMRI decoding, the choice of classifier matters less than the choice of cross-validation. **Linear**
-classifiers (shrinkage LDA, linear SVM, logistic regression) and the simple **correlation classifier** usually
-perform best and similarly; **nonlinear** classifiers rarely help and can overfit; **Gaussian naive Bayes**
-suffers when noise is correlated across voxels; **k-nearest neighbours** is usually the weakest
+classifiers (shrinkage LDA, linear SVM) and the simple **correlation classifier** usually
+perform best and similarly; **nonlinear** classifiers rarely help and can overfit; **Gaussian naive Bayes**,
+which ignores correlations between voxels, was consistently the weakest, with **k-nearest neighbours** next
 <Cite id="misaki2010" />. What a classifier can see matters: the correlation classifier ignores the mean
 level of a pattern. The cross-validation scheme, by contrast, can turn chance into apparent success:
 splitting trials of the same run between training and test sets produces "significant" decoding of pure
@@ -55,8 +55,9 @@ noise when conditions are grouped in time, whatever the classifier <Cite id="var
   ranking less than they change the cross-validation problem.
 - **More voxels than here.** Whole-brain patterns have tens of thousands of voxels; regularization (shrinkage,
   the SVM's C, or feature selection inside folds) becomes essential.
-- **Response normalization.** Patterns of t-values rather than betas, and the number of voxels selected
-  independently, mattered more than the classifier in one empirical comparison <Cite id="misaki2010" />.
+- **Response normalization.** In one empirical comparison, patterns of t-values rather than betas improved
+  the correlation, k-NN and SVM classifiers, and selecting fewer, more responsive voxels tended to help,
+  while normalizing pattern means had no effect <Cite id="misaki2010" />.
 - **Hyperparameters were fixed.** Tuning C or γ with nested cross-validation rarely changes conclusions for
   linear classifiers; sensible defaults often do as well <Cite id="varoquaux2017" />.
 - **Accuracy is a coarse measure.** Continuous outputs (decision values, probabilities) or cross-validated
@@ -68,8 +69,8 @@ Comparing six classifiers on category decoding from early visual and inferior te
 linear discriminant with an optimal-shrinkage covariance and the linear SVM performed best, the
 pattern-correlation classifier often performed similarly, and nonlinear classifiers (RBF SVM, k-nearest
 neighbours) never performed better and sometimes worse, suggesting overfitting. Patterns of t-values were
-advantageous over beta estimates, selecting fewer, more visually responsive voxels independently helped every
-classifier, and normalizing pattern means and standard deviations had no significant effect
+advantageous over beta estimates for most classifiers, selecting fewer, more visually responsive voxels
+independently tended to help (mostly the correlation and k-NN classifiers), and normalizing pattern means and standard deviations had no significant effect
 <Cite id="misaki2010" />. A review of cross-validation for decoders found that leave-one-out estimates are unstable
 and biased, recommended repeated random splits, reported confidence intervals of about 10 %, and found that
 default hyperparameters are often preferable to tuning for non-sparse decoders <Cite id="varoquaux2017" />.

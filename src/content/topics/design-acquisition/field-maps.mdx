@@ -24,7 +24,7 @@ Field maps correct geometric distortion, not signal lost to dropout.
 
 The scanner's main field is homogeneous in an empty bore, but a head is not uniform: air in the
 sinuses and ear canals has a different magnetic susceptibility than tissue, and the field near these
-interfaces is off by up to about 100 Hz at 3 T (roughly proportional to field strength). In EPI, an
+interfaces is off by typically 50–100 Hz at 3 T, and locally more, (roughly proportional to field strength). In EPI, an
 offset $\Delta f$ shifts the signal along the phase-encoding axis by $\Delta f / \mathrm{BW}_\mathrm{PE}$
 voxels, where $\mathrm{BW}_\mathrm{PE}$ is the bandwidth per voxel along that axis (see
 [EPI parameters](../epi-parameters/)). With a map of $\Delta f$ and the readout parameters, every voxel's
@@ -57,8 +57,8 @@ which a single corrected image cannot <Cite id="andersson2003" />.
 
 Field inhomogeneity also causes **signal dropout**: within a voxel, the field varies enough that spins
 dephase and their signals cancel. That signal is gone; unwarping cannot recover it. Dropout is reduced at
-acquisition, with thinner slices, a shorter TE, slice tilt or multi-echo
-<Cite id="deichmann2003,poser2006" />. The field also changes when the head moves or when the participant
+acquisition, with thinner slices and a shorter TE <Cite id="weiskopf2006" />, slice tilt combined with a
+z-shim gradient <Cite id="deichmann2003" />, or multi-echo <Cite id="poser2006" />. The field also changes when the head moves or when the participant
 breathes, so a single field map is only an approximation for a whole run <Cite id="hutton2002" />.
 
 <TheMath>
@@ -110,8 +110,8 @@ image considerably better.
 #### Why it matters for this method
 
 The method, implemented as TOPUP in FSL, became a standard way to correct EPI distortion for diffusion
-and functional data alike, used by the Human Connectome Project and by fMRIPrep
-<Cite id="glasser2013,esteban2019" />. A few volumes with reversed polarity take less than a minute to
+and functional data alike, used by the Human Connectome Project <Cite id="glasser2013" /> and, in current
+versions, by fMRIPrep's SDCflows <Cite id="esteban2019" />. A few volumes with reversed polarity take less than a minute to
 acquire.
 
 </ClassicResult>

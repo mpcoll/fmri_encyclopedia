@@ -14,8 +14,8 @@ heart rate, alter blood CO₂ and flow and produce genuine BOLD changes over ten
 fast effects with Fourier series in the phase of each cycle, which works even when the TR is far too
 long to sample the cycles <Cite id="glover2000" />. **Respiration volume per time (RVT)** and
 **heart rate** convolved with their response functions model the slow effects
-<Cite id="birn2008,chang2009" />. Together they matter most in the brainstem, near large vessels and
-in resting-state analyses <Cite id="harvey2008" />. Without recordings, data-driven methods
+<Cite id="birn2008,chang2009" />. Together they matter most in the brainstem <Cite id="harvey2008" />, near large vessels
+and in resting-state analyses <Cite id="birn2006" />. Without recordings, data-driven methods
 (CompCor, ICA) remove part of the same noise <Cite id="behzadi2007" />.
 </TLDR>
 
@@ -53,8 +53,9 @@ harmonic costs two regressors.
 
 Breathing more deeply or faster lowers arterial CO₂ and constricts vessels; breathing less raises CO₂
 and dilates them. These across-breath variations, at about 0.03 Hz, produce BOLD changes throughout
-grey matter that peak more than ten seconds later and overlap with resting-state networks such as the
-default mode network <Cite id="birn2006" />. Their time course is modelled by the respiration volume
+grey matter that overlap with resting-state networks such as the default mode network
+<Cite id="birn2006" />. After a single deep breath the signal rises briefly (peak at about 3 s) and then
+falls further, reaching its lowest point about 16 s later <Cite id="birn2008" />. Their time course is modelled by the respiration volume
 per time (or respiratory variation) convolved with the **respiration response function**
 <Cite id="birn2008" />. Heart-rate fluctuations have a similar slow effect, modelled with the
 **cardiac response function**; a model with both explains more grey-matter variance than respiration

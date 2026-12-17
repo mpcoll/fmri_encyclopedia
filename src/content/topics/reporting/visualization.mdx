@@ -12,11 +12,12 @@ voxels that pass a threshold, coloured on a grey brain, and makes everything bel
 zero. Taylor and colleagues argued that this all-or-nothing display hides most of the results, invites
 selection bias and misrepresents how much studies agree; they proposed to **highlight** the significant
 results while still showing the rest, for example by making sub-threshold values translucent and outlining
-the threshold <Cite id="taylor2023" />. The colour map matters as much as the threshold: rainbow maps such as
+the threshold <Cite id="taylor2023" />, a display that builds on one proposed by Allen and colleagues
+<Cite id="allen2012" />. The colour map matters as much as the threshold: rainbow maps such as
 jet do not change lightness evenly, so they invent boundaries and can make the strongest values look darker
-than weaker ones <Cite id="borland2007,crameri2020" />. Show the sign, use a diverging map for signed
-statistics and a perceptually uniform map for unsigned ones, keep the scale visible, and share the
-unthresholded map <Cite id="allen2012" />.
+than weaker ones <Cite id="borland2007,crameri2020" />. Show the sign and keep the scale visible
+<Cite id="allen2012" />, use a diverging map for signed statistics and a perceptually uniform map for unsigned
+ones <Cite id="crameri2020" />, and share the unthresholded map <Cite id="nichols2017" />.
 </TLDR>
 
 ## Intuition
@@ -115,7 +116,9 @@ $$
 \alpha_v = \min\!\left(1, \max\!\left(\alpha_0, \frac{|t_v|}{u}\right)\right),
 $$
 so vertices at or beyond the threshold are opaque, sub-threshold vertices fade linearly towards a floor
-$\alpha_0$, and the colour (hue and lightness) still codes $t_v$ itself <Cite id="taylor2023" />. The outline is
+$\alpha_0$, and the colour (hue and lightness) still codes $t_v$ itself. This is the variant used on this page;
+in AFNI's default, described by Taylor and colleagues, opacity falls quadratically to zero below the threshold,
+and their figures colour the effect estimate rather than the statistic <Cite id="taylor2023" />. The outline is
 the iso-line $|t| = u$, found on each triangle by linear interpolation along the edges where $|t| - u$ changes
 sign.
 </TheMath>
@@ -155,8 +158,9 @@ sizes, signs and the context of every cluster.
 - **A significance mask is all you need** (for example a supplementary atlas of results): the thresholded map,
   with the unthresholded one shared in a repository.
 - **An unsigned statistic** (F, probabilities, counts): a sequential, perceptually uniform map such as viridis.
-- **Grey-scale printing or colour-vision deficiencies**: check the figure in lightness only; diverging maps
-  that vary in lightness and avoid red–green contrasts survive best <Cite id="crameri2020" />.
+- **Grey-scale printing or colour-vision deficiencies**: check the figure in lightness only. Maps whose lightness
+  changes monotonically stay readable, and red–green contrasts should be avoided <Cite id="crameri2020" />; a
+  diverging map loses its sign in grey scale, so label the sign on the colour bar.
 - **Comparing panels**: one colour range and one threshold for all of them.
 </Choosing>
 

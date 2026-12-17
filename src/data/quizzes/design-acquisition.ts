@@ -852,7 +852,7 @@ export default {
           why: 'Averaging improves SNR, but both images carry the same bias.',
         },
         {
-          text: 'Use MP2RAGE, which combines two images at different inversion times in a ratio in which receive bias, proton density and T2* cancel.',
+          text: 'Use MP2RAGE, which combines two images at different inversion times in a ratio in which receive bias, proton density and T2* cancel, and transmit-field inhomogeneity largely does.',
           correct: true,
           why: 'MP2RAGE is the standard structural sequence at 7 T because it removes this intensity bias.',
         },

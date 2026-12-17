@@ -1157,24 +1157,24 @@ export default {
       ],
     },
     {
-      q: 'You estimate single-trial betas with GLMsingle and want to report response magnitudes in percent signal change. What is the problem?',
+      q: 'You estimate single-trial betas with GLMsingle using its default settings. What happens to the amplitudes after the ridge step?',
       options: [
         {
-          text: 'GLMsingle betas are inflated by its data-driven noise regressors.',
+          text: 'They stay shrunk toward zero, so magnitudes are understated.',
+          why: 'By default GLMsingle applies a post-hoc scale and offset per voxel that restores the range of the unregularized betas.',
+        },
+        {
+          text: 'They are converted to t-values.',
+          why: 'GLMsingle returns betas in percent signal change by default, not t-values.',
+        },
+        {
+          text: 'They are inflated by the data-driven noise regressors.',
           why: 'Noise regressors remove variance unrelated to the task; they do not systematically inflate the betas.',
         },
         {
-          text: 'There is no problem, because GLMsingle selects the best HRF for each voxel.',
-          why: 'Choosing an HRF per voxel improves the fit, but the ridge step still shrinks the amplitudes.',
-        },
-        {
-          text: 'GLMsingle cannot be used in slow designs.',
-          why: 'It works at any SOA; the issue is the shrinkage of amplitudes.',
-        },
-        {
-          text: 'Ridge shrinks amplitudes toward zero, so magnitudes are understated.',
+          text: 'Each voxel is rescaled to match its unregularized betas, keeping percent-signal-change units.',
           correct: true,
-          why: "GLMsingle's ridge penalty reduces variance by shrinking estimates; patterns are preserved, but the amplitudes are not percent signal change.",
+          why: 'Magnitudes stay interpretable, but shrinkage still changes the relative trial-to-trial values, especially in low-SNR voxels.',
         },
       ],
     },

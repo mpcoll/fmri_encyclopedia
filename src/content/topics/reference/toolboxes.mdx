@@ -6,7 +6,7 @@ updated: 2026-12-11
 import RtToolMatrix from '../../../components/demos/reference/RtToolMatrix.tsx';
 
 <TLDR>
-Most analyses today use **fMRIPrep** for preprocessing (it calls FreeSurfer, FSL, AFNI and ANTs internally) and then
+Many analyses today use **fMRIPrep** for preprocessing (it calls FreeSurfer, FSL, AFNI and ANTs internally) and then
 one package for statistics: **Nilearn** in Python, or **SPM**, **FSL** or **AFNI**. The four statistics packages
 implement the same GLM, but with different defaults (high-pass cutoff, autocorrelation model, inference method), so
 the package is part of the method and must be reported with its version. Tools mix well when data stay in **BIDS**
@@ -22,7 +22,7 @@ documentation is the authority.
 
 | Package | Language, licence, platform | Scope | Strengths | Typical use |
 |---|---|---|---|---|
-| **Nilearn** <Cite id="abraham2014" /> | Python; BSD; any platform (pip) | First- and second-level GLM, connectivity, decoding, permutation tests, plotting. No preprocessing. | Scriptable; built on scikit-learn and pandas; reads fMRIPrep outputs and confounds directly. | Analysis of fMRIPrep outputs, machine learning, figures. |
+| **Nilearn** <Cite id="abraham2014" /> | Python; BSD; any platform (pip) | First- and second-level GLM, connectivity, decoding, permutation tests, plotting. Smoothing, filtering and confound regression, but no motion, slice-timing or distortion correction or registration. | Scriptable; built on scikit-learn and pandas; reads fMRIPrep outputs and confounds directly. | Analysis of fMRIPrep outputs, machine learning, figures. |
 | **SPM** <Cite id="ashburner2012" /> | MATLAB (a standalone build exists); GPL | Preprocessing, GLM with ReML, random field theory inference, DCM. | Batch system; long-standing reference implementation of the GLM and random field theory; DCM. | Task fMRI from preprocessing to group maps; effective connectivity. |
 | **FSL** <Cite id="jenkinson2012" /> | C++ and shell, with GUIs; FSL licence (free for non-commercial use); Linux, macOS | Preprocessing, GLM (FEAT, FILM), Bayesian group models (FLAME), ICA (MELODIC), permutation (randomise). | Complete GUI pipeline; ICA and dual regression; permutation and TFCE. | Task and resting-state studies; ICA-based analyses. |
 | **AFNI** <Cite id="cox1996" /> | C, shell and Python scripts; open source (mostly GPL); Linux, macOS | Preprocessing, GLM with ARMA noise (3dREMLfit), group models (3dMEMA, 3dttest++), clustering, SUMA surfaces. | Fine-grained command-line control; `afni_proc.py` pipelines with detailed QC. | Script-driven task and resting-state studies. |
@@ -113,7 +113,8 @@ in turn.
   for these reasons, not only because of bugs.
 - **Mixing templates.** An atlas in `MNI152NLin6Asym` applied to data in `MNI152NLin2009cAsym` is slightly misaligned
   ([normalization](/fmri_encyclopedia/preprocessing/normalization/)).
-- **Double smoothing.** fMRIPrep's ICA-AROMA output is already smoothed; smoothing it again in the analysis package
+- **Double smoothing.** ICA-AROMA outputs (from fMRIPrep before version 23.1, or from fMRIPost-AROMA) are
+  already smoothed; smoothing them again in the analysis package
   smooths twice ([ICA denoising](/fmri_encyclopedia/preprocessing/ica-denoising/)).
 - **Applying a step twice or not at all.** fMRIPrep does slice timing and motion correction but no smoothing,
   filtering or confound regression; turning off the analysis package's own versions of the first two, and turning on

@@ -24,8 +24,8 @@ left, which is part of why it works <Cite id="parkes2018" />.
 ### Some volumes cannot be repaired
 
 A large movement changes the signal in ways that no linear function of the realignment parameters
-predicts: spin-history effects, changes in distortion and coil sensitivity, and widespread signal drops
-that last several seconds <Cite id="friston1996m,power2014" />. Regression leaves much of this
+predicts: spin-history effects, interactions with field inhomogeneity, and widespread signal changes (often
+decreases) that can persist for more than 10 s <Cite id="friston1996m,power2014" />. Regression leaves much of this
 artifact (see [nuisance regression](../nuisance-regression/)). Censoring gives up on these volumes:
 they contribute nothing to the estimates.
 
@@ -151,14 +151,14 @@ adults, made controlling motion a requirement for any group comparison of connec
 </ClassicResult>
 
 <Choosing>
-- **Resting-state connectivity**: censor at FD 0.2–0.5 mm (with DVARS if desired), with neighbouring
-  volumes, and exclude participants with less than about 5 minutes left
+- **Resting-state connectivity**: censor at FD 0.2–0.5 mm (with DVARS if desired), optionally with neighbouring
+  volumes <Cite id="power2012" />, and exclude participants with less than about 4–5 minutes left
   <Cite id="power2014,parkes2018" />. Combine with a benchmarked regression model.
-- **Task fMRI**: spike regressors for volumes above FD 0.5–0.9 mm in the GLM; check the number of
-  events remaining.
+- **Task fMRI**: spike regressors for volumes above FD 0.5–0.9 mm in the GLM, without censoring the
+  neighbouring volumes; check the number of events remaining <Cite id="siegel2014" />.
 - **Analyses that need continuous data** (frequency measures, dynamic connectivity, some filters):
-  prefer regression-based denoising with global signal or ICA-AROMA, or interpolate censored volumes
-  before filtering <Cite id="wang2024" />.
+  prefer regression of motion parameters, mean WM/CSF signals and the global signal <Cite id="wang2024" />,
+  or interpolate censored volumes before filtering <Cite id="power2014" />.
 - **High-motion populations** (children, patients): plan for exclusions when choosing the sample size
   and scan duration, and acquire more data per participant.
 </Choosing>

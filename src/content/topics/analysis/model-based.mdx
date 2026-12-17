@@ -33,10 +33,10 @@ trial by trial has a positive effect of the modulator.
 
 The model's free parameters, such as the learning rate and, for choices, the softmax inverse
 temperature, are usually fitted to each participant's behaviour by maximum likelihood, or estimated
-hierarchically across participants and then fixed in the fMRI analysis <Cite id="odoherty2007" />.
+hierarchically across participants and then fixed in the fMRI analysis <Cite id="odoherty2007,wilson2019" />.
 Fitting them to the fMRI data instead is possible but circular unless done on independent data, and
 the fMRI fit is often surprisingly flat across parameter values, because the regressors for different
-learning rates are highly correlated.
+learning rates are highly correlated <Cite id="wilson2015" />.
 
 <Demo title="A prediction-error regressor and what it can and cannot tell" todo="Move the Learning rate in the analysis model and watch how little the t changes. Then set The voxel encodes to Reward only and compare the t of the PE regressor and the PE split into reward and value." insight="A significant prediction-error regressor does not show that a region encodes prediction errors, because correlated signals such as reward fit it too; testing the reward and value components separately tells them apart." caption="A learner's value (green) and prediction errors (red) across 80 trials with a reversal. When the voxel encodes prediction errors with a learning rate of 0.3, the PE regressor fits best at that rate, but its t changes little between learning rates of 0.1 and 0.8 (about 5.6 to 6.1), so the fMRI data say little about the learning rate. A reward-only regressor also fits well, because prediction errors and rewards correlate at about 0.8. Switch the voxel to encode reward only: the PE regressor is still strongly significant, with the best fit at the smallest learning rate, where the PE is nearly the reward itself. Splitting the PE into its reward and expected-value components separates the two cases: a true prediction-error voxel shows a positive reward effect and a negative value effect, a reward voxel only the first.">
   <ModelBasedDemo client:visible />
@@ -46,7 +46,7 @@ learning rates are highly correlated.
 
 A prediction error is reward minus expectation. Showing that a region tracks the prediction error, and
 not just the reward, requires showing both components with opposite signs: activity rising with the
-reward received and falling with the reward expected <Cite id="odoherty2007" />. The same logic applies
+reward received and falling with the reward expected <Cite id="rutledge2010" />. The same logic applies
 to other model variables: identify which simpler quantities the variable is correlated with in the task
 (reward, choice, reaction time, surprise, stimulus features), and design the task or the analysis so
 they can be separated. Model comparison on the neural data, by fitting competing models' regressors
@@ -104,7 +104,7 @@ described by temporal-difference learning are expressed in the human brain.
 It was one of the first studies to use the hidden variable of a learning model, rather than a task
 condition, as the regressor, linking a computational theory developed for dopamine neurons to human
 fMRI. It established the template, model fitted, variable convolved and regressed, followed by
-thousands of model-based studies <Cite id="odoherty2007" />.
+a large literature of model-based studies <Cite id="odoherty2007" />.
 
 </ClassicResult>
 
@@ -125,7 +125,7 @@ thousands of model-based studies <Cite id="odoherty2007" />.
 | Decision | Recommended default | Trade-off |
 |---|---|---|
 | **Parameter source** | Fitted to behaviour (hierarchical or per participant) | Fitting to fMRI is circular without independent data. |
-| **Modulator scaling** | Mean-centred within run | Without centring, the modulator absorbs the mean event response. |
+| **Modulator scaling** | Mean-centred within run | Without centring, the modulator's slope is unchanged, but the unmodulated regressor estimates the response at a modulator value of zero instead of the mean event response <Cite id="mumford2015" />. |
 | **Unmodulated regressors** | Always included for each event type | Omitting them lets the modulator capture the mean response. |
 | **Correlated modulators** | Enter together; do not orthogonalize by default | Orthogonalizing assigns shared variance arbitrarily <Cite id="mumford2015" />. |
 | **Composite variables** | Test their components separately as well | Requires designs where the components are not collinear. |
@@ -137,8 +137,9 @@ thousands of model-based studies <Cite id="odoherty2007" />.
 - **Fitting the learning rate to the fMRI data** and reporting the fit on the same data.
 - **Assuming the fMRI data constrain the parameters.** Regressors for different parameter values are
   highly correlated, so the fit is flat; parameter recovery should be checked on behaviour.
-- **Serial orthogonalization** of model variables, which changes the meaning of every regressor but the
-  first <Cite id="mumford2015" />.
+- **Serial orthogonalization** of model variables, which gives the variance shared between modulators to
+  those entered earlier, so every modulator except the last is no longer adjusted for the ones after it and
+  its meaning depends on the order <Cite id="mumford2015" />.
 - **Cue and outcome too close in time**, so their regressors (and the value and prediction-error
   modulators) cannot be separated; jitter the cue–outcome interval.
 - **Ignoring model misfit**, such as participants who did not learn, whose model variables are noise.

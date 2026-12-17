@@ -9,11 +9,11 @@ import DecisionGuide from '../../../components/demos/DecisionGuide.tsx';
 <TLDR>
 No single-trial estimator is best everywhere. In **slow designs** they all agree. In **rapid designs**,
 **LSS** gives the most stable estimates and the best patterns when true trial-to-trial variability is small
-relative to noise <Cite id="mumford2012lss" />; **LSA** recovers real trial-to-trial differences better when
+relative to noise <Cite id="mumford2012lss,abdulrahman2016" />; **LSA** recovers real trial-to-trial differences better when
 that variability is large <Cite id="abdulrahman2016" />; **ridge-regularized LSA**, the core of GLMsingle,
 sits between them and was the most reliable on large condition-rich data sets <Cite id="prince2022" />. Every
 estimator makes neighbouring estimates dependent (anticorrelated for LSA, positively correlated for LSS), so
-analyses must keep runs separate <Cite id="mumford2014" />.
+analyses must keep runs separate <Cite id="mumford2014,abdulrahman2016" />.
 </TLDR>
 
 ## What differs

@@ -25,7 +25,7 @@ exclusion criteria in advance, and report benchmarks such as QC-FC for your own 
 | <span class="visually-hidden">Property</span> | 24P | 24P + WM/CSF | 24P + aCompCor | ICA-AROMA + WM/CSF | + GSR | + censoring |
 |---|---|---|---|---|---|---|
 | **Residual motion–connectivity relation** | large | moderate to large | moderate (good in low motion) | small to moderate | small | smallest |
-| **Distance dependence** | present | present | reduced | can remain | increased | smallest |
+| **Distance dependence** | present | present | present | low to moderate | increased | smallest |
 | **Degrees of freedom lost** | 24 | 26 | 24 + components | number of components + 2 | + 1 to 4 | + censored volumes |
 | **Continuous time series** | yes | yes | yes | yes | yes | no |
 | **Changes the meaning of correlations** | no | no | no | no | yes: shifts them towards negative | no |
@@ -73,8 +73,9 @@ match to true networks).
   <RealArenaDemo client:visible />
 </Demo>
 
-The adults reproduce the published comparisons: motion and tissue regressors alone are not enough, while
-aCompCor, GSR, ICA-AROMA and censoring all bring QC-FC close to chance <Cite id="ciric2017,parkes2018" />. The children
+The adults reproduce the published comparisons: motion and tissue regressors alone are not enough
+<Cite id="ciric2017,parkes2018" />, while aCompCor, GSR, ICA-AROMA and censoring all bring QC-FC close to
+chance, as Parkes and colleagues found in low-motion data <Cite id="parkes2018" />. The children
 do not: in a sample of young children, much of what censoring achieves comes from excluding participants, as Parkes
 and colleagues found. No ranking of strategies transfers automatically from one sample to another.
 
@@ -170,7 +171,7 @@ some strategies behaved differently across datasets or fMRIPrep versions <Cite i
       r_nogsr: {
         result: 'ICA-AROMA + WM/CSF ("ica_aroma") or 24P + aCompCor ("compcor")',
         href: '../ica-denoising/',
-        body: 'Good artifact removal without GSR in low-motion data.',
+        body: 'Good artifact removal without GSR in low-motion data. fMRIPrep 23.1 and later no longer produce ICA-AROMA outputs (use fMRIPost-AROMA), and data-driven strategies behaved inconsistently across fMRIPrep versions.',
         caveats: ['Check QC-FC; aCompCor degrades in high-motion data.'],
       },
       r_continuous: {

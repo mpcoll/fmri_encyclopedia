@@ -13,8 +13,9 @@ effect's size (the **matched filter theorem**), **improves overlap** between par
 anatomy and function are imperfectly aligned, and makes the data fit the assumptions of random field
 theory <Cite id="mikl2008" />. It **blurs** effects smaller than the kernel, merges nearby effects,
 shifts peaks, inflates the apparent extent of activations and mixes signal across tissue boundaries.
-The kernel should match the expected effect size and analysis: around 6–8 mm for standard group
-analyses of 2–3 mm data <Cite id="mikl2008" />, less or none for high-resolution, surface-based or
+The kernel should match the expected effect size and analysis: around 6–8 mm in common practice for
+standard group analyses of 2–3 mm data (Mikl and colleagues found about 8 mm optimal for data resampled to
+3 mm) <Cite id="mikl2008" />, less or none for high-resolution, surface-based or
 multivariate analyses.
 </TLDR>
 
@@ -55,8 +56,10 @@ the main reason group analyses use larger kernels than the matched-filter argume
 
 Random field theory, used for family-wise error correction in SPM, assumes a smooth statistical image
 with a known smoothness; smoothing makes the residuals smooth enough for the theory to hold. Cluster-level
-inference is strongly affected by smoothness, and the residuals' smoothness should be estimated from the
-data rather than assumed equal to the kernel <Cite id="eklund2016" /> (see the inference pages).
+inference depends strongly on smoothness, and its validity also depends on the shape of the spatial
+autocorrelation: real fMRI noise has heavier tails than the Gaussian that random field theory assumes, which
+inflates cluster false positives even when smoothness is estimated from the residuals <Cite id="eklund2016" />
+(see the inference pages).
 
 ### What smoothing costs
 
@@ -107,9 +110,9 @@ approximately $\mathrm{FWHM} = \sqrt{\mathrm{FWHM}_0^2 + \mathrm{FWHM}_k^2}$.
 
 Mikl and colleagues analysed data from 20 volunteers performing a visual oddball task, smoothing with
 Gaussian kernels from 2 to 30 mm FWHM in 2-mm steps, applied to the fMRI data, to the single-subject
-contrast images, or both, before a random-effects group analysis. They evaluated five regions of
-interest: position of the nearest local maximum, t value, corrected threshold, effect size and
-residuals.
+contrast images, or both, before a random-effects group analysis. In five regions of interest they measured
+the position of the nearest local maximum, the t value, the corrected threshold, the effect size and the
+residuals, among other parameters.
 
 #### What they found
 
@@ -127,11 +130,12 @@ not on a universal rule.
 </ClassicResult>
 
 <Choosing>
-- **Standard group analysis in volume space, 2–3 mm voxels**: 6–8 mm FWHM <Cite id="mikl2008" />.
+- **Standard group analysis in volume space, 2–3 mm voxels**: 6–8 mm FWHM (about 8 mm was optimal in one systematic comparison) <Cite id="mikl2008" />.
 - **Small structures or fine topography** (amygdala subnuclei, retinotopy, layers): little or no
   smoothing, or smoothing restricted to the structure.
 - **Surface-based analysis**: smooth along the surface (4–6 mm) instead of in the volume.
-- **Multivariate pattern analysis**: no or light smoothing (≤ 4 mm) <Cite id="kamitani2010,opdebeeck2010" />.
+- **Multivariate pattern analysis**: usually no or light smoothing (≤ 4 mm) by convention, although moderate
+  smoothing often does not reduce decoding accuracy <Cite id="opdebeeck2010,kamitani2010" />.
 - **ROI analysis**: no smoothing is needed, since averaging within the ROI already reduces noise.
 </Choosing>
 

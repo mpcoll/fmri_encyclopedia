@@ -7,7 +7,7 @@ import SingleTrialDemo from '../../../components/demos/analysis/SingleTrialDemo.
 
 <TLDR>
 Multivariate pattern analysis, representational similarity analysis and beta-series connectivity need
-one response estimate per trial rather than one per condition <Cite id="rissman2004" />. **Least squares
+one response estimate per trial rather than one per condition <Cite id="rissman2004,mumford2012lss" />. **Least squares
 all (LSA)** puts one regressor per trial in a single GLM; in rapid designs neighbouring regressors
 overlap, so the estimates become noisy and neighbouring estimates anticorrelated. **Least squares
 separate (LSS)** fits one GLM per trial, with that trial and one regressor for all other trials; it
@@ -141,7 +141,7 @@ both <Cite id="prince2022" />.
 |---|---|---|
 | **Estimator** | LSS for rapid designs; LSA for slow designs | LSS biases toward the mean; LSA is noisy when regressors overlap. |
 | **"Other trials" regressor** | One for all other trials, or one per condition | Per-condition regressors model neighbours better; check they do not use test labels in a way that leaks. |
-| **Regularization** | GLMsingle (ridge, chosen by cross-validation) | Shrinks amplitudes toward zero; patterns, not magnitudes, are preserved. |
+| **Regularization** | GLMsingle (ridge, chosen by cross-validation) | Ridge shrinks the estimates, but by default GLMsingle rescales each voxel's betas (scale and offset) to match the unregularized ones, keeping percent-signal-change units; regularization mainly changes the relative trial-to-trial values <Cite id="prince2022" />. |
 | **HRF** | Canonical; voxel-specific library in GLMsingle | Flexible HRFs add variance with few trials. |
 | **Patterns used** | Betas or t-values (beta divided by its standard error) | t-values down-weight noisy voxels and trials. |
 | **Cross-validation** | Leave one run out | Splitting trials within a run inflates or biases accuracy. |
@@ -151,11 +151,13 @@ both <Cite id="prince2022" />.
 - **Comparing patterns within a run.** Estimates of nearby trials are correlated for every estimator; pair
   patterns across runs <Cite id="mumford2014" />.
 - **Using LSA in a rapid design without checking collinearity.** Inspect the correlation between
-  neighbouring trial regressors; above about 0.3, LSA estimates are very noisy.
-- **Interpreting LSS estimates as trial-to-trial variability.** LSS pulls estimates toward the mean.
+  neighbouring trial regressors: the higher it is, the noisier LSA's estimates, and how much that matters
+  depends on trial-to-trial variability relative to noise <Cite id="abdulrahman2016" />.
+- **Interpreting LSS estimates as trial-to-trial variability.** LSS smooths estimates over neighbouring trials.
 - **Same trial order for every participant.** Order effects then become systematic across the group.
 - **Forgetting nuisance regressors.** Motion spikes affect single trials much more than averages.
-- **Reading GLMsingle amplitudes as percent signal change.** Ridge shrinks amplitudes.
+- **Assuming regularized betas keep the trial-to-trial structure of unregularized ones.** Shrinkage and
+  GLMsingle's rescaling change relative trial values, especially in low-SNR voxels.
 </Pitfalls>
 
 <Reporting>

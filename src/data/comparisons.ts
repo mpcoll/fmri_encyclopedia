@@ -275,7 +275,7 @@ export const COMPARE_PAGES: ComparePage[] = [
           criterion: 'Residual motion–connectivity relation',
           cells: ['large', 'moderate to large', 'moderate (good in low motion)', 'small to moderate', 'small', 'smallest'],
         },
-        { criterion: 'Distance dependence', cells: ['present', 'present', 'reduced', 'can remain', 'increased', 'smallest'] },
+        { criterion: 'Distance dependence', cells: ['present', 'present', 'present', 'low to moderate', 'increased', 'smallest'] },
         {
           criterion: 'Degrees of freedom lost',
           cells: ['24', '26', '24 + components', 'number of components + 2', '+ 1 to 4', '+ censored volumes'],

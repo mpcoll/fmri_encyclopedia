@@ -12,8 +12,8 @@ comparison) is run, with cross-validation, on the voxels inside the sphere, and 
 to the sphere's centre; moving the sphere through the brain gives an **information map**. Searchlights
 detect information that univariate mapping misses, but the map is **not** a map of informative voxels:
 a single informative voxel makes every sphere that contains it significant, so clusters are inflated
-to the sphere's size and shape, and the map does not say whether information comes from a
-fine-grained pattern or a simple mean difference <Cite id="etzel2013" />. Use a radius of about 2–3
+to the sphere's size and shape, <Cite id="etzel2013" />, and the map does not say whether information comes from a
+fine-grained pattern or a simple mean difference <Cite id="hebart2018" />. Use a radius of about 2–3
 voxels, test at the group level with permutation-based methods, and confirm key findings with
 follow-up analyses.
 </TLDR>
@@ -45,7 +45,7 @@ information, every sphere that includes it decodes well, so the map shows a blob
 around it. Conversely, a weak pattern spread over a large region can be missed by small spheres, which
 see too few informative voxels. And a sphere that overlaps a region with a uniform activation
 difference decodes as well as one containing a fine-grained pattern: the classifier does not care what
-kind of difference it uses <Cite id="etzel2013" />.
+kind of difference it uses <Cite id="hebart2018" />.
 
 <Demo title="One map, four kinds of information" todo="Change the Searchlight radius and compare the significant centres with the true information on the left, especially around the single informative voxel. Then raise the Trials per condition per run." insight="A searchlight map shows where a sphere contains information, not where the information is: significant blobs take the size of the sphere, and a uniform activation looks the same as a fine-grained pattern." caption="The left panel shows where the information truly is. A single informative voxel produces as many significant centres as there are voxels in the searchlight (5, 13 or 29 for radii 1–3): the blob is the sphere, not the effect. From radius 2 upward, the 16-voxel fine-grained patch produces a cluster larger than itself, and the uniform activation is detected just like a pattern. Small spheres miss most of the broad, weak pattern (1 of 100 voxels at radius 1, 25 at radius 3); larger spheres detect more of it but blur everything else. Add trials to raise sensitivity everywhere; a few isolated significant centres then appear far from any information, because the binomial threshold assumes independent test trials (on pure noise it is exceeded two to four times more often than its nominal 0.1 %).">
   <SearchlightDemo client:visible />
@@ -56,8 +56,10 @@ kind of difference it uses <Cite id="etzel2013" />.
 Searchlight maps are computed in each participant (usually in native space, then normalized) and
 combined at the group level. Accuracy cannot fall meaningfully below chance, so a one-sample t-test of
 accuracy minus chance tests whether information is present in **some** participants, not in the typical
-participant; permutation-based approaches, in which labels are shuffled within participants to build a
-null distribution of group maps, are preferred (see [permutation tests](../../statistics/permutation/)).
+participant <Cite id="allefeld2016" />. Permutation-based approaches, in which labels are shuffled within
+participants to build a null distribution of group maps, avoid normality assumptions (see
+[permutation tests](../../statistics/permutation/)), but a claim about the typical participant needs
+prevalence inference <Cite id="allefeld2016" />.
 Because neighbouring searchlights share most of their voxels, the maps are smooth even without
 spatial smoothing, which matters for cluster-based correction.
 
@@ -126,11 +128,11 @@ that confirmatory and sensitivity tests should be a necessary part of interpreti
 <Decisions>
 | Decision | Recommended default | Trade-off |
 |---|---|---|
-| **Radius** | 2–3 voxels (6–10 mm for 2–3 mm voxels) | Larger: more sensitive to broad, weak patterns; more dilation and less specificity. |
+| **Radius** | 2–3 voxels (about 4–9 mm for 2–3 mm voxels) <Cite id="kriegeskorte2006" /> | Larger: more sensitive to broad, weak patterns; more dilation and less specificity. |
 | **Input** | Run-wise or single-trial betas, unsmoothed or lightly smoothed, in native space | Smoothing and normalization before the searchlight blur fine-grained patterns. |
 | **Classifier** | Linear (linear SVM, LDA with shrinkage, correlation) | Non-linear classifiers add flexibility the small samples rarely support. |
 | **Cross-validation** | Leave one run out | Splitting trials within a run leaks information. |
-| **Group inference** | Permutation-based: shuffle labels within participants, or sign-flip accuracy − chance | A t-test on accuracies tests prevalence poorly. |
+| **Group inference** | Permutation-based: shuffle labels within participants, or sign-flip accuracy − chance | Both test whether information is present in some participants; for the typical participant use prevalence inference <Cite id="allefeld2016" />. |
 | **Multiple comparisons** | Cluster- or TFCE-based correction on the group map | Neighbouring searchlights are strongly dependent. |
 </Decisions>
 

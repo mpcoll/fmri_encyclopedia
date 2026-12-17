@@ -46,8 +46,8 @@ lines and uses the different sensitivities of the receive coils to undo the alia
 
 A conventional sequence acquires one k-space line per excitation, so an image takes seconds to
 minutes. **EPI** acquires the whole of k-space after a single excitation, by switching the readout
-gradient back and forth and adding a small "blip" of phase-encoding gradient between lines
-<Cite id="mansfield1977" />. With 64 lines and about 0.5 ms per line, a slice is read in about
+gradient back and forth while a weak phase-encoding gradient moves through the other direction of k-space
+<Cite id="mansfield1977" />; modern EPI applies it as a short "blip" between lines. With 64 lines and about 0.5 ms per line, a slice is read in about
 30 ms, and a whole brain in 1–2 s.
 
 The **echo time** is the moment the centre of k-space is acquired, when the BOLD contrast is set
@@ -71,10 +71,11 @@ temporal lobes). There, EPI shows two artifacts:
   compressing others. It can be corrected with a field map (see
   [distortion correction](../../preprocessing/distortion-correction/)). Reversing the
   phase-encoding direction reverses the displacement, which is how reverse phase-encoding field
-  maps work <Cite id="jezzard1995" />.
+  maps work <Cite id="andersson2003" />.
 - **Dropout**: the field also varies *through* the slice, so spins within a voxel dephase and
-  their signals cancel. The signal is lost, and no post-processing can recover it. Thinner slices,
-  a shorter TE or tilted slices reduce dropout <Cite id="deichmann2003" />.
+  their signals cancel. The signal is lost, and no post-processing can recover it. Thinner slices
+  and a shorter TE reduce dropout; tilting the slices and adding a z-shim gradient can recover signal in
+  orbitofrontal cortex <Cite id="deichmann2003" />.
 
 <Demo title="EPI distortion and dropout" todo="Raise Echo spacing or switch Field strength to 7 T and watch the frontal lobe move away from the blue dots; then choose Blip down (reversed). Finally increase Slice thickness and Echo time (TE) to see dropout grow." insight="Distortion and dropout have different causes and remedies: distortion moves signal along the phase-encoding axis and can be corrected with a field map, while dropout is signal that is lost and no post-processing can bring back." caption="A simulated field offset (left) from the frontal sinuses and the ear canals, and the resulting gradient-echo EPI (right). Blue dots show where the edge of the brain really is. Lengthen the echo spacing or move to 7 T and the frontal lobe moves further; flip the phase-encoding polarity and it moves the other way; acceleration shortens the effective echo spacing and reduces the displacement. Dropout depends on slice thickness and TE, not on the echo spacing.">
   <DistortionDemo client:visible />
@@ -123,8 +124,8 @@ slice thickness halves $\Delta f_z$.
 
 In the 1970s, MR images were acquired one line at a time, with a wait between excitations for the
 magnetization to recover: an image took minutes. Mansfield proposed acquiring all the lines of an
-image after a single excitation, by rapidly reversing the readout gradient and stepping through the
-other direction between echoes: the principle of echo-planar imaging.
+image after a single excitation, by rapidly reversing the readout gradient while a weak gradient in
+the other direction moved the acquisition across the image: the principle of echo-planar imaging.
 
 #### What they found
 
@@ -134,8 +135,8 @@ widely available in the late 1980s and early 1990s.
 
 #### Why it matters for fMRI
 
-Without EPI, the first human BOLD studies of 1992 <Cite id="kwong1992,bandettini1992" /> and today's
-whole-brain acquisitions every second would not be possible. The same design that makes EPI fast,
+Two of the first human BOLD studies of 1992 used EPI <Cite id="kwong1992,bandettini1992" />, and today's
+whole-brain acquisitions every second would not be possible without it. The same design that makes EPI fast,
 a slow traversal of k-space along phase encoding, is the cause of its distortion and its
 sensitivity to field inhomogeneity.
 

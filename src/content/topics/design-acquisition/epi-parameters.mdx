@@ -9,8 +9,9 @@ import ProtocolCalculatorDemo from '../../../components/demos/acquisition/Protoc
 <TLDR>
 An fMRI protocol is a set of interacting choices. **Voxel size** sets image SNR, but temporal SNR
 levels off once physiological noise dominates, so large voxels give diminishing returns and small voxels
-lose sensitivity quickly <Cite id="kruger2001,triantafyllou2005" />. **TE** should be close to the T2*
-of the tissue of interest (about 25–35 ms at 3 T). **TR** is not chosen freely: it is the number of
+lose sensitivity quickly <Cite id="kruger2001,triantafyllou2005" />. **TE** is usually set somewhat below
+the T2* of cortical grey matter (25–35 ms at 3 T, where grey-matter T2* is roughly 45–65 ms), trading peak
+BOLD contrast for less dropout in regions with short T2*. **TR** is not chosen freely: it is the number of
 slices times the time per slice, divided by any multiband factor. The **readout duration** sets the
 geometric distortion and contributes to signal dropout near air-filled sinuses. Choose with the
 research question in mind (which regions, which spatial scale, which temporal resolution), then keep
@@ -135,8 +136,9 @@ somewhat costs less temporal SNR than the loss of signal suggests.
 - **Standard whole-brain studies at 3 T**: 2–3 mm isotropic voxels, TE about 30 ms, TR 1–2 s (with
   multiband if needed), Ernst flip angle, full coverage including the cerebellum.
 - **Regions with short T2* (orbitofrontal cortex, inferior temporal lobe, amygdala)**: shorter TE
-  (20–25 ms), thinner slices, a tilted slice orientation, in-plane acceleration to shorten the readout,
-  or multi-echo <Cite id="deichmann2003,poser2006" />.
+  (20–25 ms) and thinner slices <Cite id="weiskopf2006" />, a tilted slice orientation with a z-shim
+  preparation gradient <Cite id="deichmann2003" />, in-plane acceleration to shorten the readout, or
+  multi-echo <Cite id="poser2006" />.
 - **High spatial resolution** (< 2 mm): acceleration to keep the readout and TR manageable, and
   preferably a higher field; expect lower tSNR per voxel (see [high-field fMRI](../high-field/)).
 - **High temporal resolution** (TR < 1 s): multiband; see [acceleration](../acceleration/) for what a
@@ -147,7 +149,7 @@ somewhat costs less temporal SNR than the loss of signal suggests.
 | Decision | Recommended default | Trade-off |
 |---|---|---|
 | **Voxel size** | 2–2.5 mm isotropic at 3 T | Smaller: more detail and less partial voluming and dropout, but lower SNR and longer TR. |
-| **TE** | ≈ T2* of the target region (25–35 ms at 3 T, 20–25 ms at 7 T) | Shorter keeps signal near sinuses but lowers BOLD contrast elsewhere. |
+| **TE** | Somewhat below grey-matter T2* (typically 25–35 ms at 3 T, 20–25 ms at 7 T); closer to the local T2* for regions where it is short | Shorter keeps signal near sinuses but lowers BOLD contrast elsewhere. |
 | **TR** | 0.8–2 s | Shorter: more samples and better physiological-noise modelling, but lower SNR per volume and more acceleration artifacts. |
 | **Flip angle** | Ernst angle for grey matter at the chosen TR | Lower angles reduce inflow effects and SAR. |
 | **Coverage** | Whole brain, including the cerebellum | Partial coverage allows a shorter TR or smaller voxels but limits what can be analysed. |

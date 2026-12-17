@@ -95,7 +95,9 @@ $$
 
 where tied pairs count as zero, so models that predict many ties are not favoured <Cite id="nili2014" />.
 
-**Noise ceiling.** With participant RDMs $\mathbf{d}_s$ and group mean $\bar{\mathbf{d}}$,
+**Noise ceiling.** With participant RDMs $\mathbf{d}_s$ and group mean $\bar{\mathbf{d}}$ (computed after the
+transform that suits $\tau$, for example rank-transforming for Spearman; for Kendall's $\tau_A$ Nili and
+colleagues find the best-fitting RDM iteratively), approximately
 upper $= \tfrac{1}{S}\sum_s \tau(\mathbf{d}_s, \bar{\mathbf{d}})$ and lower $= \tfrac{1}{S}\sum_s \tau(\mathbf{d}_s, \bar{\mathbf{d}}_{-s})$.
 </TheMath>
 

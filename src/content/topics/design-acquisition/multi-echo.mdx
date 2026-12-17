@@ -114,8 +114,9 @@ for fMRI rather than a specialist technique, with the largest benefits where sin
   is hard to model, or in populations that move.
 - **Use single-echo** when the protocol is already limited by TR or resolution and the regions of
   interest have normal T2*, or when the analysis pipeline cannot handle multiple echoes.
-- **Denoise with ME-ICA (tedana)** for resting-state and naturalistic data; for task data, an optimal
-  combination alone already gives most of the sensitivity gain.
+- **Denoise with ME-ICA (tedana)** for resting-state and naturalistic data; for task data, optimal
+  combination already gives a sizeable gain, and ME-ICA can raise effect sizes further but needs careful
+  review of task-correlated components <Cite id="kundu2017" />.
 </Choosing>
 
 <Decisions>
@@ -125,15 +126,15 @@ for fMRI rather than a specialist technique, with the largest benefits where sin
 | **First TE** | As short as possible (≈ 12–15 ms at 3 T) | Captures signal in short-T2* regions. |
 | **Echo spacing** | As short as the readout allows (in-plane acceleration 2–3) | Longer spacing pushes late echoes into noise. |
 | **Acceleration** | Multiband 2–4 and in-plane 2 | Needed to keep TR ≤ 1.5–2 s. |
-| **Combination** | T2*-weighted (tedana `t2smap`) | Simple averaging loses much of the gain. |
+| **Combination** | T2*-weighted (tedana `t2smap`) | Simple summation recovers much of the gain; T2*-weighting adds a smaller further improvement <Cite id="posse1999,poser2006" />. |
 | **Denoising** | ME-ICA with manual review of classifications | Automatic classification can mislabel components. |
 </Decisions>
 
 <Pitfalls>
 - **Running motion correction on each echo separately.** Estimate motion on one echo (usually the
   first) and apply the same transforms to all echoes.
-- **Slice-timing and distortion correction after combination only.** Apply the same corrections
-  consistently to all echoes, or combine first and correct the combined series; do not mix.
+- **Correcting only the combined series.** Apply slice-timing, motion and distortion correction to each
+  echo in the same way (same transforms) before combination; ME-ICA needs the corrected echo-wise data.
 - **Treating ME-ICA as automatic.** Inspect the component classifications, especially when task
   effects are strong, since task-correlated components can be misclassified.
 - **Over-long echo trains.** If the last echo comes at 70–90 ms in a region with T2* of 20 ms, it is

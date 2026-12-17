@@ -8,7 +8,7 @@ import EncodingDemo from '../../../components/demos/analysis/EncodingDemo.tsx';
 <TLDR>
 An **encoding model** predicts each voxel's response from a quantitative description of the stimulus or
 task, a **feature space**: Gabor filters for images, motion energy for movies, word embeddings for
-stories, or the activations of a deep network <Cite id="naselaris2011" />. The model is linear in the
+stories <Cite id="huth2016" />, or the activations of a deep network <Cite id="naselaris2011" />. The model is linear in the
 features, so it is a GLM with many regressors; with many features and correlated predictors, it is fitted
 with **regularized regression** (usually ridge), with the penalty chosen by cross-validation within the
 training data. The test is **prediction accuracy on held-out data** never used for fitting, compared

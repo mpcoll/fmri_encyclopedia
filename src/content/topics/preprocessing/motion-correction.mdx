@@ -32,8 +32,8 @@ A reference volume is chosen: the first, the middle, a mean, or a single-band re
 every other volume, an optimizer searches for the six parameters that make the transformed volume most
 similar to the reference, usually by minimizing the sum of squared differences or maximizing
 normalized correlation. The volume is then resampled in the reference position by interpolation
-<Cite id="jenkinson2002" />. Realignment is accurate to a few hundredths of a millimetre in
-simulations; its main limitations come from what motion does to the signal, not from the
+<Cite id="jenkinson2002" />. Realignment is accurate to about a tenth of a millimetre (well below a voxel)
+in simulations <Cite id="jenkinson2002" />; its main limitations come from what motion does to the signal, not from the
 registration itself.
 
 <Demo
@@ -87,8 +87,9 @@ $$
 $$
 
 **Volterra expansion.** Because motion effects depend on current and previous positions, motion
-regressors are often expanded to the six parameters, their temporal derivatives, and the squares of
-both (24 regressors) <Cite id="friston1996m,satterthwaite2013" />.
+regressors are often expanded to 24: either the six parameters at the current and previous volume plus
+their squares <Cite id="friston1996m" />, or the parameters, their temporal derivatives and the squares of
+both <Cite id="satterthwaite2013" />. The linear terms span the same space; the quadratic terms differ.
 </TheMath>
 
 ## A classic result

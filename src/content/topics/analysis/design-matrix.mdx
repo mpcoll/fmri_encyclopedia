@@ -34,7 +34,8 @@ samples it at the scan times. Choices made here matter:
 
 ### Nuisance columns
 
-- **Drift**: low-frequency cosines (Nilearn, SPM) or a high-pass filter applied to data and design (FSL)
+- **Drift**: low-frequency cosine regressors (Nilearn), or a high-pass filter applied to both data and design
+  (SPM, which uses the same discrete cosine set, and FSL)
   (see [temporal filtering](../../preprocessing/temporal-filtering/)).
 - **Motion and other confounds** from fMRIPrep: realignment parameters and their expansions, CompCor
   components, or one regressor per censored volume (see
@@ -70,7 +71,8 @@ offers orthogonalization as an option in its design setup <Cite id="mumford2015"
 ### Rank deficiency
 
 If one column is an exact linear combination of others, for example a regressor for every condition
-plus a constant in a design with no baseline periods, the betas are not uniquely defined. Software then
+plus a constant in a design with no baseline periods (exactly so before convolution, almost exactly
+after it), the betas are not uniquely or reliably defined. Software then
 uses a pseudo-inverse, and only contrasts that do not depend on the arbitrary part (estimable contrasts)
 are meaningful. Check the rank and the condition number of the design matrix.
 
@@ -81,7 +83,8 @@ $$
 x_k(t) = \sum_j \int_{o_j}^{o_j + d_j} h(t - s)\, \mathrm{d}s ,
 $$
 
-with $h$ the HRF, evaluated at the scan times (usually at the middle of each acquisition).
+with $h$ the HRF, evaluated at the scan times: by default the middle of each acquisition in SPM12 and its start in Nilearn
+(`slice_time_ref`), which should match the slice-timing reference.
 
 **Variance of a beta.** For OLS, $\mathrm{Var}(\hat\beta_k) = \sigma^2 [(\mathbf{X}^\top\mathbf{X})^{-1}]_{kk}$,
 which can be written

@@ -11,9 +11,9 @@ A GLM regressor is the stimulus timing convolved with an assumed **haemodynamic 
 which is efficient when the assumption holds. Real responses differ in latency and width between
 participants and regions by a second or more <Cite id="handwerker2004,aguirre1998" />. **Basis sets**
 relax the assumption: the canonical HRF plus its **temporal derivative** absorbs small latency shifts
-and adding the **dispersion derivative** absorbs width changes <Cite id="friston1998" />. A **finite
-impulse response (FIR)** model estimates the response at each time bin with no assumed shape
-<Cite id="glover1999" />. Flexibility buys robustness and shape estimates at the cost of more parameters,
+<Cite id="friston1998" />, and adding the **dispersion derivative**, a later extension of the same idea,
+absorbs width changes <Cite id="henson2002" />. A **finite impulse response (FIR)** model estimates the
+response at each time bin with no assumed shape <Cite id="dale1999" />. Flexibility buys robustness and shape estimates at the cost of more parameters,
 lower power per parameter and a harder group-level summary <Cite id="lindquist2009" />.
 </TLDR>
 
@@ -32,8 +32,9 @@ the unfitted part stays in the residuals and inflates the error.
 
 A response shifted by a small amount $\delta$ is approximately the canonical HRF minus $\delta$ times
 its derivative (a first-order Taylor expansion). Adding the **temporal derivative** as a second column
-lets the GLM fit shifts of about ±1–2 s; the **dispersion derivative**, the change of the HRF with its
-width, does the same for responses that are wider or narrower <Cite id="friston1998" />. The response
+lets the GLM fit shifts of about ±1–2 s, approximately linearly only within ±1 s <Cite id="friston1998,henson2002" />;
+the **dispersion derivative**, the change of the HRF with its width, does the same for responses that are
+wider or narrower. The response
 is now described by two or three βs: the canonical β alone underestimates shifted responses, so
 either test the columns jointly with an F test, or combine them into one amplitude
 <Cite id="calhoun2004" />.
@@ -43,7 +44,7 @@ either test the columns jointly with an F test, or combine them into one amplitu
 An FIR model has one column per time bin after the event (for example 12 bins of 2 s), each an
 indicator of "this scan falls *k* bins after an onset". The βs trace the average response of the
 condition, of any shape, like selective averaging but valid for overlapping events
-<Cite id="dale1997,glover1999" />. It needs enough events and jitter for the bins to be separable (see
+<Cite id="dale1997,dale1999" />. It needs enough events and jitter for the bins to be separable (see
 [design efficiency](../../design-acquisition/design-efficiency/)), and its noisy bin estimates make
 peak-based amplitudes biased upwards.
 

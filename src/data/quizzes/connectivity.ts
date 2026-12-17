@@ -16,7 +16,7 @@ export default {
         {
           text: 'LSS, because it gives more stable estimates when responses overlap.',
           correct: true,
-          why: 'One model per trial, with the other trials as nuisance regressors, is more stable in fast designs, at the cost of pulling estimates towards the mean.',
+          why: 'One model per trial, with the other trials as nuisance regressors, is more stable in fast designs, at the cost of smoothing the estimates over neighbouring trials.',
         },
         {
           text: 'Neither: fit one regressor per condition and correlate the residuals.',

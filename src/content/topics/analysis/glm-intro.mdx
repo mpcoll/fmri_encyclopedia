@@ -30,7 +30,7 @@ weights that make their sum closest to the data. The same regression is run inde
 
 For each condition, the event onsets and durations are turned into a boxcar and convolved with a
 **hemodynamic response function** (HRF), so the regressor rises a few seconds after each event and
-returns to baseline about 15–20 s later (see [modelling the HRF](../hrf-modeling/)). Regressors for
+falls below baseline after about 10–12 s, recovering from a small undershoot by about 20–30 s (see [modelling the HRF](../hrf-modeling/)). Regressors for
 nuisance effects, such as low-frequency cosines for drift and head-motion parameters, are added as
 further columns. A constant column captures the voxel's mean signal. Together they form the
 [design matrix](../design-matrix/).
@@ -117,7 +117,8 @@ and gave an exact expression for the effective degrees of freedom <Cite id="wors
 
 These papers set the template still used by SPM, FSL and Nilearn: a design matrix of convolved
 regressors and confounds, least-squares estimation in every voxel, contrasts tested with t and F
-statistics, and an explicit treatment of temporal autocorrelation <Cite id="friston1994" />.
+statistics <Cite id="friston1994" />, and an explicit treatment of temporal autocorrelation (now usually by
+prewhitening) <Cite id="friston1995,worsley1995" />.
 
 </ClassicResult>
 

@@ -106,7 +106,8 @@ wall), and summarized as Fisher-z maps: connectivity with a posterior cingulate 
 for each half) and leave-one-out intersubject correlation (`scripts/extract_group_surface.py`, then
 `scripts/make_real_surface.py`). Atlas labels come from TemplateFlow. Group models, permutation tests,
 cluster inference and the other statistics run in your browser on these maps. The participants watched a
-short animated film rather than resting, and the dataset has no published event timings, so these pages use
+short animated film rather than resting, and the dataset has no BIDS events files (its only events are reverse-correlation timings derived from the
+film, listed in its README), so these pages use
 seed connectivity and intersubject correlation where a task contrast would usually go. Wherever a page needs
 a known ground truth (random field theory, mixed-effects variance, meta-analysis with a planted effect), it
 simulates one and says so.

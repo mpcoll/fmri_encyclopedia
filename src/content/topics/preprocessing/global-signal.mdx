@@ -84,8 +84,9 @@ relative differences between connections remain informative <Cite id="murphy2017
 
 ### Why use it anyway
 
-Benchmarks consistently find that adding the global signal to a confound model reduces the relationship
-between connectivity and motion more than any other single regressor <Cite id="ciric2017,parkes2018" />,
+Benchmarks consistently find that pipelines including the global signal have among the smallest residual
+relationship between connectivity and motion, and that adding it improves nearly all pipelines
+<Cite id="ciric2017,parkes2018" />,
 and that widespread respiratory and motion-related signals are poorly removed by other means, including
 multi-echo denoising <Cite id="power2018" />. Benchmarks also find a cost: residual motion effects
 become more dependent on the distance between regions <Cite id="ciric2017,parkes2018" />.
@@ -96,7 +97,9 @@ become more dependent on the distance between regions <Cite id="ciric2017,parkes
 - **Grey-matter signal** instead of whole-brain signal; similar effects.
 - **Global signal as a covariate in group analyses** (per-participant global signal amplitude) rather
   than regressing it from the time series.
-- **Reporting both**: results that hold with and without GSR are more robust <Cite id="murphy2017" />.
+- **Reporting both**: comparing results with and without GSR aids interpretation, but a result that appears
+  only with GSR is not necessarily an artefact, because the two analyses answer different questions
+  <Cite id="murphy2017" />.
 
 <TheMath>
 **Regression.** Let $g_t = \frac{1}{V} \sum_v y_{v,t}$ be the global signal (centred). GSR replaces
@@ -112,7 +115,8 @@ $$
 The cleaned series sum to zero at every time point, so for any seed $s$,
 $\sum_v \mathrm{cov}(\mathbf{y}_s^\ast, \mathbf{y}_v^\ast) = 0$: the covariance of the seed with itself is
 positive, so its covariances with the other voxels sum to a negative value. If the global signal is the mean of
-$R$ regions of equal variance, the average correlation between different regions becomes $-1/(R-1)$.
+$R$ regions and the cleaned series have equal variance (for example, regions with equal variances and equal
+correlations), the average correlation between different regions becomes $-1/(R-1)$.
 
 **Group differences** <Cite id="saad2012" />. The change in each correlation depends on both regions'
 covariance with the global signal, which depends on the whole correlation structure. A difference

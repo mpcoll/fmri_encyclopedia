@@ -43,8 +43,9 @@ misplace the brain mask. Each needs a different check.
 
 ### The carpet plot
 
-A carpet plot (or "grayplot") draws each voxel's time series as a row of grey levels, after z-scoring,
-with rows grouped by tissue and the motion traces aligned above <Cite id="power2017" />. Most noise is
+A carpet plot (or "grayplot") draws each voxel's time series as a row of grey levels, after removing
+each voxel's mean and linear trend (Power) or z-scoring (MRIQC, fMRIPrep, Nilearn), with rows grouped by
+tissue and the motion traces aligned above <Cite id="power2017" />. Most noise is
 spatially shared, so artifacts show up as **vertical bands**: motion produces bands across most voxels
 that may persist for several seconds; a deep breath produces a dip in grey matter some seconds later;
 an RF spike produces a single bright, striped column; drift produces a slow change in brightness from
@@ -100,7 +101,8 @@ $$
 
 with $\Delta d_t = d_t - d_{t-1}$ and $r = 50$ mm, the approximate radius of the head, so that rotations
 become displacements at the brain's surface. Jenkinson's alternative uses the root mean square
-displacement over a sphere and gives values about half as large <Cite id="jenkinson2002,yan2013" />;
+displacement over a sphere and gives systematically smaller values (often about half as large)
+<Cite id="jenkinson2002,yan2013" />;
 always report which one was used.
 
 **DVARS**, over $V$ voxels:
@@ -120,7 +122,7 @@ stationarity <Cite id="afyouni2018" />.
 #### The study
 
 Power described a simple display: the time series of all grey-matter, white-matter and CSF voxels as
-an image, aligned with framewise displacement, DVARS and physiological recordings. He made it for
+an image, aligned with framewise displacement, respiratory belt traces and heart rate. He made it for
 scans from several public datasets, before and after common denoising steps.
 
 #### What they found
@@ -152,8 +154,8 @@ very different, and some artifacts never appear in the motion traces.
 <Decisions>
 | Decision | Recommended default | Trade-off |
 |---|---|---|
-| **Motion exclusion (task)** | Mean FD above 0.5 mm, or a large fraction of volumes above 0.9 mm | Stricter criteria lose more participants, often non-randomly (children, patients). |
-| **Motion exclusion (resting state)** | Mean FD above 0.2–0.3 mm, or fewer than 5 minutes left after censoring | Connectivity is much more sensitive to motion than task activation <Cite id="power2012,satterthwaite2012" />. |
+| **Motion exclusion (task)** | By convention, mean FD above 0.5 mm, or a large fraction of volumes above 0.9 mm (the censoring threshold of Siegel and colleagues) <Cite id="siegel2014" /> | Stricter criteria lose more participants, often non-randomly (children, patients). |
+| **Motion exclusion (resting state)** | Mean FD above 0.2–0.3 mm, or fewer than 4–5 minutes left after censoring <Cite id="power2014,parkes2018" /> | Motion produces spurious, distance-dependent connectivity <Cite id="power2012,satterthwaite2012" />. |
 | **tSNR check** | Compare against the protocol's typical values; inspect runs far below | Absolute thresholds depend on voxel size, field strength and coil. |
 | **Visual inspection** | Mean image, carpet plot and registration for every run | Takes time, but catches failures that metrics miss. |
 | **Group differences in motion** | Test and report them; include mean FD as a covariate | Motion differs between groups (children, patients) and can masquerade as effects <Cite id="vandijk2012" />. |
@@ -163,8 +165,8 @@ very different, and some artifacts never appear in the motion traces.
 - **Deciding exclusions after seeing the results**, or differently for different groups.
 - **Using mean FD alone.** A run with one large jump and a run with constant small movements have
   similar means and very different problems.
-- **Comparing FD values computed differently.** Power and Jenkinson FD differ by about a factor of
-  two <Cite id="yan2013" />.
+- **Comparing FD values computed differently.** Power FD is systematically larger than Jenkinson
+  FD, often by about a factor of two <Cite id="yan2013" />.
 - **Excluding participants until groups differ in other ways.** Motion correlates with age, symptoms
   and task performance; heavy exclusion can bias the sample.
 - **Ignoring physiological artifacts** because the motion traces look clean.

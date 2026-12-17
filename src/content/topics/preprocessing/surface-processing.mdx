@@ -24,7 +24,8 @@ does not cover the cerebellum and subcortex in the same way.
 
 FreeSurfer (or similar tools) segments the T1w image, finds the boundary between white and grey matter
 (the **white surface**) and between grey matter and CSF (the **pial surface**), and represents each as a
-triangle mesh of about 150,000 vertices per hemisphere <Cite id="dale1999s,fischl2012" />. A
+triangle mesh <Cite id="dale1999s,fischl2012" /> of roughly 120,000–160,000 vertices per hemisphere (about
+136,000 on average in the Human Connectome Project data) <Cite id="glasser2013" />. A
 **midthickness** surface halfway between them is used for sampling and for measuring distances. The mesh
 can be **inflated** for display, so that sulci become visible, or mapped to a **sphere** for
 registration.
@@ -66,7 +67,8 @@ Common surface spaces are FreeSurfer's `fsaverage` and the HCP's `fsLR` (32k ver
 The HCP's CIFTI format stores data for about 91,000 "grayordinates": cortical surface vertices for
 both hemispheres and subcortical grey-matter voxels, in one file <Cite id="glasser2013" />. It keeps the
 surface's advantages for cortex while handling the amygdala, hippocampus, basal ganglia, thalamus and
-cerebellum as volumes. Nilearn, Connectome Workbench and nibabel read it.
+cerebellum as volumes. Connectome Workbench and nibabel (`nibabel.cifti2`) read it; to use it in Nilearn, extract the cortical
+vertices and subcortical voxels with nibabel first.
 
 <TheMath>
 **Surface smoothing.** On a surface, Gaussian smoothing with width $\sigma$ corresponds to diffusion

@@ -7,8 +7,8 @@ import PhysioAliasDemo from '../../../components/demos/acquisition/PhysioAliasDe
 
 <TLDR>
 The BOLD signal contains fluctuations from the heartbeat, breathing and slow changes in breathing depth
-and heart rate. With a TR of 1–2 s, cardiac and respiratory cycles are faster than half the sampling
-rate, so they **alias** to unpredictable low frequencies that filtering cannot remove. Recording a
+and heart rate. With a TR of 1–2 s, the cardiac cycle (and, at the longer TRs, breathing) is faster than half
+the sampling rate, so it **aliases** to unpredictable low frequencies that filtering cannot remove. Recording a
 pulse (or ECG) and a respiratory belt during the scan lets them be modelled: RETROICOR removes
 cycle-locked fluctuations <Cite id="glover2000" />, and regressors for respiration volume and heart rate
 remove slower effects that otherwise mimic resting-state networks <Cite id="birn2006,chang2009" />.

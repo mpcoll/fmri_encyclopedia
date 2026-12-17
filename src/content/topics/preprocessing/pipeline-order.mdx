@@ -26,8 +26,9 @@ with denoising done afterwards at analysis time.
 1. **Discard non-steady-state volumes** at the start of the run (or model them), so that they do not
    dominate realignment and intensity normalization.
 2. **Estimate head motion** on the raw data, relative to a reference volume (see
-   [motion correction](../motion-correction/)). Motion parameters, framewise displacement and DVARS are
-   computed now, before any interpolation.
+   [motion correction](../motion-correction/)). Motion parameters and framewise displacement are
+   computed now, before any interpolation; DVARS and the other confounds are computed later from the
+   realigned data.
 3. **Slice-timing correction**, if used (see [slice-timing correction](../slice-timing/)), applied to
    the data before the motion transforms are applied.
 4. **Estimate the susceptibility distortion** from field maps or reverse phase-encoding images (see
@@ -49,8 +50,9 @@ The two corrections interact. When the head moves between slices, a voxel's data
 slices, acquired at different times, so slice-timing correction applied first assumes no motion, and
 realignment applied first mixes samples taken at different times. Neither order is exact. Estimating
 motion first, then correcting slice timing, then applying the motion transforms, as fMRIPrep does,
-avoids interpolating twice; with little motion, or short multiband TRs, the order matters little
-<Cite id="parker2017,sladky2011" />.
+avoids interpolating twice. Sladky and colleagues suggest correcting slice timing first when motion is
+moderate and realigning first when inter-slice motion is pronounced <Cite id="sladky2011" />; the two
+corrections are not independent <Cite id="parker2017" />.
 
 ### Physiological correction
 

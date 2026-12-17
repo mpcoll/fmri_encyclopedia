@@ -7,12 +7,12 @@ import InversionDemo from '../../../components/demos/acquisition/InversionDemo.t
 
 <TLDR>
 Functional images are too coarse and too distorted to show anatomy, so almost every step that puts
-them in anatomical context relies on other scans. A **T1-weighted** image (usually MPRAGE, 1 mm
+them in anatomical context relies on other scans. A **T1-weighted** image (usually MPRAGE <Cite id="mugler1990" />, 1 mm
 isotropic, about 5–6 minutes) is essential: it drives tissue segmentation, cortical surface
 reconstruction, registration of the functional data and normalization to a template
-<Cite id="mugler1990" />. A **T2-weighted** image improves pial surfaces and allows myelin mapping
-<Cite id="glasser2013" />. At 7 T, **MP2RAGE** removes the strong intensity bias of the receive coils
-<Cite id="marques2010" />. Add a **field map** in every session (see [field maps](../field-maps/)) and
+<Cite id="esteban2019" />. A **T2-weighted** image improves pial surfaces and allows myelin mapping
+<Cite id="glasser2013" />. At 7 T, **MP2RAGE** removes the receive-coil bias and most of the transmit-field
+(B1+) inhomogeneity that make MPRAGE intensities uneven <Cite id="marques2010" />. Add a **field map** in every session (see [field maps](../field-maps/)) and
 keep the **single-band reference** of multiband runs. Motion ruins structural scans as surely as
 functional ones.
 </TLDR>

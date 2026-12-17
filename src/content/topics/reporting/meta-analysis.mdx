@@ -98,8 +98,9 @@ $$
 
 **Null and threshold.** Under random spatial association between experiments, each experiment's foci could be
 anywhere in the brain. The demo relocates each experiment's foci to random vertices 1000 times, records the
-maximum ALE each time, and takes the 95th percentile as a family-wise threshold (a Monte Carlo version of the
-test; current ALE software computes the null analytically <Cite id="eickhoff2012" />).
+maximum ALE each time, and takes the 95th percentile as a family-wise threshold. Current ALE software computes voxel-wise p-values
+from an analytic null and obtains family-wise and cluster-level thresholds by a similar Monte Carlo simulation
+of random experiments <Cite id="eickhoff2012" />.
 
 **MKDA.** With indicator $I_k(v) = 1$ if experiment $k$ reported a peak within radius $\rho$ of $v$, and study
 weights $w_k$, the statistic is the weighted proportion of experiments $P(v) = \sum_k w_k I_k(v) / \sum_k w_k$.

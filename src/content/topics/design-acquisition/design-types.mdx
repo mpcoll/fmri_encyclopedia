@@ -40,7 +40,7 @@ few trials fit in a run.
 In a **rapid** event-related design, trials come every few seconds and their responses overlap. Because
 overlapping responses add up approximately linearly (see [linearity](../../foundations/linearity/)),
 the GLM can still separate them, provided the timing varies from trial to trial: randomized order,
-jittered intervals or empty "null" trials <Cite id="dale1997,dale1999,buckner1996" />. Rapid designs
+jittered intervals or empty "null" trials <Cite id="dale1997,dale1999,friston1999" />. Rapid designs
 estimate the shape of the response well, keep trial order unpredictable, and allow trials to be
 sorted after the fact, for example into remembered and forgotten items. They are less powerful than
 blocks for simple detection.
@@ -62,7 +62,7 @@ The two regressors of a mixed design overlap: a block filled with trials looks, 
 smoothing, much like a sustained response. If trials come at a fixed, short interval, the transient
 regressor becomes almost a copy of the sustained one and the two effects can no longer be
 distinguished. Jittering the intervals between trials, and leaving enough rest between blocks, reduces
-the overlap <Cite id="visscher2003" />.
+the overlap <Cite id="visscher2003,petersen2012" />.
 
 <Demo title="Can sustained and transient responses be separated?" todo="Set Trial timing within blocks to Every 2 s and note the correlation and the spread of both estimates, then switch to Jittered (2–10 s). Set True transient amplitude to 0 and check whether its estimate stays near 0." insight="When two regressors are nearly identical, the model cannot tell which one explains the data: the estimates stay correct on average but vary too much to trust, and jittering the trial timing is what makes them separable." caption="A simulated voxel with both a sustained (block) and a transient (trial) response, analysed with both regressors. With trials every 2 s, the regressors are almost identical (correlation near 1) and the estimates vary wildly between simulated runs, even though they remain correct on average. Jittered timing lowers the correlation and makes both effects estimable. Set one true amplitude to zero to see whether the model wrongly attributes activity to it.">
   <MixedDesignDemo client:visible />

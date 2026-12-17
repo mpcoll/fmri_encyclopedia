@@ -23,7 +23,7 @@ deposition limits, and more demanding safety screening.
 
 - **Signal**: image SNR grows roughly linearly, or slightly more, with field strength.
 - **BOLD contrast**: the activation-induced change in $R_2^*$ also grows with field; T2* shortens (about
-  28 ms in grey matter at 7 T vs 50 ms at 3 T), so the optimal TE is shorter <Cite id="peters2007" />.
+  33 ms in cortical grey matter at 7 T, about half its 3 T value of roughly 66 ms), so the optimal TE is shorter <Cite id="peters2007" />.
 - **Vascular specificity**: the extravascular signal around capillaries grows faster with field than
   the signal from blood inside large vessels, so the BOLD response becomes more weighted towards the
   microvasculature, especially for spin echo <Cite id="uludag2009" />.
@@ -41,7 +41,7 @@ high fields make practical.
 The vascular architecture works against this. Blood from capillaries in every layer drains into
 **intracortical veins** that run perpendicular to the surface, towards **pial veins** on top of it.
 Deoxygenated blood from active deep layers therefore also lowers the signal in the layers above them on
-its way out <Cite id="turner2002" />. Gradient-echo BOLD, the most sensitive contrast, measures the sum:
+its way out <Cite id="markuerkiaga2016" />. Gradient-echo BOLD, the most sensitive contrast, measures the sum:
 its laminar profile rises towards the surface whatever layer is active, and the surface samples have
 the largest signal and the worst spatial specificity <Cite id="polimeni2010,markuerkiaga2016" />.
 
@@ -52,12 +52,12 @@ the largest signal and the worst spatial specificity <Cite id="polimeni2010,mark
 ### Strategies against the bias
 
 - **Contrast choice**: spin-echo BOLD refocuses most of the signal around large veins; VASO measures
-  changes in cerebral blood volume, which are concentrated in arterioles and capillaries
+  changes in cerebral blood volume, which are less dominated by large draining veins
   <Cite id="huber2017" />. Both cost sensitivity.
 - **Differential designs**: comparing two conditions that both drive the region partly cancels the
   draining contribution, which is common to both.
-- **Modelling**: the drained contribution can be estimated and removed with vascular models
-  <Cite id="markuerkiaga2016" />, or the superficial samples can be excluded, trading signal for
+- **Modelling**: the drained contribution can be modelled with vascular models
+  <Cite id="markuerkiaga2016" /> and removed by spatial deconvolution <Cite id="marquardt2018" />, or the superficial samples can be excluded, trading signal for
   specificity <Cite id="polimeni2010" />.
 
 ### Practical costs

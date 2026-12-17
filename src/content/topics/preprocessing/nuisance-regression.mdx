@@ -33,8 +33,9 @@ also carries neural signal, that signal is removed too.
 
 Realignment leaves signal changes that depend on head position (see [motion
 correction](../motion-correction/)). The six parameters model a linear dependence on the current
-position. Their temporal derivatives model the effect of the previous position, and the squares of
-both allow for non-linear effects, giving the **24-parameter** model <Cite id="friston1996m,satterthwaite2013" />.
+position. The previous position (or, equivalently for the linear terms, the temporal derivative)
+models the effect of past movement, and squares allow for non-linear effects, giving the **24-parameter**
+model <Cite id="friston1996m" />, often used in its derivative form <Cite id="satterthwaite2013" />.
 None of these can model effects that last several volumes after a movement or that do not scale with
 displacement, such as the widespread signal drops seen after large movements <Cite id="power2012,power2014" />.
 
@@ -94,8 +95,9 @@ Because the true connectivity is unknown, denoising strategies are compared on w
 
 Benchmarks on large samples agree that motion parameters and tissue signals alone leave substantial
 artifact, that global signal regression and censoring reduce QC-FC most, that global signal
-regression increases its distance dependence, and that aCompCor works best in low-motion data
-<Cite id="ciric2017,parkes2018,wang2024" />.
+regression increases its distance dependence <Cite id="ciric2017,parkes2018" />, and that aCompCor is viable
+mainly in low-motion data <Cite id="parkes2018" />; some strategies behave inconsistently across datasets
+<Cite id="wang2024" />.
 
 ### Task and resting-state data
 

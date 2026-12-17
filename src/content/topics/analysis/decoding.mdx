@@ -9,8 +9,8 @@ import DecodingDemo from '../../../components/demos/analysis/DecodingDemo.tsx';
 **Decoding** asks whether the condition a participant was in can be predicted from the pattern of
 activity across many voxels. A classifier is trained on some trials or runs and tested on others; accuracy
 above chance shows that the pattern carries information about the condition <Cite id="haxby2001,norman2006" />.
-Because it combines voxels, decoding can detect information when no single voxel, and not the regional
-mean, differs between conditions, for example orientation in early visual cortex <Cite id="kamitani2005" />.
+Because it combines voxels, decoding can detect information when individual voxels and the regional mean
+differ only weakly between conditions, for example orientation in early visual cortex <Cite id="kamitani2005" />.
 The essentials are a pattern per trial or run, a linear classifier, cross-validation that keeps training
 and test data independent (usually leaving one run out), and inference that accounts for small samples
 <Cite id="pereira2009,combrisson2015" />. Decoding shows that information is present, not how it is coded or

@@ -22,7 +22,7 @@ group results, which is one reason for spatial smoothing and for surface-based a
 ### Templates
 
 A template is an average brain with an agreed coordinate system. The **MNI152** templates average
-152 or more T1w images after registration; several versions exist (the linear MNI152 used by older
+the T1w images of 152 young adults after registration; several versions exist (the linear MNI152 used by older
 SPM and FSL versions, `MNI152NLin6Asym` used by FSL, and `MNI152NLin2009cAsym` used by default in
 fMRIPrep) <Cite id="fonov2011" />. Their coordinates differ by a few millimetres, so a coordinate
 should always be reported with its template. "Talairach" coordinates refer to a single post-mortem
@@ -33,8 +33,8 @@ children, older adults and other species; TemplateFlow distributes them in a sta
 
 The T1w image is registered to the template, because it has good contrast, and the resulting
 transform is composed with the functional-to-T1w transform (see
-[coregistration](../coregistration/)). Functional images are never registered directly to a T1w
-template.
+[coregistration](../coregistration/)). Functional images are rarely registered directly to a T1w
+template, because their contrast and distortions differ too much.
 
 ### Affine and nonlinear
 
@@ -146,8 +146,9 @@ DARTEL as reference methods. fMRIPrep uses ANTs SyN for T1w-to-template normaliz
   they were the same <Cite id="brett2002" />.
 - **Assuming normalization aligned function.** It aligns anatomy approximately; functional areas vary
   further.
-- **Normalizing the EPI directly to an EPI template.** Contrast and distortion make this less accurate
-  than going through the T1w image.
+- **Choosing the route without considering distortion correction.** With distortion correction, going
+  through the T1w image is preferred; without it, normalizing to an EPI template can give lower
+  between-subject variability <Cite id="calhoun2017" />.
 - **Interpreting small group differences near folds** as functional differences when they could
   reflect anatomical misalignment that differs between groups.
 </Pitfalls>

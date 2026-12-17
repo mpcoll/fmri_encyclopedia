@@ -72,7 +72,8 @@ $$
 e_{\text{est}} = \frac{D}{\sum_{d=1}^{D} c_d^\top (X_{\text{FIR}}^\top X_{\text{FIR}})^{-1} c_d } .
 $$
 
-When the timing is perfectly periodic, some combination of FIR columns equals the constant term, so
+When the timing is perfectly periodic, with the trial interval a multiple of the TR and shorter than the FIR
+window, some combination of FIR columns equals the constant term, so
 $X_{\text{FIR}}^\top X_{\text{FIR}}$ is singular and the shape is not estimable. Liu and colleagues
 showed that detection power and estimation efficiency cannot both be maximized, and characterized
 designs that trade one for the other <Cite id="liu2001" />.

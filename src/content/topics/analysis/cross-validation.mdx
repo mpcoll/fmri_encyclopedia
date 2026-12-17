@@ -31,8 +31,8 @@ Trials close in time are not independent: their responses overlap, noise is auto
 head position and attention are shared within a run. If trials from the same run appear in both the training
 and test sets, the classifier can exploit this shared structure instead of the condition. Depending on how
 the conditions are ordered in time, accuracy can then be inflated far above chance (conditions grouped in
-time) or even biased below it (randomized, balanced order). Leaving whole runs out avoids both
-<Cite id="mumford2014,varoquaux2017" />.
+time) <Cite id="mumford2014,varoquaux2017" />, or even biased below it with a randomized, balanced order, as
+the demo shows. Leaving whole runs out avoids both.
 
 ### Leakage hides in preprocessing and choices
 
@@ -105,7 +105,7 @@ independent data, is what cross-validation does when every data-dependent step s
 <Choosing>
 - **Default**: leave one run out; with few runs, leave one run out and repeat permutation tests.
 - **Many runs or sessions**: repeated random splits that keep runs whole (for example, 20 % of runs held
-  out, 50 or more repetitions) give more stable estimates than leaving one run out <Cite id="varoquaux2017" />.
+  out, 10 to 50 repetitions or more) give more stable estimates than leaving one run out <Cite id="varoquaux2017" />.
 - **Hyperparameters**: use sensible defaults (for example C = 1 for a linear SVM on standardized data) or
   nested cross-validation; defaults often work as well for non-sparse decoders <Cite id="varoquaux2017" />.
 - **Across participants**: leave one participant out, keeping all of a participant's data on one side.
@@ -117,7 +117,7 @@ independent data, is what cross-validation does when every data-dependent step s
 | Decision | Recommended default | Trade-off |
 |---|---|---|
 | **Fold unit** | Run (or session) | Trial-level folds leak temporal dependence. |
-| **Number of folds** | Leave one run out, or repeated splits keeping runs whole | Leave-one-out is unbiased in principle but unstable. |
+| **Number of folds** | Leave one run out, or repeated splits keeping runs whole | Leave-one-out uses the most training data but gives variable and sometimes biased estimates <Cite id="varoquaux2017" />. |
 | **Feature selection** | Inside each training fold, or an independent localizer | Selection on all data inflates accuracy. |
 | **Scaling** | Fit on training data only (scikit-learn pipeline) | Scaling on all data leaks a little. |
 | **Hyperparameters** | Defaults, or nested cross-validation | Choosing by test accuracy is optimistic. |

@@ -13,7 +13,7 @@ to low frequencies at typical TRs, largest near vessels, ventricles and the brai
 <Cite id="glover2000,birn2006" />, **head motion** (abrupt, largest at edges) <Cite id="friston1996m" />,
 and **spontaneous neural activity**, which is noise for a task analysis and signal for resting-state
 analysis. Physiological noise grows with the signal, so it dominates at high field and large voxels
-<Cite id="kruger2001" />. Each denoising step targets one of these sources; knowing their signatures in
+<Cite id="kruger2001,triantafyllou2005" />. Each denoising step targets one of these sources; knowing their signatures in
 time, frequency and space is the basis for choosing among them.
 </TLDR>
 
@@ -22,7 +22,8 @@ time, frequency and space is the basis for choosing among them.
 ### Thermal noise
 
 Random thermal motion of charges in the body and the receiver electronics adds white noise to every
-image. Its amplitude is the same at every voxel and does not depend on the signal, so it is relatively
+image. Its amplitude does not depend on the signal and is roughly uniform across the image (with parallel
+imaging it varies with the g-factor, highest in the centre of the brain), so it is relatively
 largest where the signal is weak. It is independent from volume to volume and from voxel to voxel
 (before reconstruction and interpolation correlate it), and it is reduced only by averaging: larger
 voxels, more volumes, spatial smoothing. With small voxels and accelerated acquisitions it dominates
@@ -34,8 +35,8 @@ The signal drifts slowly over a run, by up to a few percent. Drift persists in p
 so it is largely a property of the scanner (gradient heating, field changes) rather than of the
 participant; it is largest where the image intensity changes steeply, because a small shift of the
 image then changes the voxel's value <Cite id="smith1999" />. Drift concentrates power at the lowest
-frequencies, which is why fMRI noise has a "1/f" spectrum <Cite id="zarahn1997" /> and why
-high-pass filtering is standard (see [temporal filtering](../temporal-filtering/)).
+frequencies and contributes to the "1/f" spectrum of fMRI noise <Cite id="zarahn1997" />, which is one
+reason high-pass filtering is standard (see [temporal filtering](../temporal-filtering/)).
 
 ### Cardiac and respiratory cycles
 
@@ -78,7 +79,7 @@ the central difficulty of denoising.
 
 | Source | Time | Frequency | Space |
 |---|---|---|---|
-| **Thermal** | white, independent | flat | uniform (relatively largest where signal is low) |
+| **Thermal** | white, independent | flat | roughly uniform, higher where the parallel-imaging g-factor is high (relatively largest where signal is low) |
 | **Drift** | slow, monotonic or wandering | below ~0.01 Hz | strongest at intensity edges |
 | **Cardiac** | periodic, ~1 Hz | aliased unless the TR is below about 0.45 s | vessels, ventricles, brainstem, insula |
 | **Respiratory** | periodic, 0.2–0.3 Hz, plus slow depth changes | aliased; slow part 0.01–0.1 Hz | widespread; edges (field changes); grey matter (CO₂) |

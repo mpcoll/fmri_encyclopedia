@@ -37,10 +37,11 @@ Jacobian). The sign of the displacement depends on the direction in which k-spac
 - **Reverse phase-encoding pair**: two short EPI series with opposite polarities; the field is
   estimated as the one that makes them agree after unwarping, and both can be combined to restore
   compressed regions <Cite id="andersson2003" />.
-- **Fieldmap-less**: the EPI is registered nonlinearly to the T1-weighted image (or a synthetic EPI-like
-  image built from it), with displacements constrained to the phase-encoding axis and a prior on their
-  typical size <Cite id="montez2023" />. It needs no extra scan but is less accurate where EPI and T1w
-  contrasts differ.
+- **Fieldmap-less**: the EPI is registered nonlinearly to the T1-weighted image, with displacements
+  constrained to the phase-encoding axis and an average field map as a prior (SyN-SDC in fMRIPrep)
+  <Cite id="esteban2019" />, or to a synthetic EPI-like image built from the T1w and T2w images (Synth)
+  <Cite id="montez2023" />. It needs no extra scan; registration to the T1w alone is approximate where EPI
+  and T1w contrasts differ.
 
 <Demo
   title="Correcting the same distorted image four ways"
@@ -118,12 +119,14 @@ localization and sensitivity, which is why it is part of every modern pipeline.
 </ClassicResult>
 
 <Choosing>
-- **Reverse phase-encoding pair** (spin-echo EPI, TOPUP): the default when acquired; robust and
-  handles compressed regions best <Cite id="andersson2003" />.
+- **Reverse phase-encoding pair** (spin-echo EPI, TOPUP): the default when acquired; robust, and because
+  the two polarities stretch and compress opposite regions, combining them recovers compressed regions
+  <Cite id="andersson2003" />.
 - **Field map**: equally valid when acquired with the same shim; needs correct ΔTE and unwrapping
   <Cite id="hutton2002" />.
-- **Fieldmap-less** (fMRIPrep `--use-syn-sdc`, Synth): when nothing else was acquired; check the
-  results carefully <Cite id="montez2023" />.
+- **Fieldmap-less**: fMRIPrep's `--use-syn-sdc` is approximate, so use it only when nothing else was
+  acquired and check the results carefully. Synth, which builds a synthetic EPI-like reference from T1w and
+  T2w images, performed comparably to field maps in its validation <Cite id="montez2023" />.
 - **No correction**: only for analyses insensitive to local geometry, and say so.
 </Choosing>
 

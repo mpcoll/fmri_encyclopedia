@@ -10,9 +10,9 @@ fMRI noise is **temporally autocorrelated**: slow physiological fluctuations, dr
 hemodynamics make each scan resemble the previous ones. Ordinary least squares assumes independent errors,
 so it underestimates the standard errors of slowly varying regressors, and t values become too large,
 with false-positive rates well above the nominal level for block designs. **Prewhitening** estimates the
-autocorrelation, usually with an autoregressive (AR) model, and filters data and design to remove it
-before refitting <Cite id="woolrich2001" />. How well the noise model fits matters: residual
-autocorrelation left by simple models still confounds first-level results, especially for
+autocorrelation (with an autoregressive model in SPM, AFNI and Nilearn, or a smoothed nonparametric estimate
+in FSL) and filters data and design to remove it before refitting <Cite id="woolrich2001" />. How well the noise model fits matters: residual
+autocorrelation left by the default noise models of FSL and SPM still confounds first-level results, especially for
 low-frequency designs <Cite id="olszowy2019" />.
 </TLDR>
 
@@ -118,8 +118,9 @@ gone.
 
 <Choosing>
 - **Always prewhiten first-level task models**: OLS standard errors are wrong for fMRI noise.
-- **Use a voxelwise model** (FSL FILM, AFNI ARMA(1,1), Nilearn AR(p), SPM FAST) rather than one pooled
-  estimate when noise varies across the brain.
+- **Use a voxelwise model** (FSL FILM, AFNI ARMA(1,1), Nilearn AR(p)) rather than one pooled
+  estimate when noise varies across the brain; in SPM, FAST's richer (still global) model is better than the
+  default <Cite id="olszowy2019" />.
 - **Increase the model order for short TRs**: with multiband TRs below 1 s, the noise has structure at
   many lags; AR(1) is usually too simple.
 - **Prefer faster or jittered designs** when possible: their power lies where the noise is flatter.

@@ -137,7 +137,7 @@ SPM subsequently offered both tests; the conjunction-null test is the one that s
 | Decision | Recommended default | Trade-off |
 |---|---|---|
 | **Baseline** | Model all events; the implicit baseline is rest or fixation | Comparisons with an active control isolate more specific processes but have smaller effects. |
-| **Weights** | Sum to zero for comparisons between conditions; balance positive and negative sides | Unbalanced weights (2 −1) change the scale of the estimate. |
+| **Weights** | Sum to zero for comparisons between conditions; balance positive and negative sides | Unbalanced weights such as (2 −1) do not sum to zero, so they mix in the comparison with baseline; zero-sum weights of a different size, such as (2 −1 −1) versus (1 −0.5 −0.5), change only the scale. |
 | **Direction** | One-sided t with a pre-specified direction, or F | Testing both directions with t doubles the false-positive rate. |
 | **Conjunction** | Conjunction null (minimum t against the usual threshold) | More conservative than the global null, but tests the AND claim. |
 | **Contrasts across runs** | One contrast per run, combined in a fixed-effects model, or a single model with balanced weights | Unbalanced runs weight conditions unequally. |

@@ -6,13 +6,13 @@ updated: 2026-12-10
 import TemporalFilterDemo from '../../../components/demos/preproc/TemporalFilterDemo.tsx';
 
 <TLDR>
-fMRI time series drift slowly: scanner instabilities, heating, slow physiological changes and residual
-motion add power at low frequencies, and the noise spectrum falls roughly as **1/f**
-<Cite id="smith1999,zarahn1997" />. A **high-pass filter** removes fluctuations slower than a
+fMRI time series drift slowly: scanner instabilities, which persist in phantoms <Cite id="smith1999" />,
+slow physiological changes and residual motion add power at low frequencies, and the noise spectrum falls
+roughly as **1/f** <Cite id="zarahn1997" />. A **high-pass filter** removes fluctuations slower than a
 **cutoff period**, usually by adding cosine (discrete cosine transform) regressors to the GLM: 128 s
 by default in SPM (and in fMRIPrep's confounds), 100 s in FSL and Nilearn. The filter must keep the task: if the cutoff is shorter
-than the design's slowest cycle, it removes the effect of interest along with the drift. As a rule,
-the cutoff should be at least 1.5–2 times the longest on–off cycle. High-pass filtering does not
+than the design's slowest cycle, it removes the effect of interest along with the drift. FSL suggests a cutoff of at least the full
+on–off cycle; a margin of 1.5–2 times the cycle keeps nearly all of the task's power. High-pass filtering does not
 make the noise white; the remaining autocorrelation is handled by prewhitening
 <Cite id="woolrich2001" />. **Low-pass** and **band-pass** filters (for example 0.01–0.1 Hz) are
 used in resting-state connectivity, where they must be combined with nuisance regression in one
@@ -23,8 +23,8 @@ step (see [order of operations](../pipeline-order/)).
 
 ### Where the slow noise comes from
 
-Leave a phantom in the scanner and its signal still drifts, by up to a few percent over a run, as
-gradients heat and the field changes <Cite id="smith1999" />. In people, slow changes in breathing,
+Scan a phantom or even a cadaver and the signal still drifts, mostly where image intensity changes
+sharply, which points to scanner instabilities rather than physiology <Cite id="smith1999" />. In people, slow changes in breathing,
 heart rate, arousal and head position add more. The result is a spectrum with a lot of power below
 about 0.01 Hz (periods longer than 100 s) that falls off towards higher frequencies, plus peaks or
 aliased bands from cardiac and respiratory cycles (see [sources of noise](../noise-sources/)).
