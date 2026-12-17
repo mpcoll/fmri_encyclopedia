@@ -81,8 +81,9 @@ $$
 \mathrm{fALFF} = \frac{\sum_{f_k \in B} A(f_k)}{\sum_{k \ge 1} A(f_k)} .
 $$
 
-Zou et al. (2008) describe it in terms of the power spectrum; this page, like ALFF, uses amplitudes, and
-software packages differ, so state which.
+Zou et al. (2008) call it a ratio of power spectra but compute it, as this page does, from amplitudes (the
+square roots of the power) summed over the band and over all frequencies; some software uses power instead,
+so state which.
 
 **ReHo.** For $K$ voxels (the voxel and its neighbours) with time series ranked $R_{j,t}$ within each
 voxel, $R_t = \sum_j R_{j,t}$ and $\bar R = K(n+1)/2$,
@@ -144,7 +145,7 @@ suppress non-specific fluctuations in the cisterns <Cite id="zou2008" />.
 | **Temporal filtering** | Compute ALFF and fALFF on unfiltered (but detrended, denoised) data | Band-pass filtering first makes fALFF meaningless. |
 | **Spatial smoothing** | ReHo on unsmoothed data, then smooth the map; ALFF either way | Smoothing first inflates ReHo. |
 | **Neighbourhood (ReHo)** | 27 voxels | 7 or 19 voxels give different values; state which. |
-| **Standardization** | Divide by the brain mean, or z-score, per participant | Reduces motion and scanner effects <Cite id="yan2013" />, but removes global differences. |
+| **Standardization** | Divide by the brain mean, or z-score, per participant | Reduces motion and site effects <Cite id="yan2013,yan2013standardizing" />, but removes global differences. |
 | **Motion** | Denoise, then add mean FD as a covariate | Residual motion effects remain after correction <Cite id="yan2013" />. |
 </Decisions>
 

@@ -78,7 +78,8 @@ which can be negative, and is not $r^2$ for cross-validated predictions.
 training participants for every edge $j$, and subtract $a_j + b_j c_i$ from training and test participants alike.
 
 **Error bars.** For a test set of $n$ participants, the standard error of an accuracy near $a$ is about
-$\sqrt{a(1-a)/n}$, about ±10 % for 100 samples <Cite id="varoquaux2018" />; across folds of the same data,
+$\sqrt{a(1-a)/n}$ (0.05 for $a = 0.5$ and $n = 100$), so the 95 % interval is about ±10 % for 100 samples
+<Cite id="varoquaux2018" />; across folds of the same data,
 scores are not independent, so the standard error over folds underestimates the uncertainty.
 </TheMath>
 
@@ -109,9 +110,9 @@ question on a smaller scale.
 </ClassicResult>
 
 <Choosing>
-- **Default pipeline**: a good parcellation (functional atlases worked best in a large benchmark), tangent-space or
-  correlation connectomes, and a linear model with an L2 penalty tuned by nested cross-validation
-  <Cite id="dadi2019" />.
+- **Default pipeline**: regions defined from functional data (they worked best in a large benchmark), tangent-space
+  or correlation connectomes, and a linear model with an L2 penalty <Cite id="dadi2019" />. A default penalty
+  worked well there; if you tune it, tune it by nested cross-validation <Cite id="varoquaux2017" />.
 - **Interpretable networks**: connectome-based predictive modeling, with edge selection inside the folds
   <Cite id="shen2017" />.
 - **Identification rather than prediction**: fingerprinting (matching a person's connectomes across sessions)

@@ -41,7 +41,7 @@ can still be correlated with each other afterwards.
 
 A single-subject ICA gives components in an arbitrary order and sign, which must then be matched across
 people. **Group ICA** avoids that: each person's data are reduced with PCA, concatenated in time, reduced
-again and decomposed once, so every person shares the same maps <Cite id="calhoun2001,beckmann2004" />.
+again and decomposed once, so every person shares the same maps <Cite id="calhoun2001" />.
 To get individual versions, **dual regression** uses the group maps as spatial regressors to estimate each
 person's time course for every component, then uses those time courses as temporal regressors to estimate
 that person's maps <Cite id="filippini2009" />. Those individual maps (or the time courses) go into the
@@ -106,7 +106,8 @@ S_p = (A_p^{\top}A_p)^{-1}A_p^{\top}\,Y_p \quad\text{(temporal regression)}.
 $$
 
 Normalizing the columns of $A_p$ before stage 2 makes $S_p$ reflect both the shape and the amplitude of the
-network; without normalization, only shape <Cite id="nickerson2017" />. Each row of $S_p$ is then compared
+network; without normalization, the maps miss network-wide amplitude differences yet can still show
+within-network amplitude differences as apparent changes of shape <Cite id="nickerson2017" />. Each row of $S_p$ is then compared
 across people voxel by voxel.
 
 **Matching runs.** Two decompositions are compared by the absolute spatial correlation $|r|$ between their
@@ -160,7 +161,7 @@ task, with amplitudes comparable to task responses. That set, extended by later 
 | **Model order** | 20 to 30 for large networks; 70 or more for subnetworks | Higher orders are less reproducible; automatic estimates depend on the data's smoothness. |
 | **Group method** | Temporal concatenation (MELODIC, GIFT, CanICA) | Assumes shared maps; tensor ICA also assumes shared time courses, which only holds for tasks or films. |
 | **Stability** | Repeat with several starts (ICASSO, or MELODIC's repeated runs) and report the reproducibility of the components used | One run can hide unstable components. |
-| **Back-projection** | Dual regression, with normalized time courses for stage 2 | Normalization removes amplitude; report which version was used. |
+| **Back-projection** | Dual regression, with normalized time courses for stage 2 | Without normalization the maps miss network-wide amplitude differences and can mislocalize within-network ones <Cite id="nickerson2017" />; report which version was used. |
 | **Labelling** | Spatial correlation with a template, plus inspection | Templates from other model orders or populations match imperfectly. |
 </Decisions>
 

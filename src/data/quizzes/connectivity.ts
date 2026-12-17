@@ -1041,7 +1041,7 @@ export default {
       options: [
         {
           text: 'Use eyes-closed rest, which removes visual input and keeps children calmer.',
-          why: 'Eyes closed changes the networks and invites sleep, which varies between participants and groups.',
+          why: 'Eyes closed changes some networks, and fixation gives the most reliable connectivity; drowsiness varies between participants and groups.',
         },
         {
           text: 'Use a narrative cartoon, which keeps children still and matches rest connectivity.',

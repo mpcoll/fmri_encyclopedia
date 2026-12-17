@@ -83,8 +83,8 @@ unchanged, so each spectrum and every cross-spectrum (hence every lag-0 covarian
 
 **Test statistic.** A common choice is the variance (or SD) of $r_{ij}(s)$ over windows for each edge, compared
 with its distribution over surrogates; with $K$ surrogates, the probability that the data exceed all of them under
-the null is $1/(K+1)$. Other statistics (kurtosis, state switching rates) can be tested the same way
-<Cite id="liegeois2017" />.
+the null is $1/(K+1)$. Other statistics, such as multivariate kurtosis <Cite id="laumann2017" /> or the
+number of state switches, can be tested against the same surrogates <Cite id="liegeois2017" />.
 </TheMath>
 
 ## A classic result
@@ -142,7 +142,8 @@ variability, and that it is not explained by motion or arousal.
 - **Ignoring motion and arousal.** Movement and drowsiness change correlations within a scan
   <Cite id="laumann2017" />.
 - **Filtering and window length.** Windows shorter than the period of the slowest frequencies kept by the
-  filter cannot estimate their correlation.
+  filter cannot estimate their correlation; a window should be at least $1/f_{\min}$ long
+  <Cite id="leonardi2015" />.
 </Pitfalls>
 
 <Reporting>

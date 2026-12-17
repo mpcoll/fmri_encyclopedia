@@ -90,9 +90,10 @@ $$
 \mathbf{g}_k = \frac{\lambda_k}{1-\lambda_k}\,\boldsymbol{\psi}_k ,
 $$
 
-the scaling summing the diffusion over all time scales <Cite id="coifman2005" />. $\alpha$ sets how much the
-density of the sampled regions shapes the embedding ($\alpha = 0.5$ is the usual choice); $\alpha = 0$ gives the normalized graph Laplacian
-(Laplacian eigenmaps). The eigenvectors are computed from the symmetric matrix
+the scaling summing the diffusion over all time scales, as gradient toolboxes do by default
+<Cite id="vosdewael2020" />. $\alpha$ sets how much the density of the sampled regions shapes the embedding
+($\alpha = 0.5$ is the usual choice); $\alpha = 0$ gives the normalized graph Laplacian (Laplacian eigenmaps)
+<Cite id="coifman2005" />. The eigenvectors are computed from the symmetric matrix
 $D_\alpha^{-1/2} A^{(\alpha)} D_\alpha^{-1/2}$, which has the same eigenvalues.
 
 **Connectedness.** If the graph of $A$ falls into several disconnected pieces, $\lambda_1 = 1$ and the first
@@ -112,8 +113,8 @@ whatever their original order.
 
 Previous work had described local functional gradients extending from perceptual and motor regions to areas
 representing more abstract functions, but there was no overarching framework relating cortical topography to
-function. Margulies and colleagues decomposed resting-state connectivity data in humans and macaque monkeys into
-gradients and related the principal gradient to cortical geometry and to a meta-analysis of task activations.
+function. Margulies and colleagues decomposed resting-state connectivity in humans, and tract-tracing
+connectivity in macaque monkeys, into gradients and related the principal gradient to cortical geometry and to a meta-analysis of task activations.
 
 #### What they found
 

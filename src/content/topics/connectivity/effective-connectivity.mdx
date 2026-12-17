@@ -12,10 +12,10 @@ import DcmDemo from '../../../components/demos/connectivity/DcmDemo.tsx';
 correlation between their signals. Two families of methods try to estimate it from fMRI. **Granger
 causality** asks whether the past of one region's signal improves the prediction of another's; it needs no
 model of the task, but it relies on temporal precedence in a signal that is blurred and delayed by
-region-specific haemodynamics, so measured lags can reflect blood flow rather than neural influence
-<Cite id="roebroeck2005,seth2015" />. **Dynamic causal modelling** writes a model of neural interactions
-driven by the experimental inputs, passes it through a haemodynamic model, and compares hypotheses by their
-model evidence <Cite id="friston2003" />. In a validation against intracerebral recordings, the neural
+region-specific haemodynamics, so at fMRI sampling rates and noise levels measured lags can reflect blood
+flow rather than neural influence <Cite id="roebroeck2005,seth2015" />. **Dynamic causal modelling** writes a model of neural interactions
+driven by the experimental inputs, passes it through a haemodynamic model <Cite id="friston2003" />, and compares hypotheses by their
+model evidence <Cite id="penny2004" />. In a validation against intracerebral recordings, the neural
 driver was identified from fMRI only when haemodynamic effects were explicitly removed <Cite id="david2008" />, and in
 large simulations lag-based methods performed very poorly <Cite id="smith2011" />. Direction from BOLD is a
 model-based inference, not a measurement.
@@ -40,8 +40,9 @@ seed's influence without specifying a model in advance <Cite id="roebroeck2005" 
 The difficulty is the timescale. Neural influences between cortical regions take tens of milliseconds;
 fMRI samples every 0.5 to 2 seconds, and the HRF peaks between about 4 and 7 seconds after a neural event,
 with differences of a second or more between regions and individuals. A region whose HRF is a second
-faster will appear to lead, whatever the neural direction. Measurement noise, filtering and downsampling
-further distort lag-based measures <Cite id="seth2015" />.
+faster will appear to lead, whatever the neural direction. Slow sampling and measurement noise
+further distort lag-based measures, and filtering, although harmless in theory, complicates fitting the
+autoregressive model <Cite id="seth2015" />.
 
 <Demo title="Granger causality on simulated BOLD" todo="Start with equal HRFs and note how often A → B is found; then set B's HRF shift relative to A to −1 s, shorten the Neural lag of A → B, try a TR of 0.7 s, and uncheck A drives B." insight="Applied to BOLD signals, Granger causality follows haemodynamic delays as much as neural ones: a 1-s difference in HRF timing between regions can reverse the inferred direction, and a shorter TR does not fix it." caption="With equal HRFs and a 0.5-s neural lag, Granger tests find A → B only in 68 % of 40 simulated runs, both directions in 28 %, and B → A only in none. Shorten the lag to 50 ms: A → B only falls to 40 %, and 53 % of runs show nothing. Now shift B's HRF 1 s earlier: B → A only in 30 % and both directions in 70 %, with no run showing A → B alone; with the 0.5-s lag, B → A only in 78 %. The haemodynamic lead wins over the neural one. A 2-s neural lag with equal HRFs makes both directions significant in every run, with an asymmetry favouring A → B (0.221). A TR of 0.7 s does not rescue the direction: with B's HRF 1 s earlier, 60 % of runs report B → A only. Uncouple the regions: 13 % of runs show at least one significant direction, close to the 10 % expected from two tests at p < 0.05.">
   <EffectiveConnDemo client:visible />
@@ -151,8 +152,9 @@ connections was much harder than detecting them <Cite id="smith2011" />.
   make fewer assumptions.
 - **Resting state**: direction is especially weakly constrained; prefer undirected measures
   ([connectivity estimators](../fc-estimators/)) unless a model-based approach is justified.
-- **Granger causality on BOLD**: only with short TRs, as a descriptive measure, alongside checks of
-  regional haemodynamic differences; do not interpret it as neural direction <Cite id="seth2015" />.
+- **Granger causality on BOLD**: treat it cautiously, as a descriptive measure; prefer comparisons between
+  conditions in which the HRF can be assumed unchanged, use short TRs, and check regional haemodynamic
+  differences <Cite id="seth2015" />. On its own it is weak evidence of neural direction <Cite id="david2008" />.
 - **Validating direction**: combine with measures that see neural timing (EEG, MEG, intracranial
   recordings) or with interventions.
 </Choosing>
@@ -180,7 +182,7 @@ connections was much harder than detecting them <Cite id="smith2011" />.
 </Pitfalls>
 
 <Reporting>
-For DCM, report the regions and how they were defined, the time series extraction, the full model space
+For DCM, report (extending the list of Stephan and colleagues) the regions and how they were defined, the time series extraction, the full model space
 (with figures), the inputs and which connections they drive or modulate, the haemodynamic model, the
 software and version, the model comparison method (fixed or random effects, families) and its results, and
 the parameter estimates of the winning model with their uncertainty <Cite id="stephan2010" />. For Granger

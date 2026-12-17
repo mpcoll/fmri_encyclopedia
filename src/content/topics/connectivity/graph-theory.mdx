@@ -35,7 +35,8 @@ usually discarded, or analysed separately, because most measures assume positive
 
 - **Degree and strength**: how many (or how strong) edges a node has; hubs have many.
 - **Clustering coefficient**: the fraction of a node's neighbours that are also connected to each other
-  (triangles). High clustering means local, segregated processing <Cite id="watts1998" />.
+  (triangles) <Cite id="watts1998" />. High clustering is read as local, segregated processing
+  <Cite id="rubinov2010" />.
 - **Characteristic path length**: the average number of steps (or, in weighted graphs, the summed lengths, often
   1/weight) along the shortest path between two nodes. **Global efficiency** is the average inverse path length,
   which also handles disconnected nodes.
@@ -106,7 +107,7 @@ $$
 Q = \frac{1}{2m} \sum_{ij} \left( A_{ij} - \frac{k_i k_j}{2m} \right) \delta(c_i, c_j) .
 $$
 
-**Small-world index** $\;\sigma = \dfrac{C / C_{\text{rand}}}{L / L_{\text{rand}}}$, with random graphs that keep
+**Small-world index** $\;\sigma = \dfrac{C / C_{\text{rand}}}{L / L_{\text{rand}}}$ <Cite id="humphries2006" />, with random graphs that keep
 every node's degree <Cite id="maslov2002" />.
 </TheMath>
 
@@ -164,7 +165,7 @@ result does not depend on that choice.
 - **Absolute thresholds across groups.** A group with higher mean connectivity has denser graphs and different
   "topology" for that reason alone.
 - **Reading small-worldness as a discovery.** Correlation networks are clustered almost by construction, because
-  correlations are transitive.
+  correlations are transitive <Cite id="zalesky2012" />.
 - **Ignoring motion.** Modularity and efficiency track mean FD even at fixed density.
 - **Over-interpreting single Louvain runs.** The algorithm is stochastic; partitions vary from run to run and with
   density.

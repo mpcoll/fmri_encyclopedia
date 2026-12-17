@@ -23,13 +23,13 @@ results.
 
 ### What a parcellation is for
 
-A brain has around 100,000 voxels at 2 mm; a connectivity matrix between them has billions of entries, mostly
+A brain has around 200,000 voxels at 2 mm; a connectivity matrix between them has tens of billions of entries, mostly
 redundant and noisy. Averaging voxels into a few hundred parcels improves the signal-to-noise ratio, makes
 matrices comparable between people, and gives graph analyses and predictive models a manageable set of nodes.
 The price is that everything inside a parcel is assumed to share one signal. If a parcel straddles two areas
 with different connections, its average is a mixture, and its connections are a blend of both areas'.
-Simulations showed that inaccurate node definitions damage network estimates more than most choices of
-connectivity estimator <Cite id="smith2011" />.
+Of the confounds that Smith and colleagues simulated, functionally inaccurate node definitions were the most
+damaging to network estimates <Cite id="smith2011" />.
 
 ### Where parcels come from
 
@@ -76,8 +76,8 @@ held-out data, not to anyone else's.
   <Cite id="thirion2014" />.
 - **Separation**: parcels should differ from their neighbours, so the correlation between parcels is lower than
   within them, and boundaries should coincide with known areas or task maps <Cite id="gordon2016,schaefer2018" />.
-- **Usefulness downstream**: network measures and predictions should be reliable and accurate
-  <Cite id="arslan2018" />.
+- **Usefulness downstream**: network measures should be reliable <Cite id="arslan2018" /> and predictions
+  accurate <Cite id="dadi2019" />.
 
 <TheMath>
 **Homogeneity.** With z-scored series $\mathbf{y}_v$ (T points) and parcel $P$ of $n_P$ voxels,
@@ -139,7 +139,7 @@ subjects.
 
 #### Why it matters for this method
 
-The study made the size-matched null model the standard for judging parcellations: because homogeneity depends
+The study introduced a size-matched null model that has since been widely used to judge parcellations: because homogeneity depends
 on parcel size, a parcellation is only good if it is more homogeneous than random parcels of the same sizes.
 The demo applies the same test.
 

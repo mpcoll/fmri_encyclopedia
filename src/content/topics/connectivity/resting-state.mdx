@@ -18,7 +18,7 @@ and [motion and connectivity](../motion-connectivity/)). Connectivity estimates 
 improving up to about 9 to 13 minutes of data <Cite id="birn2013" />, and the average test–retest
 reliability of single connections is poor <Cite id="noble2019" />. Whether eyes are open, closed or
 fixating changes the networks and their reliability <Cite id="patriat2013" />, many participants fall
-asleep <Cite id="tagliazucchi2014" />, and for children or patients a low-demand movie can reduce head
+asleep <Cite id="tagliazucchi2014" />, and for children a low-demand movie can reduce head
 motion <Cite id="vanderwal2015" />.
 </TLDR>
 
@@ -40,7 +40,7 @@ sensorimotor cortices, more than 90 % of the correlation came from this range, a
 noise contributed less than 10 % <Cite id="cordes2001" />. Grey matter has more slow fluctuation than white
 matter <Cite id="zuo2010" />. Slow does not mean neural, however. Head motion, slow changes in breathing
 depth and heart rate, and scanner drift also produce slow signal changes that are shared across the brain
-<Cite id="birn2006,chang2009" />, and the shared part is the most difficult to remove (see
+<Cite id="birn2006,chang2009,power2012" />, and the shared part is the most difficult to remove (see
 [global signal regression](../../preprocessing/global-signal/)).
 
 <Demo title="Spontaneous fluctuations in a real scan" todo="Compare the grey-matter, white-matter and CSF spectra for each Participant, then switch Signal to 24 motion + WM/CSF regressed and watch the share of power below 0.1 Hz." insight="Slow fluctuations are strongest in grey matter, but part of the slow power is shared with motion and non-neural signals, so a slow spectrum alone does not establish a neural origin." caption="Power spectra of the grey matter, white matter and CSF in one slice of three real runs (ds000228; the participants watched a short film). As preprocessed, grey matter has the largest share of its power below 0.1 Hz in all three participants (narrowly in the child with moderate motion, 65 against 64 %): 78 % in the adult, against 68 % in white matter and 62 % in CSF, where a flat spectrum would put 39 %. Regressing out 24 motion terms and the white-matter and CSF signals removes part of the slow power: the grey-matter share falls to 62 % in the adult and from 65 % to 44 % in the child with moderate motion. Only 20 to 45 voxels of this slice are CSF, so its curve is noisy, and after regression the ordering of the tissues is no longer consistent. The tissue-mean signals on the right show how much the whole slice fluctuates together.">
@@ -52,7 +52,7 @@ depth and heart rate, and scanner drift also produce slow signal changes that ar
 "Rest" is not one condition. In a comparison within the same 25 participants, connectivity differed
 between eyes closed, eyes open and fixation: auditory connectivity was stronger with eyes closed, the visual
 network was most reliable with eyes open, and fixating gave the most reliable connectivity overall
-<Cite id="patriat2013" />. Eyes closed also invites sleep: in more than a thousand typical resting-state
+<Cite id="patriat2013" />. Many participants also fall asleep: in more than a thousand typical resting-state
 scans, a third of the participants lost wakefulness within three minutes, which changed their connectivity
 <Cite id="tagliazucchi2014" />. Keeping the same instruction for everyone, preferring fixation, and
 monitoring wakefulness (an eye camera, or asking afterwards) avoid confounding group differences with
@@ -160,9 +160,9 @@ slow fluctuations with the rest of the brain, is still used (see
 <Decisions>
 | Decision | Recommended default | Trade-off |
 |---|---|---|
-| **Condition** | Eyes open, fixating a cross; same for everyone | Eyes closed changes networks and invites sleep <Cite id="patriat2013,tagliazucchi2014" />. |
+| **Condition** | Eyes open, fixating a cross; same for everyone | Eyes closed raised auditory connectivity, and fixation gave the most reliable connectivity <Cite id="patriat2013" />; drowsiness is common in any condition <Cite id="tagliazucchi2014" />. |
 | **Duration** | At least 10 minutes; much more for individual-level analyses | Reliability keeps rising beyond 10 minutes <Cite id="birn2013,noble2019" />. |
-| **Sampling** | Short TR (multiband) to resolve and filter out cardiac and respiratory noise | Faster sampling lowers SNR per volume. |
+| **Sampling** | Short TR (multiband) for more samples and less aliasing of respiratory noise | Lower SNR per volume; cardiac pulsation (about 1 Hz) still aliases at TRs near 0.7 s, and slow breathing and heart-rate effects fall inside the connectivity band at any TR <Cite id="birn2006,chang2009" />. |
 | **Physiology** | Record respiration and pulse | Without them, breathing and heart-rate effects can only be estimated from the images <Cite id="birn2006,chang2009" />. |
 | **Wakefulness** | Eye tracking, or a post-scan question | Unmonitored sleep varies between participants and groups <Cite id="tagliazucchi2014" />. |
 | **Motion** | Padding, instructions, mock scanner; a movie for young children | Movies change what is measured <Cite id="vanderwal2015" />. |
@@ -171,7 +171,7 @@ slow fluctuations with the rest of the brain, is still used (see
 
 <Pitfalls>
 - **Treating slow fluctuations as neural.** Motion, breathing and heart rate also produce slow, widespread
-  signal changes <Cite id="birn2006,power2012" />.
+  signal changes <Cite id="birn2006,chang2009,power2012" />.
 - **Comparing groups that differ in motion or wakefulness.** Patients, children and older adults move more
   and may sleep more; their connectivity differences can come from either
   <Cite id="vandijk2012,tagliazucchi2014" />.

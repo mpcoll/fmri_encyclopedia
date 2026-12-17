@@ -10,8 +10,9 @@ import BetaSeriesDemo from '../../../components/demos/connectivity/BetaSeriesDem
 correlates those amplitudes across the trials of one condition: if two regions' trial-by-trial responses
 rise and fall together more in condition A than in B, their task-related coupling differs
 <Cite id="rissman2004" />. It needs **many trials** per condition, **trial-to-trial variability** that is
-shared between regions, and a single-trial estimator suited to the design: LSA for slow designs, LSS when
-trials overlap <Cite id="mumford2012lss,abdulrahman2016" /> (see [single-trial estimation](../../analysis/single-trial/)).
+shared between regions, and a single-trial estimator suited to the design: LSA for slow designs; when
+trials overlap, LSS unless true trial-to-trial variability is large relative to noise
+<Cite id="mumford2012lss,abdulrahman2016" /> (see [single-trial estimation](../../analysis/single-trial/)).
 It is not sensitive to coupling between trials, only to coupling in the evoked responses. With many trials
 it can be more powerful than PPI in event-related designs and more robust to HRF variability
 <Cite id="cisler2014" />.
@@ -24,7 +25,7 @@ it can be more powerful than PPI in event-related designs and more robust to HRF
 Every trial evokes a slightly different response: attention drifts, stimuli differ, the participant
 prepares more or less. If region B's response depends on what region A sends it, B's trial-to-trial
 fluctuations should follow A's. Rissman and colleagues used this to measure functional connectivity in
-separate stages of a delayed-recall task, by fitting one regressor per trial and stage and correlating the
+separate stages of a delayed-recognition (working-memory) task, by fitting one regressor per trial and stage and correlating the
 resulting "beta series" between regions <Cite id="rissman2004" />. Comparing the correlation between
 conditions turns it into a test of task-dependent coupling, like PPI, but on a different kind of signal.
 
@@ -39,8 +40,8 @@ changes in the background activity of a condition (sustained blocks, for example
 
 The method inherits every property of the single-trial estimator. In slow designs, LSA (one regressor per
 trial in a single model) is unbiased and adequate. In fast designs, LSA estimates of neighbouring trials
-anticorrelate and become noisy; LSS (one model per trial) is more stable but pulls estimates toward the
-mean and makes neighbouring estimates positively correlated <Cite id="mumford2012lss" />. Which works
+anticorrelate and become noisy; LSS (one model per trial) is more stable but smooths the series of estimates
+over time, so neighbouring estimates become positively correlated <Cite id="mumford2012lss,mumford2014,abdulrahman2016" />. Which works
 better depends on how large true trial-to-trial variability is relative to noise
 <Cite id="abdulrahman2016" />. Correlated errors of neighbouring trials are shared by every region, so
 they inflate beta-series correlations in both conditions.
@@ -111,14 +112,15 @@ single-trial estimation showed when LSS is preferable <Cite id="mumford2012lss,a
   <Cite id="mumford2012lss,prince2022" />.
 - **Questions about background coupling**: beta series misses it; PPI or condition-wise residual
   correlation see it (see [comparing task connectivity methods](../compare-task-connectivity/)).
-- **HRF differs between regions**: beta series depends less on the HRF shape matching across regions,
-  because each region's betas are only scaled by its HRF <Cite id="cisler2014" />.
+- **HRF differs between regions**: in simulations, beta series kept more power than PPI when the HRF varied,
+  because PPI relies on the assumed HRF at several steps (convolving the task, deconvolving the seed,
+  reconvolving the interaction) <Cite id="cisler2014" />.
 </Choosing>
 
 <Decisions>
 | Decision | Recommended default | Trade-off |
 |---|---|---|
-| **Single-trial estimator** | LSA for SOAs above about 8 s; LSS below | LSA noisy with overlap; LSS biased toward the mean. |
+| **Single-trial estimator** | LSA for SOAs above about 5 s; at shorter SOAs, LSS unless trial-to-trial variability is large relative to noise (pilot both) <Cite id="abdulrahman2016" /> | LSA noisy with overlap; LSS smooths estimates across neighbouring trials. |
 | **Seed signal** | Mean of the seed ROI's betas (or betas of the seed's mean series) | Voxel-wise seeds are noisier. |
 | **Correlation** | Pearson on betas, or Spearman if outlier trials remain | Single bad trials can dominate Pearson. |
 | **Outlier trials** | Exclude trials with large motion or extreme betas, by a rule set in advance | Fewer trials, less power. |
